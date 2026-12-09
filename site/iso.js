@@ -131,8 +131,8 @@ function drawOverlay(ov, e, prev, tween) {
   }
   if (e.type === 'zone') {
     if (e.label) {
-      const p = P(-a, -b);
-      el('text', { x: p[0] - 14, y: p[1] + 6, 'text-anchor': 'end', class: 'zone-label', fill: (PAL[e.color] || PAL.indigo)[2] }, ov).textContent = e.label;
+      const p = P(-a, b);
+      el('text', { x: p[0] - 6, y: p[1] + 16, 'text-anchor': 'end', class: 'zone-label', fill: (PAL[e.color] || PAL.indigo)[2] }, ov).textContent = e.label;
     }
     return;
   }
