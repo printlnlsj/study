@@ -1,0 +1,986 @@
+{
+ "minutes": 10,
+ "level": "입문",
+ "metrics": [
+  {
+   "id": "hops",
+   "label": "거치는 지점",
+   "unit": "곳"
+  },
+  {
+   "id": "latency",
+   "label": "응답 시간 (예시)",
+   "unit": "ms"
+  },
+  {
+   "id": "db",
+   "label": "DB 부하 (예시)",
+   "unit": "%"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "거부된 요청"
+  },
+  {
+   "kind": "static",
+   "label": "정적 파일"
+  },
+  {
+   "kind": "cache",
+   "label": "DB 조회"
+  }
+ ],
+ "goals": [
+  {
+   "text": "정적 파일과 API 요청이 가는 길이 어떻게 다른지 설명한다",
+   "step": 3
+  },
+  {
+   "text": "인증과 인가, 401과 403의 차이를 말한다",
+   "step": 5
+  },
+  {
+   "text": "컨트롤러와 서비스의 역할을 구분한다",
+   "step": 6
+  },
+  {
+   "text": "캐시와 커넥션 풀이 각각 무엇을 줄이는지 설명한다",
+   "step": 9
+  },
+  {
+   "text": "상태 코드로 문제 지점을 좁힌다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "browser": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "브라우저"
+  },
+  "proxy": {
+   "type": "block",
+   "color": "sky",
+   "x": 2.4,
+   "y": 0,
+   "label": "웹 서버",
+   "sub": "nginx"
+  },
+  "static": {
+   "type": "block",
+   "color": "slate",
+   "x": 2.4,
+   "y": 2,
+   "w": 0.9,
+   "d": 0.9,
+   "h": 26,
+   "label": "정적 파일",
+   "sub": "HTML · JS · CSS"
+  },
+  "zone": {
+   "type": "zone",
+   "color": "indigo",
+   "x": 6.6,
+   "y": 0,
+   "w": 4.8,
+   "d": 1.9,
+   "label": "애플리케이션 서버"
+  },
+  "authn": {
+   "type": "block",
+   "color": "violet",
+   "x": 5,
+   "y": 0,
+   "w": 0.85,
+   "d": 0.85,
+   "h": 36,
+   "label": "인증 필터"
+  },
+  "authz": {
+   "type": "block",
+   "color": "pink",
+   "x": 6.6,
+   "y": 0,
+   "w": 0.85,
+   "d": 0.85,
+   "h": 36,
+   "label": "권한 검사"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 8.2,
+   "y": 0,
+   "label": "컨트롤러 · 서비스"
+  },
+  "cache": {
+   "type": "block",
+   "color": "amber",
+   "x": 8.2,
+   "y": -2.2,
+   "w": 0.9,
+   "d": 0.9,
+   "h": 28,
+   "label": "캐시",
+   "sub": "메모리"
+  },
+  "pool": {
+   "type": "block",
+   "color": "sky",
+   "x": 8.2,
+   "y": 2.2,
+   "w": 0.9,
+   "d": 0.9,
+   "h": 22,
+   "label": "커넥션 풀"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 8.2,
+   "y": 4.4,
+   "label": "데이터베이스"
+  },
+  "ask": {
+   "type": "card",
+   "x": 4.6,
+   "y": -1.4,
+   "title": "이 사이에 무엇이 있을까",
+   "lines": [
+    "프록시?  인증?  캐시?"
+   ]
+  },
+  "codes": {
+   "type": "card",
+   "x": 4.6,
+   "y": 5.6,
+   "title": "상태 코드로 위치 찾기",
+   "lines": [
+    {
+     "t": "401 · 403 → 인증 · 인가",
+     "tone": "info"
+    },
+    {
+     "t": "500       → 애플리케이션 코드",
+     "tone": "warn"
+    },
+    {
+     "t": "502 · 504 → 프록시와 서버 사이",
+     "tone": "bad"
+    }
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "출발",
+   "chapter": "background",
+   "title": "버튼을 누르면 데이터는 어디를 지나올까?",
+   "body": [
+    "화면에서 버튼을 누르면 **데이터베이스(Database)**에 있던 데이터가 화면에 나타난다. 그 사이에는 여러 지점이 있고, 지점마다 맡은 일이 다르다.",
+    "회의에서 \"그건 프록시 단에서 막죠\", \"서비스 레이어에서 처리하죠\"라는 말이 나오면, 그 말은 이 길 위의 한 지점을 가리킨다. 이 레슨은 그 길을 한 칸씩 채운다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "위쪽 숫자 타일의 값은 흐름을 보여주려고 넣은 예시다. 실제 측정값이 아니다."
+   },
+   "metrics": {
+    "hops": {
+     "v": "?"
+    },
+    "latency": {
+     "v": "–"
+    },
+    "db": {
+     "v": "–"
+    }
+   },
+   "show": [
+    "browser",
+    "db",
+    "ask"
+   ],
+   "links": [
+    {
+     "from": "browser",
+     "to": "db",
+     "dashed": true
+    }
+   ],
+   "flows": []
+  },
+  {
+   "short": "정적 파일",
+   "chapter": "background",
+   "title": "먼저 화면 자체를 받아온다",
+   "body": [
+    "브라우저는 가장 먼저 HTML, JS, CSS 같은 **정적 파일(static files)**을 받는다. 이 파일은 **웹 서버(Web Server)**가 디스크에서 그대로 꺼내 준다. 계산이 없어서 빠르다.",
+    "**SPA(Single Page Application)**는 이 파일을 한 번 받은 뒤 화면 전환을 브라우저 안에서 처리한다. 그다음부터 서버에는 데이터만 요청한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "파일 이름에 내용 해시를 넣으면(`app.3f9a1c.js`) 브라우저가 오래 캐시해도 된다. 내용이 바뀌면 이름이 바뀌어 새 파일을 받는다. 이것을 **캐시 버스팅(cache busting)**이라고 한다."
+   },
+   "changes": [
+    "+ 웹 서버 (nginx)",
+    "+ 정적 파일"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 1
+    }
+   },
+   "show": [
+    "browser",
+    "proxy",
+    "static",
+    "db"
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "static"
+     ],
+     "kind": "static",
+     "backKind": "static",
+     "rate": 1.3
+    }
+   ]
+  },
+  {
+   "short": "리버스 프록시",
+   "chapter": "solution",
+   "title": "/api 요청은 뒤쪽 서버로 넘긴다",
+   "body": [
+    "같은 nginx가 `/api`로 시작하는 요청은 뒤에 있는 애플리케이션 서버로 전달한다. 클라이언트를 대신해 뒤쪽 서버에 요청을 넘기는 서버를 **리버스 프록시(Reverse Proxy)**라고 한다.",
+    "브라우저는 뒤에 서버가 몇 대 있는지 모른다. 그래서 HTTPS(TLS) 처리, 압축, 요청 크기 제한을 프록시 한곳에서 하고, 뒤쪽 서버를 늘리거나 바꿔도 주소가 그대로다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "프록시가 뒤쪽 서버에서 올바른 응답을 못 받으면 **502 Bad Gateway**, 제때 못 받으면 **504 Gateway Timeout**이다.[^rfc9110] nginx가 뒤쪽 응답을 기다리는 기본 시간은 60초다.[^nginx-proxy]"
+   },
+   "changes": [
+    "~ 웹 서버 → 리버스 프록시 역할 추가",
+    "+ 애플리케이션 서버"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 2
+    },
+    "latency": {
+     "v": 80
+    }
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    {
+     "id": "app",
+     "x": 5,
+     "label": "애플리케이션 서버"
+    },
+    "db"
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>app"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "app"
+     ],
+     "rate": 1.3
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "static"
+     ],
+     "kind": "static",
+     "backKind": "static",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "인증",
+   "chapter": "technique",
+   "title": "누구인지 확인한다: 인증",
+   "body": [
+    "요청은 컨트롤러에 닿기 전에 **필터(Filter)**를 먼저 지난다.[^spring-arch] 인증 필터는 요청에 담긴 토큰(쿠키나 `Authorization` 헤더)을 검사해 \"이 요청을 보낸 사람이 누구인가\"를 확인한다. 이것이 **인증(Authentication)**이다.",
+    "토큰이 없거나 만료됐으면 뒤로 넘기지 않고 **401 Unauthorized**를 돌려준다.[^rfc9110]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "필터에서 막으면 뒤쪽 업무 코드는 로그인 여부를 따로 확인하지 않아도 된다. 확인이 한곳에 모여 빠뜨릴 일이 없다."
+   },
+   "changes": [
+    "+ 인증 필터",
+    "~ 토큰 없는 요청 → 401"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 3
+    },
+    "latency": {
+     "v": 90
+    }
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    {
+     "id": "zone",
+     "x": 5.8,
+     "w": 3.2
+    },
+    {
+     "id": "authn",
+     "pill": "토큰 없음 → 401",
+     "tone": "bad"
+    },
+    {
+     "id": "app",
+     "x": 6.6,
+     "label": "업무 코드"
+    },
+    "db"
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>app"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "app"
+     ],
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "인가",
+   "chapter": "technique",
+   "title": "해도 되는지 확인한다: 인가",
+   "body": [
+    "인증이 \"누구인가\"라면 **인가(Authorization)**는 \"이 사람이 이 일을 해도 되는가\"다. 사용자에게 역할(Role)을 주고 역할별로 허용 범위를 정하는 방식을 **RBAC(Role-Based Access Control)**이라고 한다.",
+    "로그인은 했지만 권한이 없으면 **403 Forbidden**이다.[^rfc9110]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접 단골 질문이다. 401은 신원 확인 실패라서 다시 로그인하면 풀릴 수 있다. 403은 신원은 알지만 권한이 없어서 다시 로그인해도 그대로다."
+   },
+   "changes": [
+    "+ 권한 검사",
+    "~ 권한 없는 요청 → 403"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 4
+    },
+    "latency": {
+     "v": 95
+    }
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    {
+     "id": "authn",
+     "pill": "401",
+     "tone": "bad"
+    },
+    {
+     "id": "authz",
+     "pill": "권한 없음 → 403",
+     "tone": "bad"
+    },
+    {
+     "id": "app",
+     "label": "업무 코드"
+    },
+    "db"
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app"
+     ],
+     "rate": 1.0
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.45
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.25
+    }
+   ]
+  },
+  {
+   "short": "컨트롤러·서비스",
+   "chapter": "technique",
+   "title": "요청을 해석하고 일을 처리한다",
+   "body": [
+    "**컨트롤러(Controller)**는 URL과 HTTP 메서드를 보고 어떤 코드를 실행할지 정하고, 입력값이 올바른지 검증한다.",
+    "**서비스(Service)**는 업무 규칙을 실행하고 **트랜잭션(Transaction)**의 범위를 정한다. 그런 다음 데이터베이스에 질의한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "계층을 나누는 이유: 컨트롤러는 HTTP만 알고, 서비스는 업무 규칙만 안다. 화면이나 API 모양이 바뀌어도 규칙 코드는 그대로 둘 수 있다."
+   },
+   "changes": [
+    "~ 업무 코드 → 컨트롤러 · 서비스",
+    "+ 데이터베이스 질의"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 5
+    },
+    "latency": {
+     "v": 120
+    },
+    "db": {
+     "v": 30,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    {
+     "id": "authn",
+     "pill": "401",
+     "tone": "bad"
+    },
+    {
+     "id": "authz",
+     "pill": "403",
+     "tone": "bad"
+    },
+    "app",
+    {
+     "id": "db",
+     "load": 30
+    }
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "db"
+     ],
+     "rate": 1.0
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.2
+    }
+   ]
+  },
+  {
+   "short": "병목",
+   "chapter": "problem",
+   "title": "모든 요청이 DB까지 가면 느려진다",
+   "body": [
+    "사용자가 늘면 같은 데이터를 수천 번 읽게 된다. 메뉴 목록이나 공통 코드처럼 거의 바뀌지 않는 데이터도 매번 데이터베이스에 묻는다.",
+    "그러면 길의 맨 끝에 있는 데이터베이스가 가장 먼저 한계에 닿는다. 애플리케이션 서버는 여러 대로 늘리기 쉽지만 데이터베이스는 그렇지 않다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "응답이 느려지면 원인은 대개 맨 뒤에 있다. 앞쪽 서버를 늘려도 데이터베이스가 막혀 있으면 빨라지지 않는다."
+   },
+   "changes": [
+    "~ 요청량 증가",
+    "~ DB 부하 30% → 95%",
+    "~ 응답 시간 120ms → 480ms"
+   ],
+   "metrics": {
+    "latency": {
+     "v": 480,
+     "tone": "bad"
+    },
+    "db": {
+     "v": 95,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    {
+     "id": "browser",
+     "pill": "요청 급증",
+     "tone": "warn"
+    },
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    "authn",
+    "authz",
+    "app",
+    {
+     "id": "db",
+     "load": 95
+    }
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "db"
+     ],
+     "rate": 3.4
+    }
+   ]
+  },
+  {
+   "short": "캐시",
+   "chapter": "solution",
+   "title": "자주 읽는 데이터는 메모리에 둔다: 캐시",
+   "body": [
+    "서비스는 데이터베이스에 가기 전에 **캐시(Cache)**를 먼저 본다. 데이터가 있으면(**cache hit**) 바로 응답한다. 없으면(**cache miss**) 데이터베이스에서 읽어 캐시에 넣어 둔다.",
+    "대부분의 읽기가 메모리에서 끝나서 데이터베이스까지 가는 요청이 크게 준다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "원본이 바뀌면 캐시를 비워야 한다. 이것을 **무효화(invalidation)**라고 한다. 비우지 않으면 사용자에게 옛 데이터가 보인다."
+   },
+   "changes": [
+    "+ 캐시",
+    "~ DB 부하 95% → 25%",
+    "~ 응답 시간 480ms → 35ms"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 6
+    },
+    "latency": {
+     "v": 35,
+     "tone": "ok"
+    },
+    "db": {
+     "v": 25,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "browser",
+     "pill": "요청 급증",
+     "tone": "warn"
+    },
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    "authn",
+    "authz",
+    "app",
+    {
+     "id": "cache",
+     "pill": "hit 90%",
+     "tone": "ok"
+    },
+    {
+     "id": "db",
+     "load": 25
+    }
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>cache",
+    {
+     "from": "app",
+     "to": "db",
+     "label": "miss"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "cache"
+     ],
+     "rate": 3.0
+    },
+    {
+     "route": [
+      "app",
+      "db"
+     ],
+     "kind": "cache",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "커넥션 풀",
+   "chapter": "technique",
+   "title": "DB 연결은 미리 만들어 두고 빌려 쓴다",
+   "body": [
+    "데이터베이스 연결을 새로 맺으려면 네트워크 왕복과 인증을 거쳐야 해서 비용이 크다. 그래서 연결을 미리 몇 개 만들어 두고, 요청이 빌려 쓴 뒤 돌려준다. 이 묶음이 **커넥션 풀(Connection Pool)**이다.",
+    "Java에서 많이 쓰는 HikariCP는 최대 연결 수의 기본값이 10이다.[^hikari]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "풀이 비면 요청은 연결이 반납될 때까지 기다린다. 느린 쿼리 하나가 연결을 오래 잡으면 다른 요청이 줄줄이 밀린다."
+   },
+   "changes": [
+    "+ 커넥션 풀",
+    "~ 서비스 → DB 직접 연결 대신 풀을 거침"
+   ],
+   "metrics": {
+    "hops": {
+     "v": 7
+    },
+    "latency": {
+     "v": 30,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "browser",
+     "pill": "요청 급증",
+     "tone": "warn"
+    },
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    "authn",
+    "authz",
+    "app",
+    {
+     "id": "cache",
+     "pill": "hit 90%",
+     "tone": "ok"
+    },
+    {
+     "id": "pool",
+     "pill": "연결 10개 재사용",
+     "tone": "info"
+    },
+    {
+     "id": "db",
+     "load": 25
+    }
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>cache",
+    "app>pool",
+    "pool>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "cache"
+     ],
+     "rate": 3.0
+    },
+    {
+     "route": [
+      "app",
+      "pool",
+      "db"
+     ],
+     "kind": "cache",
+     "rate": 0.6
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "지점이 늘면 얻는 것과 잃는 것",
+   "body": [
+    "얻는 것: 역할이 나뉜다. 보안은 필터, 업무 규칙은 서비스, 속도는 캐시가 맡는다. 한 지점만 따로 늘리거나 교체할 수 있다.",
+    "잃는 것: 지점마다 지연이 더해지고, 고장 날 수 있는 곳이 늘어난다. 문제가 생기면 어느 지점인지부터 찾아야 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "그래서 장애가 나면 상태 코드부터 본다. 401·403은 인증과 인가, 500은 애플리케이션 코드, 502·504는 프록시와 서버 사이를 가리킨다."
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    {
+     "id": "authn",
+     "pill": "401",
+     "tone": "bad"
+    },
+    {
+     "id": "authz",
+     "pill": "403",
+     "tone": "bad"
+    },
+    {
+     "id": "app",
+     "pill": "500",
+     "tone": "warn"
+    },
+    "cache",
+    "pool",
+    {
+     "id": "db",
+     "load": 25
+    },
+    "codes"
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>cache",
+    "app>pool",
+    "pool>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "cache"
+     ],
+     "rate": 1.6
+    },
+    {
+     "route": [
+      "app",
+      "pool",
+      "db"
+     ],
+     "kind": "cache",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.3
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "요청 한 번의 여정",
+   "body": [
+    "- 정적 파일은 웹 서버가 바로 주고, `/api` 요청은 **리버스 프록시**가 뒤쪽 서버로 넘긴다.\n- **인증**은 누구인지(401), **인가**는 해도 되는지(403)를 확인한다.\n- **컨트롤러**는 요청을 해석하고, **서비스**는 업무 규칙과 트랜잭션을 맡는다.\n- **캐시**는 DB로 가는 요청 수를, **커넥션 풀**은 연결을 맺는 비용을 줄인다.\n- 응답은 같은 길을 거꾸로 돌아온다. 상태 코드가 문제 지점을 알려 준다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "이 길의 각 지점이 앞으로 나올 레슨 하나씩이다. 아래 \"다음 레슨\"에서 이어진다."
+   },
+   "show": [
+    "browser",
+    {
+     "id": "proxy",
+     "label": "리버스 프록시"
+    },
+    "static",
+    "zone",
+    "authn",
+    "authz",
+    "app",
+    "cache",
+    "pool",
+    {
+     "id": "db",
+     "load": 25
+    }
+   ],
+   "links": [
+    "browser>proxy",
+    "proxy>static",
+    "proxy>authn",
+    "authn>authz",
+    "authz>app",
+    "app>cache",
+    "app>pool",
+    "pool>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "authn",
+      "authz",
+      "app",
+      "cache"
+     ],
+     "rate": 1.6
+    },
+    {
+     "route": [
+      "app",
+      "pool",
+      "db"
+     ],
+     "kind": "cache",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "browser",
+      "proxy",
+      "static"
+     ],
+     "kind": "static",
+     "backKind": "static",
+     "rate": 0.4
+    }
+   ]
+  }
+ ]
+}
