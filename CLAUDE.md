@@ -1,81 +1,139 @@
-# study — LLM Wiki + OKF v0.3
+# study — LLM Wiki + OKF v0.3 + 공부 사이트
 
-개발 공부 내용을 쌓는 개인 지식 베이스. 사람은 자료를 고르고 질문하고, LLM이 위키를 쓰고 관리한다.
+개발 공부 내용을 쌓는 개인 지식 베이스. 사람은 주제를 고르고 질문하고, LLM이 최신 내용을 검색해 위키를 쓰고 관리한다. 사이트는 위키를 그대로 읽어 단계별 입체 그림으로 보여준다.
 
 - 패턴: [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
 - 형식: [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
+- 사이트: https://printlnlsj.github.io/study/ (GitHub Pages, `main` 브랜치 루트)
+
+## 공개 저장소 규칙 (가장 먼저 지킨다)
+
+이 저장소는 공개다.
+
+- 회사·고객사·프로젝트 이름, 코드, 내부 구조, 사람 이름은 한 글자도 적지 않는다. 프로젝트를 스캔해서 주제를 뽑을 때도 일반 기술 이름만 남긴다 (예: "Redis", "JWT").
+- 남이 쓴 글의 본문을 복사해 넣지 않는다. 링크와 직접 쓴 요약만 둔다.
+- 커밋 메시지에도 같은 규칙을 적용한다.
 
 ## 구조
 
 ```
-raw/            원본 자료 (글, 논문, 메모, 이미지). 불변 — 읽기만 하고 절대 수정하지 않는다.
-wiki/           OKF 번들 루트. LLM이 전부 작성·관리한다.
-  index.md      전체 목록 (번들 메타데이터 포함)
-  log.md        변경 이력
-  sources/      raw 자료 1개당 요약 1개      type: Source
-  concepts/     개념·원리·패턴               type: Concept
-  entities/     도구·라이브러리·언어·사람    type: Entity
-  syntheses/    비교·분석·질문에 대한 답     type: Synthesis
-CLAUDE.md       이 파일 (스키마)
+index.html, site/   사이트. 빌드 과정 없음. wiki/를 fetch해서 그린다.
+  app.js            화면: 레슨, 연습, 치트시트, 검색, 진도
+  iso.js            입체 그림 엔진 (부품, 장면 전환, 흐르는 점)
+  vendor/           marked, js-yaml (고정 버전 복사본)
+wiki/               OKF 번들 루트. LLM이 전부 작성·관리한다.
+  index.md          전체 목록. `#` 제목이 사이트의 카테고리가 된다.
+  log.md            변경 이력
+  concepts/         개념·원리·패턴                type: Concept
+  entities/         도구·라이브러리·언어          type: Entity
+  sources/          따로 정리한 자료의 요약       type: Source
+  syntheses/        비교·분석·질문에 대한 답      type: Synthesis
+raw/                직접 쓴 메모 원본. 남의 글 복사본은 두지 않는다.
+TOPICS.md           레슨으로 만들 주제 체크리스트
 ```
 
-하위 디렉터리는 첫 문서를 넣을 때 만든다. 필요하면 type과 디렉터리를 추가하고 이 파일에 기록한다.
+하위 디렉터리는 첫 문서를 넣을 때 만든다.
 
-## 문서 규칙 (OKF)
+## 레슨 = 문서 1개 + 그림 파일 1개
 
-- 파일명: 영문 소문자와 하이픈 (`event-loop.md`). `index.md`, `log.md`는 예약 이름이라 문서에 쓰지 않는다.
-- 본문은 한국어. 기술 용어는 원어 그대로 둔다.
-- 모든 문서는 frontmatter로 시작한다. `type`만 필수이고 나머지는 아래 형식을 따른다.
+`wiki/concepts/<이름>.md` (OKF 문서)와 `wiki/concepts/<이름>.lesson.json` (그림과 단계). 같은 내용을 두 파일에 중복해서 쓰지 않는다. 단계별 설명은 json에만, 면접 질문·동향·출처는 md에만 둔다.
+
+### 문서 (md)
 
 ```yaml
 ---
 type: Concept
-title: 이벤트 루프
-description: 한 문장 요약. index.md 항목에 그대로 쓴다.
-tags: [javascript, runtime]
-status: draft            # draft | stable | deprecated (생략하면 stable)
+title: 요청 한 번의 여정
+description: 한 문장 요약. index.md 항목과 같게 쓴다.
+tags: [web, http]
+status: draft            # draft | stable | deprecated
 generated:
   by: claude-code/<모델 ID>
-  at: "2026-12-09T00:00:00+09:00"   # 내용이 의미 있게 바뀔 때만 갱신
+  at: "2026-12-10T00:00:00+09:00"   # 내용이 의미 있게 바뀔 때만 갱신
+stale_after: "2027-06-10"           # 작성일 + 6개월. 지나면 사이트에 "점검 필요"가 뜬다
+x-study-lesson: request-journey.lesson.json
 sources:
-  - id: node-docs
-    resource: ../../raw/node-event-loop.md   # 문서 기준 상대 경로, 또는 https URL
-    title: The Node.js Event Loop
+  - id: rfc9110
+    resource: https://www.rfc-editor.org/rfc/rfc9110.html
+    title: "RFC 9110: HTTP Semantics"
 ---
 ```
 
-- 링크는 표준 마크다운 상대 경로만 쓴다: `[클로저](../concepts/closure.md)`. `[[위키링크]]`는 OKF 링크가 아니므로 쓰지 않는다.
-- 주장의 출처는 각주로 단다. 라벨은 `sources[].id`와 같게 한다: `...단일 스레드다.[^node-docs]`
-- `verified`는 사용자가 내용을 직접 확인했다고 말했을 때만 추가한다: `verified: [{ by: "human:printlnlsj", at: "..." }]`. LLM이 임의로 넣지 않는다.
-- 문서를 옮기거나 대체할 때는 옛 경로에 `status: deprecated`와 `superseded_by`만 남긴 짧은 문서를 둔다.
-- 모르는 frontmatter 키는 지우지 않는다. 직접 추가하는 키는 `x-study-<이름>` 형식으로 쓴다.
+본문은 아래 `#` 제목을 그대로 쓴다. 사이트가 이 제목으로 내용을 찾는다.
+
+- `# 한 줄 정의` — 회의에서 바로 말할 수 있는 한 문장. 치트시트에 나온다.
+- `# 핵심 용어` — `- **용어(English)**: 설명` 목록. 치트시트에 나온다.
+- `# 외워둘 숫자` — 기본값, 상태 코드, 포트 등. 출처 각주를 단다. 치트시트에 나온다.
+- `# 면접 질문` — `## 질문` 아래에 모범 답변. 레슨 끝과 연습 카드에 나온다. 4~6개.
+- `# 최신 동향` — 최근 2년 안의 변화 3~4개. 날짜·버전과 출처 각주를 단다. 추론은 추론이라고 적는다.
+- `# 이어지는 레슨` — `## 먼저`와 `## 다음` 아래에 링크 목록.
+
+규칙:
+- 본문은 한국어, 용어는 처음 나올 때 영어를 같이 적는다: **부하 분산(Load Balancing)**.
+- 사실은 1차 출처(공식 문서, RFC, 릴리스 노트)로 확인하고 각주를 단다. 라벨은 `sources[].id`와 같게: `...이다.[^rfc9110]`. 문서 끝에 `[^rfc9110]: 설명` 줄을 둔다.
+- 링크는 표준 마크다운 상대 경로만 쓴다: `[캐싱](caching.md)`. `[[위키링크]]`는 쓰지 않는다. 아직 없는 문서로 링크를 걸어도 된다. 사이트가 "준비 중"으로 보여준다.
+- `verified`는 사용자가 직접 확인했다고 말했을 때만 추가한다: `verified: [{ by: "human:printlnlsj", at: "..." }]`.
+- 문서를 옮기거나 대체하면 옛 경로에 `status: deprecated`와 `superseded_by`만 남긴 짧은 문서를 둔다.
+- 모르는 frontmatter 키는 지우지 않는다. 직접 추가하는 키는 `x-study-<이름>`.
+
+### 그림 파일 (lesson.json)
+
+```json
+{
+  "minutes": 10, "level": "입문",
+  "metrics": [{ "id": "db", "label": "DB 부하 (예시)", "unit": "%" }],
+  "legend": [{ "kind": "request", "label": "요청" }],
+  "goals": [{ "text": "…를 설명한다", "step": 3 }],
+  "entities": { "app": { "type": "block", "color": "indigo", "x": 8.2, "y": 0, "label": "서비스" } },
+  "steps": [{
+    "short": "캐시", "chapter": "solution", "title": "…",
+    "body": ["문단 (마크다운)"],
+    "callout": { "kind": "warn", "text": "…" },
+    "changes": ["+ 캐시", "~ DB 부하 95% → 25%"],
+    "metrics": { "db": { "v": 25, "tone": "ok" } },
+    "show": ["app", { "id": "db", "load": 25 }],
+    "links": ["app>db", { "from": "app", "to": "cache", "bend": "y", "label": "miss", "dashed": true }],
+    "flows": [{ "route": ["browser", "app", "db"], "kind": "request", "rate": 1.2, "end": "fail" }]
+  }]
+}
+```
+
+- 그림은 레슨 하나에 하나. 단계마다 `show`에 그 단계에 보일 개체를 전부 적는다. 문자열이면 `entities`의 기본값, 객체면 기본값에 덮어쓴다. 같은 `id`는 단계 사이에 이어져서 위치가 바뀌면 미끄러지듯 움직인다.
+- 좌표는 격자 단위. x는 오른쪽 아래, y는 왼쪽 아래로 간다. 개체 사이는 1.6칸 이상 띄운다.
+- `type`: `block`(서버), `db`(원통), `crowd`(사용자 무리), `device`(노트북), `zone`(점선 영역), `card`(메모 카드: `title`, `lines`).
+- `color`: indigo, teal, coral, amber, violet, sky, slate, pink.
+- 개체 옵션: `label`, `sub`, `pill`(위쪽 딱지), `tone`(ok/warn/bad/info), `load`(0~100, 85 이상이면 빨갛게 빛남), `w`, `d`, `h`.
+- `chapter`: background, problem, solution, technique, tradeoff, summary. 레슨마다 tradeoff 1개 이상, 마지막은 summary.
+- `callout.kind`: warn, insight, tip.
+- `flows.kind`: request, response, fail, cache, write, static. `end: "fail"`이면 끝에서 터지고 돌아오지 않는다. `backKind`로 돌아오는 점의 색을 바꾼다.
+- 지표 값은 다음 단계로 이어진다. 바뀌는 것만 적는다. 실측이 아닌 숫자는 라벨에 "(예시)"를 붙인다.
+- 단계는 6~12개. 한 단계에 새 개념 하나.
 
 ## index.md / log.md
 
-- `wiki/index.md`: frontmatter(`okf_version` 등)는 그대로 두고, 섹션별로 `* [제목](경로) - description` 한 줄씩 적는다. 문서를 만들거나 지우면 반드시 갱신한다.
-- `wiki/log.md`: `## YYYY-MM-DD` 제목 아래 불릿으로 적는다. 최신 날짜가 위. 불릿은 굵은 동작 이름으로 시작한다.
-  `* **Ingest** [제목](sources/x.md) — 영향받은 문서 N개`
-  동작 이름: `Ingest`, `Query`, `Lint`, `Update`, `Deprecation`.
+- `wiki/index.md`: frontmatter는 그대로 둔다. `# 카테고리` 아래에 `* [제목](경로) - description`. 카테고리는 미리 정하지 않고, 레슨이 늘 때마다 태그를 보고 묶거나 나눈다. 사이트는 여기에 적힌 문서만 보여준다.
+- `wiki/log.md`: `## YYYY-MM-DD` 아래 불릿, 최신 날짜가 위. 불릿은 `**Creation**`, `**Update**`, `**Deprecation**`, `**Lint**`, `**Query**` 중 하나로 시작한다.
 
 ## 작업 흐름
 
-### Ingest — "이거 정리해줘"
-1. 자료를 `raw/`에 저장한다 (URL이면 마크다운으로 내려받는다).
-2. 읽고 핵심을 사용자와 짧게 이야기한다.
-3. `wiki/sources/`에 요약 문서를 쓴다.
-4. 관련된 concept·entity 문서를 새로 만들거나 갱신한다. 기존 내용과 모순되면 두 문서에 모두 표시한다.
+### 레슨 만들기 — "X 공부하고 싶어"
+1. 웹 검색으로 1차 출처와 최근 2년의 변화를 확인한다.
+2. md와 lesson.json을 쓴다.
+3. 기존 레슨과 잇는다: 새 레슨을 가리키던 "준비 중" 링크가 살아나는지 확인하고, 기존 레슨의 본문 용어와 `# 이어지는 레슨`에 새 레슨 링크를 넣는다.
+4. 새 레슨에 나오지만 레슨이 없는 용어를 `TOPICS.md`에 추가하고, 만든 주제는 체크한다.
 5. `index.md`와 `log.md`를 갱신한다.
+6. `python3 -m http.server`로 띄워 모든 단계를 넘겨 보고, 글자가 겹치는 곳을 좌표로 고친다.
 
-### Query — 질문
-1. `wiki/index.md`를 먼저 읽고 관련 문서를 찾아 읽는다.
-2. 문서를 인용해 답한다. 위키에 없는 내용은 없다고 말한다.
-3. 답이 다시 쓸 만하면(비교, 분석, 새로 발견한 연결) `wiki/syntheses/`에 저장하고 index·log를 갱신한다.
+### 프로젝트 스캔 — "이 프로젝트에서 공부할 것 뽑아줘"
+코드를 읽기만 한다. 쓰인 기술과 패턴을 일반 이름으로 바꿔 `TOPICS.md`에 순위를 매겨 추가한다. 스캔 결과 원문은 저장소에 남기지 않는다.
 
-### Lint — "위키 점검해줘"
-다음을 찾아 보고하고, 승인받은 것만 고친다:
-문서 간 모순, 새 자료로 낡은 주장, 들어오는 링크가 없는 문서, 자주 언급되지만 문서가 없는 개념, 빠진 상호 링크, 깨진 링크, `type`이 없는 문서, index에 없는 문서.
+### 질문
+`wiki/index.md`를 먼저 읽고 관련 문서를 인용해 답한다. 위키에 없으면 없다고 말한다. 다시 쓸 만한 답은 `wiki/syntheses/`에 저장한다.
+
+### 점검 — "위키 점검해줘"
+다음을 찾아 보고하고, 승인받은 것만 고친다: `stale_after`가 지난 문서(다시 검색해 고침), 문서 간 모순, 깨진 링크, 들어오는 링크가 없는 문서, `type`이 없는 문서, index에 없는 문서.
 
 ## 커밋과 푸시
 
-- 비슷한 작업 단위끼리 묶어 커밋한다 (예: Ingest 1건 = 커밋 1개, 스키마 변경은 별도 커밋).
-- 작업이 마무리되면 묻지 않고 커밋하고 `origin main`에 푸시한다.
+- 비슷한 작업 단위끼리 묶어 커밋한다 (레슨 1개 = 커밋 1개, 사이트 코드 변경은 별도 커밋).
+- 작업이 마무리되면 묻지 않고 커밋하고 `origin main`에 푸시한다. 푸시하면 사이트에 1~2분 뒤 반영된다.
