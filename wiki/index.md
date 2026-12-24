@@ -85,6 +85,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [pandas와 NumPy](entities/pandas-numpy.md) - Python에서 table과 배열을 다루는 라이브러리. ndarray와 vectorization, broadcasting, index alignment, Copy-on-Write, merge 검증, dtype과 메모리까지.
 * [scikit-learn과 XGBoost](entities/scikit-learn.md) - table 데이터로 분류, 예측, 군집을 하는 Python 머신러닝 도구. data leakage와 Pipeline, metric과 threshold, cross-validation, gradient boosting, 저장과 운영까지.
 * [Streamlit과 Plotly](entities/streamlit-plotly.md) - Python만으로 데이터 화면과 차트를 만드는 도구. rerun 실행 모델, session_state와 cache, race condition, fragment, Plotly 차트, 인증과 배포까지.
+* [OpenTelemetry와 LLM Observability](entities/opentelemetry.md) - log, metric, trace를 만들고 보내는 표준. Context Propagation, Collector, sampling으로 느린 구간을 찾고, LLM 호출의 token·비용·prompt를 안전하게 남기는 법까지.
 
 # 인프라
 

@@ -109,7 +109,7 @@
 - [x] pandas와 NumPy
 - [ ] scikit-learn (XGBoost)
 - [x] Streamlit과 Plotly
-- [ ] OpenTelemetry와 LLM 추적
+- [x] OpenTelemetry와 LLM 추적
 - [ ] Apache Superset
 
 ### 인프라

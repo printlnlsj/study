@@ -1,0 +1,989 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ms",
+   "label": "원인을 찾는 데 걸린 시간 (예시)",
+   "unit": "분"
+  },
+  {
+   "id": "st",
+   "label": "저장하는 trace (예시)",
+   "unit": "%"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "telemetry (OTLP)"
+  },
+  {
+   "kind": "fail",
+   "label": "버려짐"
+  }
+ ],
+ "goals": [
+  {
+   "text": "log, metric, trace가 각각 어떤 질문에 답하는지 말한다",
+   "step": 2
+  },
+  {
+   "text": "trace와 span으로 느린 구간을 찾는다",
+   "step": 3
+  },
+  {
+   "text": "traceparent가 끊기는 곳과 잇는 방법을 설명한다",
+   "step": 6
+  },
+  {
+   "text": "head sampling과 tail sampling을 비교한다",
+   "step": 8
+  },
+  {
+   "text": "LLM 호출에서 무엇을 남기고 무엇을 남기지 않을지 정한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "user": {
+   "type": "crowd",
+   "x": -1.4,
+   "y": 0,
+   "label": "사용자"
+  },
+  "ord": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.2,
+   "y": 0,
+   "label": "order"
+  },
+  "pay": {
+   "type": "block",
+   "color": "violet",
+   "x": 5.6,
+   "y": 0,
+   "label": "payment"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 9,
+   "y": 0,
+   "label": "데이터베이스"
+  },
+  "logs": {
+   "type": "card",
+   "x": 6.4,
+   "y": -4.4,
+   "title": "order.log",
+   "lines": [
+    "12:00:01 POST /orders 200 989ms",
+    "12:00:01 POST /orders 200 41ms",
+    "12:00:02 POST /orders 200 1012ms"
+   ]
+  },
+  "col": {
+   "type": "block",
+   "color": "amber",
+   "x": 6.4,
+   "y": 0,
+   "label": "Collector",
+   "sub": "masking · sampling"
+  },
+  "a1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.2,
+   "y": -2,
+   "label": "order (Java)"
+  },
+  "a2": {
+   "type": "block",
+   "color": "violet",
+   "x": 2.2,
+   "y": 2,
+   "label": "assistant (Python)"
+  },
+  "tb": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.6,
+   "y": -3,
+   "label": "Jaeger · Tempo",
+   "sub": "trace"
+  },
+  "mb": {
+   "type": "db",
+   "color": "sky",
+   "x": 10.6,
+   "y": 0,
+   "label": "Prometheus",
+   "sub": "metric"
+  },
+  "lb": {
+   "type": "db",
+   "color": "pink",
+   "x": 10.6,
+   "y": 3,
+   "label": "Langfuse",
+   "sub": "LLM trace"
+  }
+ },
+ "steps": [
+  {
+   "short": "느린 요청",
+   "chapter": "background",
+   "title": "log에는 느리다는 사실만 있다",
+   "body": [
+    "주문이 가끔 1초씩 걸린다. `order` 서비스의 log에는 `POST /orders 200 989ms`만 남아 있다. 요청은 `payment`를 거쳐 DB까지 갔다 왔다. 어디에서 시간을 썼는지는 적혀 있지 않다.",
+    "서비스마다 log를 열어 시각을 맞춰 본다. 같은 시각에 요청이 수십 개라 어느 줄이 같은 요청인지 알 수 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**Observability**는 밖으로 나온 신호만 보고 안에서 일어난 일을 알아내는 능력이다. 미리 예상하지 못한 질문에도 답할 수 있어야 한다."
+   },
+   "changes": [
+    "+ 서비스 2개 + DB",
+    "~ 원인 → 알 수 없음"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 90,
+     "tone": "bad"
+    },
+    "st": {
+     "v": 0,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "user",
+    {
+     "id": "ord",
+     "pill": "989ms",
+     "tone": "warn"
+    },
+    {
+     "id": "pay",
+     "pill": "?"
+    },
+    {
+     "id": "db",
+     "pill": "?"
+    },
+    "logs"
+   ],
+   "links": [
+    "user>ord",
+    "ord>pay",
+    "pay>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "ord",
+      "pay",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "log · metric · trace",
+   "chapter": "background",
+   "title": "log, metric, trace는 답하는 질문이 다르다",
+   "body": [
+    "**metric**은 숫자를 모아 둔 것이다. 이상이 **있는지** 알려 준다. **trace**는 요청 하나가 지나간 길이다. **어디**가 느린지 보여 준다. **log**는 그 자리에서 일어난 일의 기록이다. **왜** 그랬는지 알려 준다.",
+    "**OpenTelemetry(OTel)**는 이 세 signal을 만들고, 모으고, 보내는 방법의 표준이다. 저장하고 화면을 그리는 것은 Jaeger, Prometheus 같은 backend가 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "실제로 쓰는 순서도 같다. metric alert가 울리고 → 느린 trace를 하나 열고 → 그 span의 log를 읽는다. 셋이 같은 `trace_id`로 이어져야 이 순서가 된다."
+   },
+   "changes": [
+    "+ 세 가지 signal"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "metric",
+     "trace",
+     "log"
+    ],
+    "rows": [
+     [
+      "답하는 질문",
+      "문제가 있나?",
+      "어디인가?",
+      "왜인가?"
+     ],
+     [
+      "모양",
+      "시간별 숫자",
+      "span의 tree",
+      "시각과 메시지"
+     ],
+     [
+      "예",
+      "p95 latency 1.2초",
+      "SELECT coupon 903ms",
+      "`lock wait timeout`"
+     ],
+     [
+      "요청이 10배면",
+      {
+       "t": "크기가 거의 그대로",
+       "tone": "ok"
+      },
+      {
+       "t": "10배. sampling한다",
+       "tone": "warn"
+      },
+      {
+       "t": "10배",
+       "tone": "bad"
+      }
+     ],
+     [
+      "조심할 것",
+      "cardinality",
+      "sampling, 개인정보",
+      "양, 개인정보"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "trace와 span",
+   "chapter": "solution",
+   "title": "trace를 열면 느린 구간이 보인다",
+   "body": [
+    "**span**은 작업 하나다. 이름, 시작과 끝 시각, 부모 span, 속성(attribute)을 갖는다. 같은 `trace_id`를 가진 span을 부모·자식으로 이은 것이 **trace**다.",
+    "아래는 서비스 두 개를 띄우고 요청을 한 번 보내 얻은 trace다. 989ms 가운데 903ms가 `payment`의 `SELECT coupon`이다. log를 대조하던 일이 그림 한 장으로 끝난다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "막대가 비어 있는 곳도 정보다. 부모 span은 긴데 자식이 없으면 그 구간에 **instrumentation이 없거나** 코드가 직접 시간을 쓴 것이다."
+   },
+   "changes": [
+    "+ trace",
+    "~ 90분 → 5분"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 5,
+     "tone": "ok"
+    },
+    "st": {
+     "v": 100,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 1000,
+    "unit": "ms",
+    "ticks": [
+     0,
+     250,
+     500,
+     750,
+     1000
+    ],
+    "title": "POST /orders 하나의 trace",
+    "panels": [
+     {
+      "title": "실제로 잰 span. 위 3개가 order, 아래 3개가 payment",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "POST /orders",
+        "bars": [
+         [
+          0,
+          989,
+          "989ms",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "SELECT cart",
+        "bars": [
+         [
+          1,
+          31,
+          "",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "HTTP POST",
+        "bars": [
+         [
+          39,
+          985,
+          "946ms",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "POST /pay",
+        "bars": [
+         [
+          46,
+          984,
+          "938ms",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "SELECT coupon",
+        "bars": [
+         [
+          47,
+          950,
+          "903ms",
+          "bad"
+         ]
+        ]
+       },
+       {
+        "label": "INSERT",
+        "bars": [
+         [
+          951,
+          982,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        950,
+        "`SELECT coupon` 하나가 전체의 91%다",
+        "bad"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Context Propagation",
+   "chapter": "solution",
+   "title": "traceparent header로 trace_id를 넘긴다",
+   "body": [
+    "두 서비스는 다른 프로세스다. 같은 trace라는 것을 알려면 누군가 `trace_id`를 넘겨야 한다. 이것이 **Context Propagation**이다. HTTP에서는 W3C 표준 header인 **`traceparent`**를 쓴다.[^prop]",
+    "보내는 쪽은 자기 span id를 함께 적는다. 받는 쪽은 그것을 부모로 삼아 새 span을 만든다. HTTP client와 server의 instrumentation이 자동으로 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "header는 `버전-trace_id-부모 span_id-flags`다. flags의 마지막 bit가 1이면 sampled다. `01`이 흔하고, 최신 SDK에서는 random trace id를 뜻하는 bit까지 켜진 `03`도 보인다.[^w3c2]"
+   },
+   "changes": [
+    "+ traceparent header"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "브라우저",
+     "order",
+     "payment",
+     {
+      "t": "DB",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "order",
+      "text": "POST /orders"
+     },
+     {
+      "at": "order",
+      "text": "trace_id 생성 `dc0d35…`"
+     },
+     {
+      "from": "order",
+      "to": "payment",
+      "text": "traceparent: 00-dc0d35…-34b1ae…-03",
+      "tone": "ok"
+     },
+     {
+      "at": "payment",
+      "text": "같은 trace_id, 부모 = 34b1ae…",
+      "tone": "ok"
+     },
+     {
+      "from": "payment",
+      "to": "DB",
+      "text": "SELECT coupon"
+     },
+     {
+      "from": "DB",
+      "to": "payment",
+      "text": "903ms",
+      "tone": "bad"
+     },
+     {
+      "from": "payment",
+      "to": "order",
+      "text": "200"
+     }
+    ]
+   }
+  },
+  {
+   "short": "비동기 구간",
+   "chapter": "problem",
+   "title": "메시지 queue 뒤의 trace_id는?",
+   "body": [
+    "주문이 끝나면 메시지 queue에 넣고, worker가 꺼내 알림을 보낸다. HTTP 구간은 자동으로 이어졌다. queue 구간의 코드는 아래와 같다.",
+    "worker도 OpenTelemetry를 켜 두었고 자기 span을 만든다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "스레드 풀도 같은 문제를 갖는다. Python의 `ThreadPoolExecutor`에 그냥 넘기면 안쪽에서 읽은 `trace_id`가 0으로만 채워져 나왔다. 현재 context는 스레드를 저절로 건너가지 않는다."
+   },
+   "changes": [
+    "+ queue와 worker"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "worker가 만든 span의 trace_id는?",
+    "code": "# order\nwith tracer.start_as_current_span(\"POST /orders\"):\n    queue.put({\"order\": 7})\n\n# worker\nmsg = queue.get()\nwith tracer.start_as_current_span(\"process order\"):\n    notify(msg)",
+    "options": [
+     {
+      "t": "order와 같다. 같은 주문을 처리하기 때문이다",
+      "why": "OpenTelemetry는 주문 번호를 모른다. 아는 것은 전달받은 context뿐이고, 이 메시지에는 context가 없다."
+     },
+     {
+      "t": "새 trace_id다. order의 trace와 이어지지 않는다",
+      "ok": true,
+      "why": "부모를 찾지 못한 span은 새 trace를 시작한다. 실험에서 order는 `2d8406…`, worker는 `be13f0…`였다. 알림이 늦어도 주문 trace에서는 보이지 않는다."
+     },
+     {
+      "t": "trace_id가 비어 있다",
+      "why": "span을 만들면 trace_id는 늘 생긴다. 이어지지 않을 뿐이다. 그래서 오류로 드러나지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "inject와 extract",
+   "chapter": "solution",
+   "title": "메시지에 context를 inject하고 꺼낼 때 extract한다",
+   "body": [
+    "HTTP에서 header가 하던 일을 메시지의 header가 하게 한다. 보내는 쪽은 `inject`로 현재 context를 dict에 적고, 받는 쪽은 `extract`로 꺼내 부모로 쓴다.",
+    "Kafka, RabbitMQ, Celery처럼 널리 쓰는 라이브러리는 instrumentation이 이 일을 대신 한다. 직접 만든 queue, DB를 queue처럼 쓰는 table, 스레드 풀에서는 직접 해야 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "메시지 여러 개를 batch로 처리하면 부모가 여럿이 된다. span의 부모는 하나뿐이라, 이때는 **span link**로 원래 trace들을 가리킨다.[^msg]"
+   },
+   "changes": [
+    "+ inject · extract",
+    "~ trace 2개 → 1개"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "메시지와 함께 context를 보낸다",
+      "tone": "ok",
+      "code": "from opentelemetry import propagate\n\nheaders = {}\npropagate.inject(headers)\nqueue.put({\"order\": 7, \"headers\": headers})\n\nctx = propagate.extract(msg[\"headers\"])\nwith tracer.start_as_current_span(\"process order\", context=ctx):\n    notify(msg)",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "`{\"traceparent\": \"00-2d8406…-09a359…-03\"}`가 들어간다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "worker에서 꺼내 부모로 쓴다."
+       }
+      ],
+      "out": "요청        2d840629c4ad72fdff09f88e444b000d\n헤더 없음   be13f0198911f528bee464502fcb83dc\n헤더 있음   2d840629c4ad72fdff09f88e444b000d",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Collector",
+   "chapter": "technique",
+   "title": "Collector가 받아서 고치고 나눠 보낸다",
+   "body": [
+    "**Collector**는 telemetry를 받아(receiver), 가공하고(processor), 내보내는(exporter) 프로세스다. 애플리케이션은 가까운 Collector에 **OTLP**로 던지기만 한다.",
+    "backend를 바꾸거나 하나 더 붙일 때 Collector 설정만 고친다. 재시도, masking, sampling도 여기서 한다. 애플리케이션을 다시 배포하지 않아도 된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Collector가 죽거나 막히면 telemetry는 버려진다. 서비스는 계속 돌아야 하므로 그것이 맞는 설계다. 대신 **버려진 양을 metric으로 본다**."
+   },
+   "changes": [
+    "+ Collector",
+    "+ backend 3개"
+   ],
+   "show": [
+    "a1",
+    "a2",
+    "col",
+    "tb",
+    "mb",
+    "lb"
+   ],
+   "links": [
+    {
+     "from": "a1",
+     "to": "col",
+     "bend": "y",
+     "label": "OTLP"
+    },
+    {
+     "from": "a2",
+     "to": "col",
+     "bend": "y"
+    },
+    {
+     "from": "col",
+     "to": "tb",
+     "bend": "y"
+    },
+    "col>mb",
+    {
+     "from": "col",
+     "to": "lb",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "a1",
+      "col",
+      "tb"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "a2",
+      "col",
+      "lb"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "col",
+      "mb"
+     ],
+     "kind": "static",
+     "rate": 0.6,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "Sampling",
+   "chapter": "technique",
+   "title": "head sampling은 싸고, tail sampling은 오류를 남긴다",
+   "body": [
+    "모든 trace를 저장하면 비싸다. **head sampling**은 요청이 시작될 때 남길지 정한다. 결과를 모르고 정하므로 드문 오류를 놓친다. **tail sampling**은 trace가 끝난 뒤 보고 정한다. 오류와 느린 것은 전부 남기고 나머지만 줄인다.[^sampling]",
+    "요청 1,000개(오류 10, 느린 것 20)를 10%로 줄여 봤다. head는 **오류 0개**, 느린 것 4개를 남겼다. tail은 오류 10개, 느린 것 20개를 모두 남겼다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "tail sampling은 trace가 끝날 때까지 Collector 메모리에 들고 있어야 한다. 같은 trace의 span이 **모두 같은 Collector**로 가야 해서 여러 대로 늘리기 어렵다.[^tailproc]"
+   },
+   "changes": [
+    "+ sampling",
+    "~ 저장 100% → 10%"
+   ],
+   "metrics": {
+    "st": {
+     "v": 10,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "title": "head sampling에서 오류 trace가 남는 수",
+    "inputs": [
+     {
+      "id": "rps",
+      "label": "초당 요청",
+      "values": [
+       1,
+       10,
+       100,
+       1000
+      ],
+      "value": 100,
+      "unit": "개"
+     },
+     {
+      "id": "err",
+      "label": "오류 비율",
+      "values": [
+       0.01,
+       0.1,
+       1,
+       5
+      ],
+      "value": 0.1,
+      "unit": "%"
+     },
+     {
+      "id": "s",
+      "label": "sampling 비율",
+      "values": [
+       1,
+       5,
+       10,
+       50,
+       100
+      ],
+      "value": 1,
+      "unit": "%"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "1시간에 저장하는 trace",
+      "expr": "rps*3600*s/100",
+      "unit": "개",
+      "max": "rps*3600",
+      "digits": 0
+     },
+     {
+      "label": "1시간에 생기는 오류",
+      "expr": "rps*3600*err/100",
+      "unit": "개",
+      "max": "rps*3600*err/100",
+      "digits": 1
+     },
+     {
+      "label": "그 가운데 남는 오류 trace (평균)",
+      "expr": "rps*3600*err/100*s/100",
+      "unit": "개",
+      "max": "rps*3600*err/100",
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "s == 100",
+      "tone": "info",
+      "text": "전부 남긴다. 요청이 적으면 이것이 맞다. sampling은 비용이 문제일 때 한다."
+     },
+     {
+      "if": "rps*3600*err*s/10000 < 1",
+      "tone": "bad",
+      "text": "한 시간에 오류 trace가 하나도 안 남을 때가 많다. **사용자가 신고한 요청을 찾을 수 없다.**"
+     },
+     {
+      "if": "rps*3600*err*s/10000 < 10",
+      "tone": "warn",
+      "text": "남긴 해도 몇 개뿐이다. 드문 유형의 오류는 놓친다. tail sampling을 검토한다."
+     },
+     {
+      "tone": "ok",
+      "text": "오류가 충분히 남는다. 그래도 특정 사용자의 요청 하나는 없을 수 있다."
+     }
+    ],
+    "note": "요청마다 독립적으로 뽑는다고 보고 계산한 평균이다."
+   }
+  },
+  {
+   "short": "LLM trace",
+   "chapter": "technique",
+   "title": "LLM 호출도 span 하나다",
+   "body": [
+    "LLM 호출은 느리고, 비싸고, 매번 답이 다르다. 200 응답이어도 답이 틀릴 수 있다. 그래서 latency와 오류 말고도 **model, token 수, finish reason**을 span에 남긴다.",
+    "OpenTelemetry는 이 속성의 이름을 **GenAI Semantic Conventions**로 정했다.[^genai] 검색, tool 실행, LLM 호출이 한 trace에 있으면 \"답이 틀린 이유가 검색인가 모델인가\"를 나눠 볼 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "비용은 표준 속성에 없다. token 수와 model 이름을 남기고 **단가표를 곱해** 계산한다. 단가는 바뀌므로 계산한 날의 단가를 함께 저장한다."
+   },
+   "changes": [
+    "+ gen_ai.* 속성"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "LLM 호출을 span으로 감싼다",
+      "tone": "info",
+      "code": "with tracer.start_as_current_span(\"chat my-model\", kind=SpanKind.CLIENT) as s:\n    s.set_attributes({\n        \"gen_ai.operation.name\": \"chat\",\n        \"gen_ai.provider.name\": \"openai\",\n        \"gen_ai.request.model\": \"my-model\",\n        \"gen_ai.conversation.id\": \"c-42\",\n    })\n    r = call_llm(messages)\n    s.set_attributes({\n        \"gen_ai.usage.input_tokens\": r.input_tokens,\n        \"gen_ai.usage.output_tokens\": r.output_tokens,\n        \"gen_ai.response.finish_reasons\": [r.finish_reason],\n    })",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "이름은 `{operation} {model}`. 사용자나 질문 내용을 넣지 않는다."
+       },
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "한 대화의 여러 trace를 묶는 id다."
+       },
+       {
+        "line": 12,
+        "tone": "warn",
+        "text": "`length`면 답이 max token에서 잘린 것이다. 200이라 log로는 안 보인다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "prompt와 개인정보",
+   "chapter": "problem",
+   "title": "prompt를 남기면 개인정보가 trace에 쌓인다",
+   "body": [
+    "디버깅하려면 prompt와 답을 보고 싶다. 그런데 사용자는 질문에 전화번호와 이메일을 적는다. trace에 그대로 남으면 **운영 DB보다 권한이 느슨한 곳**에 개인정보가 복사된다.",
+    "GenAI Semantic Conventions도 내용은 **기본으로 남기지 말라**고 한다. 켜려면 `OTEL_INSTRUMENTATION_GENAI_CAPTURE_CONTENT`로 명시해야 한다.[^genai]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "정규식은 이름, 주소, 병력을 잡지 못한다. 가장 확실한 방법은 **남기지 않는 것**이다. 꼭 필요하면 따로 권한을 건 저장소에 두고 span에는 참조만 남긴다."
+   },
+   "changes": [
+    "+ redaction processor"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Collector의 redaction processor",
+      "tone": "ok",
+      "code": "processors:\n  redaction:\n    allow_all_keys: true\n    blocked_values:\n      - '01[016789]-?\\d{3,4}-?\\d{4}'\n      - '[\\w.+-]+@[\\w-]+\\.[\\w.]+'",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "속성 이름은 다 통과시키고 값만 검사한다. 더 안전한 쪽은 허용할 이름만 적는 것이다."
+       }
+      ],
+      "out": "보낸 값    환불해 주세요. 010-1234-5678, kim@example.com\n저장된 값  환불해 주세요. ****, ****",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "user_id를 둘 곳",
+   "chapter": "tradeoff",
+   "title": "cardinality: 같은 값도 어디에 두느냐로 비용이 갈린다",
+   "body": [
+    "\"사용자별로 보고 싶다\"며 metric에 `user_id`를 붙이면 사용자 수만큼 시계열이 생긴다. 속성 조합의 수가 **cardinality**다. 1만 명으로 재 보니 SDK가 2,000개까지만 따로 세고, 나머지 8,000건은 `otel.metric.overflow` 하나로 합쳤다.",
+    "trace와 log는 값의 종류가 많아도 괜찮다. 대신 요청마다 저장하므로 양이 비용이다. 그래서 값마다 자리를 정한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "모든 것을 남기는 것은 관찰이 아니라 저장이다. **이 값으로 어떤 질문에 답할지** 먼저 정한다."
+   },
+   "changes": [
+    "+ 속성 배치 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "이 값이 개인정보나 비밀값인가?",
+      "options": [
+       [
+        "그렇다",
+        "b"
+       ],
+       [
+        "아니다",
+        "c"
+       ]
+      ]
+     },
+     "b": {
+      "q": "이 값 없이는 문제를 못 찾나?",
+      "options": [
+       [
+        "없어도 된다",
+        "no"
+       ],
+       [
+        "꼭 필요하다",
+        "ref"
+       ]
+      ]
+     },
+     "c": {
+      "q": "값의 종류가 수십 개 이하인가?",
+      "options": [
+       [
+        "그렇다 (method, status, region)",
+        "metric"
+       ],
+       [
+        "아니다 (user_id, order_id)",
+        "d"
+       ]
+      ]
+     },
+     "d": {
+      "q": "요청 하나를 찾을 때 쓰나, 긴 내용인가?",
+      "options": [
+       [
+        "찾을 때 쓴다",
+        "span"
+       ],
+       [
+        "긴 내용이다",
+        "log"
+       ]
+      ]
+     },
+     "no": {
+      "result": "남기지 않는다",
+      "why": "가장 싸고 안전하다. 나중에 지우는 것보다 처음부터 없는 편이 낫다.",
+      "tone": "ok"
+     },
+     "ref": {
+      "result": "권한을 건 저장소에 두고 참조만",
+      "why": "span에는 내부 id나 URI만 남긴다. 숫자 id의 hash는 되돌리기 쉬우므로 익명화로 보지 않는다.",
+      "tone": "warn"
+     },
+     "metric": {
+      "result": "metric attribute",
+      "why": "조합 수가 작아 싸고 빠르다. alert와 dashboard는 여기서 만든다.",
+      "tone": "ok"
+     },
+     "span": {
+      "result": "span attribute",
+      "why": "\"주문 7번의 trace\"처럼 검색에 쓴다. cardinality가 높아도 된다.",
+      "tone": "ok"
+     },
+     "log": {
+      "result": "log (trace_id와 함께)",
+      "why": "backend는 속성 크기를 제한하곤 한다. 긴 메시지는 log로 남기고 trace_id로 잇는다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "OpenTelemetry를 붙일 때 확인할 여섯 가지",
+   "body": [
+    "- **Signal**: metric으로 알고, trace로 찾고, log로 이유를 읽는다.\n- **Context Propagation**: HTTP는 자동이다. queue와 스레드 풀은 확인한다.\n- **Collector**: 애플리케이션은 OTLP로 보내고, 나머지는 Collector에서 정한다.\n- **Sampling**: 오류와 느린 것은 남긴다. 그러려면 tail sampling이다.\n- **LLM**: model, token, finish reason을 남긴다. prompt는 기본으로 끈다.\n- **비용**: metric은 cardinality, trace와 log는 양이다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"Jaeger를 붙였습니다\"보다 **\"trace로 어느 구간을 찾아 얼마를 줄였는지\"**를 말한다."
+   },
+   "changes": [
+    "~ 90분 → 5분",
+    "~ 개인정보 masking"
+   ],
+   "show": [
+    "a1",
+    "a2",
+    {
+     "id": "col",
+     "pill": "10% + 오류 전부",
+     "tone": "ok"
+    },
+    "tb",
+    "mb",
+    {
+     "id": "lb",
+     "pill": "prompt 없음",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "a1",
+     "to": "col",
+     "bend": "y"
+    },
+    {
+     "from": "a2",
+     "to": "col",
+     "bend": "y"
+    },
+    "a1>a2",
+    {
+     "from": "col",
+     "to": "tb",
+     "bend": "y"
+    },
+    "col>mb",
+    {
+     "from": "col",
+     "to": "lb",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "a1",
+      "a2"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "a1",
+      "col",
+      "tb"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "a2",
+      "col",
+      "lb"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
