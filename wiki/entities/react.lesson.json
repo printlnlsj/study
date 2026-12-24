@@ -1,0 +1,934 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "row",
+   "label": "글자 하나에 Re-render되는 Row (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "Event"
+  },
+  {
+   "kind": "write",
+   "label": "setState"
+  },
+  {
+   "kind": "static",
+   "label": "Render · Commit"
+  },
+  {
+   "kind": "fail",
+   "label": "필요 없는 Re-render"
+  },
+  {
+   "kind": "cache",
+   "label": "이어지는 State"
+  }
+ ],
+ "goals": [
+  {
+   "text": "State가 바뀐 뒤 화면이 바뀌기까지 Render와 Commit을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "State가 Snapshot이라는 것과 Updater Function을 쓰는 때를 말한다",
+   "step": 3
+  },
+  {
+   "text": "`key`를 index로 썼을 때 State가 섞이는 이유를 설명한다",
+   "step": 5
+  },
+  {
+   "text": "Effect의 Dependency Array와 Cleanup, Strict Mode의 두 번 실행을 설명한다",
+   "step": 7
+  },
+  {
+   "text": "Memoization과 React Compiler가 무엇을 줄이는지 말한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "user": {
+   "type": "crowd",
+   "x": 0,
+   "y": 0,
+   "label": "사용자"
+  },
+  "state": {
+   "type": "db",
+   "color": "amber",
+   "x": 3.6,
+   "y": 0,
+   "label": "State",
+   "sub": "React가 보관"
+  },
+  "comp": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.2,
+   "y": 0,
+   "label": "Component",
+   "sub": "Render = 함수 호출"
+  },
+  "diff": {
+   "type": "block",
+   "color": "violet",
+   "x": 10.8,
+   "y": 0,
+   "label": "Reconciliation",
+   "sub": "이전 결과와 비교"
+  },
+  "dom": {
+   "type": "device",
+   "x": 14.4,
+   "y": 0,
+   "label": "DOM",
+   "sub": "Commit"
+  },
+  "gone": {
+   "type": "block",
+   "color": "slate",
+   "x": 0,
+   "y": -2,
+   "label": "키보드",
+   "sub": "items에서 삭제"
+  },
+  "mouse": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": 2,
+   "label": "마우스",
+   "sub": "이제 첫 항목"
+  },
+  "s0": {
+   "type": "db",
+   "color": "coral",
+   "x": 5.4,
+   "y": -2,
+   "label": "State 0",
+   "sub": "key = 0"
+  },
+  "s1": {
+   "type": "db",
+   "color": "teal",
+   "x": 5.4,
+   "y": 5,
+   "label": "State 1",
+   "sub": "key = 1"
+  },
+  "page": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "label": "SearchPage"
+  },
+  "input": {
+   "type": "block",
+   "color": "sky",
+   "x": 4,
+   "y": -3,
+   "label": "SearchInput"
+  },
+  "list": {
+   "type": "block",
+   "color": "violet",
+   "x": 4,
+   "y": 1,
+   "label": "ProductList"
+  },
+  "r1": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": -2,
+   "label": "Row 1"
+  },
+  "r2": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": 1,
+   "label": "Row 2"
+  },
+  "r3": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": 4,
+   "label": "Row 1000"
+  }
+ },
+ "steps": [
+  {
+   "short": "Declarative UI",
+   "chapter": "background",
+   "title": "DOM을 직접 고치면 화면과 데이터가 어긋난다",
+   "body": [
+    "장바구니에 상품을 담으면 개수 배지, 합계, 버튼을 모두 고쳐야 한다. 이벤트마다 \"무엇을 어떻게 바꿔라\"를 적는 방식이 **Imperative**다. 담기, 빼기, 비우기마다 고칠 곳을 빠뜨리지 않아야 한다.",
+    "**React**는 화면을 만드는 라이브러리다. \"데이터가 이럴 때 화면은 이렇다\"만 적는다. 이것이 **Declarative UI**다. 바뀐 곳을 찾아 DOM을 고치는 일은 React가 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "React의 거의 모든 규칙은 `화면 = f(State)`에서 나온다. 같은 State면 같은 화면이 나와야 한다."
+   },
+   "changes": [
+    "+ React"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "DOM을 직접 고친다",
+      "tone": "bad",
+      "code": "addButton.addEventListener(\"click\", () => {\n  items.push(product);\n  badge.textContent = items.length;\n  total.textContent = sum(items) + \"원\";\n  // 결제 버튼을 켜는 것을 잊었다\n});",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "빼기, 비우기에도 같은 목록을 또 적는다. 하나만 빠져도 화면이 틀린다."
+       }
+      ]
+     },
+     {
+      "name": "State로 화면을 적는다",
+      "tone": "ok",
+      "code": "function Cart({ items }) {\n  return (\n    <section>\n      <b>{items.length}</b>\n      <p>{sum(items)}원</p>\n      <button disabled={items.length === 0}>결제</button>\n    </section>\n  );\n}",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "언제 켜고 끄는지를 이벤트가 아니라 데이터로 적는다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Render · Commit",
+   "chapter": "solution",
+   "title": "State가 바뀌면 Component 함수가 다시 불린다",
+   "body": [
+    "**Component**는 화면 조각을 돌려주는 함수다. **State**는 React가 Component 대신 기억해 주는 값이다. `setState`를 부르면 React가 그 함수를 **다시 부른다**. 이것이 **Render**다.",
+    "React는 새 결과를 이전 결과와 비교하고(**Reconciliation**), 달라진 곳만 DOM에 반영한다(**Commit**). 함수가 다시 불렸다고 DOM이 모두 바뀌는 것은 아니다.[^snapshot]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Component 함수 안의 일반 변수는 Render마다 새로 만들어진다. 기억할 값은 `useState`, 화면과 상관없이 기억할 값은 `useRef`에 둔다."
+   },
+   "changes": [
+    "+ State",
+    "+ Reconciliation"
+   ],
+   "show": [
+    "user",
+    "state",
+    "comp",
+    "diff",
+    "dom"
+   ],
+   "links": [
+    "user>state",
+    "state>comp",
+    "comp>diff",
+    "diff>dom"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "state"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "state",
+      "comp"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "comp",
+      "diff",
+      "dom"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "State Snapshot",
+   "chapter": "technique",
+   "title": "setCount를 세 번 부르면",
+   "body": [
+    "State는 변수처럼 보이지만 **Snapshot**이다. Render 한 번 동안 값이 고정된다. `setCount`는 지금의 `count`를 바꾸지 않고 **다음 Render**를 예약한다.[^snapshot]",
+    "이전 값에 이어서 계산해야 하면 `setCount((c) => c + 1)`처럼 **Updater Function**을 넘긴다. React가 차례로 적용한다.[^queue] 핸들러가 끝날 때까지 모았다가 한 번에 Render하는 것은 **Batching**이라고 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`setCount(count + 1)` 바로 아래에서 `console.log(count)`를 찍으면 옛 값이 나온다. 새 값이 필요하면 계산한 값을 변수에 담아 쓴다."
+   },
+   "changes": [
+    "+ Updater Function"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "`count`가 0일 때 버튼을 한 번 눌렀다. 화면에 보이는 값은?",
+    "code": "function Counter() {\n  const [count, setCount] = useState(0);\n  return (\n    <button onClick={() => {\n      setCount(count + 1);\n      setCount(count + 1);\n      setCount(count + 1);\n    }}>{count}</button>\n  );\n}",
+    "options": [
+     {
+      "t": "3",
+      "why": "이 핸들러 안의 `count`는 끝까지 0이다. 세 줄 모두 \"1로 바꿔라\"가 된다. 3을 원하면 `setCount((c) => c + 1)`을 쓴다."
+     },
+     {
+      "t": "1",
+      "ok": true,
+      "why": "`count`는 이 Render의 Snapshot이라 0으로 고정이다. `setCount(0 + 1)`을 세 번 부른 것과 같다. Render도 한 번만 더 일어난다."
+     },
+     {
+      "t": "0. 비동기라서 아직 안 바뀐다",
+      "why": "핸들러 안에서는 0이 맞다. 하지만 핸들러가 끝나면 React가 다시 Render해서 화면에는 새 값이 보인다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Mutation",
+   "chapter": "problem",
+   "title": "State를 Mutation하면 Re-render되지 않는다",
+   "body": [
+    "배열에 `push`하고 `setItems(items)`를 불렀는데 화면이 그대로다. React는 이전 값과 새 값을 `Object.is`로 비교한다. 객체와 배열은 **참조**가 같으면 같은 값으로 본다. 안쪽이 바뀌었는지는 들여다보지 않는다.[^usestate]",
+    "그래서 State는 읽기 전용으로 다룬다. 고치지 말고 바뀐 부분을 담은 **새 객체**를 만들어 넘긴다. 이것이 **Immutability**다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "깊은 객체를 자주 고치면 Spread가 길어진다. State를 납작하게 나누거나 Immer를 쓴다. 참조와 복사는 [JavaScript](javascript.md) 레슨에 있다."
+   },
+   "changes": [
+    "~ push → 새 배열"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "원본을 고친다",
+      "tone": "bad",
+      "code": "const [items, setItems] = useState([\"키보드\"]);\n\nitems.push(\"마우스\");\nsetItems(items);",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "같은 배열이다. React는 바뀐 것이 없다고 보고 Render하지 않는다."
+       }
+      ]
+     },
+     {
+      "name": "새 배열을 넘긴다",
+      "tone": "ok",
+      "code": "setItems([...items, \"마우스\"]);                    // 더하기\nsetItems(items.filter((item) => item.id !== id));  // 빼기\nsetItems(items.map((item) =>\n  item.id === id ? { ...item, qty: 2 } : item));    // 하나만 고치기",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "바뀐 항목만 새 객체다. 나머지는 참조가 그대로라 뒤에서 Memoization이 통한다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "key",
+   "chapter": "problem",
+   "title": "key에 index를 쓰면 State가 다른 항목에 붙는다",
+   "body": [
+    "장바구니 항목마다 메모 입력칸이 있다. 키보드에 \"선물 포장\", 마우스에 \"흰색\"이라고 적고 키보드를 지웠다. 남은 마우스에 **\"선물 포장\"**이 적혀 있다.",
+    "`key`는 \"이 항목이 아까 그 항목인가\"를 React에게 알려 주는 식별자다. `key={index}`면 지운 뒤 마우스가 0번이 된다. React는 0번이 그대로 있다고 보고 **0번의 State를 이어 준다**.[^lists]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "데이터의 고유한 값을 쓴다: `key={item.id}`. `Math.random()`은 Render마다 새 값이라 입력칸이 매번 새로 만들어진다. index는 순서가 절대 안 바뀌고 State도 없는 목록에서만 괜찮다."
+   },
+   "changes": [
+    "~ 마우스의 메모 → \"선물 포장\""
+   ],
+   "show": [
+    {
+     "id": "gone",
+     "pill": "삭제됨",
+     "tone": "neutral"
+    },
+    {
+     "id": "mouse",
+     "pill": "key = 0",
+     "tone": "bad"
+    },
+    {
+     "id": "s0",
+     "pill": "선물 포장",
+     "tone": "bad"
+    },
+    {
+     "id": "s1",
+     "pill": "흰색 (버려짐)",
+     "tone": "neutral"
+    }
+   ],
+   "links": [
+    {
+     "from": "mouse",
+     "to": "s0",
+     "label": "key 0끼리 연결",
+     "bend": "x"
+    },
+    {
+     "from": "gone",
+     "to": "s0",
+     "dashed": true
+    },
+    {
+     "from": "mouse",
+     "to": "s1",
+     "dashed": true,
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "s0",
+      "mouse"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "useEffect",
+   "chapter": "problem",
+   "title": "Effect의 Cleanup이 없으면 Race Condition이 생긴다",
+   "body": [
+    "**Effect**는 Render가 끝난 뒤 React 바깥과 맞추는 코드다. 서버 연결, 타이머, 구독이 여기에 온다. `useEffect(fn, [query])`의 둘째 인자가 **Dependency Array**다. 안의 값이 바뀌면 이전 것을 **Cleanup**하고 다시 실행한다.[^effect]",
+    "검색어가 \"키\"에서 \"키보드\"로 바뀌면 요청이 둘 나간다. 먼저 보낸 \"키\"의 답이 늦게 오면 **옛 결과가 새 결과를 덮는다**. Cleanup에서 이전 요청을 취소해야 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Dependency Array에서 값을 빼면 Effect가 옛 Snapshot을 계속 본다(**Stale Closure**). `exhaustive-deps` 린트가 알려 주는 대로 적고, 그래서 너무 자주 돌면 배열이 아니라 **코드**를 고친다."
+   },
+   "changes": [
+    "+ AbortController"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "검색 화면",
+     "검색 API"
+    ],
+    "messages": [
+     {
+      "from": "검색 화면",
+      "to": "검색 API",
+      "text": "\"키\" 검색"
+     },
+     {
+      "from": "검색 화면",
+      "to": "검색 API",
+      "text": "\"키보드\" 검색"
+     },
+     {
+      "from": "검색 API",
+      "to": "검색 화면",
+      "text": "\"키보드\" 결과 → 화면에 표시",
+      "tone": "ok"
+     },
+     {
+      "from": "검색 API",
+      "to": "검색 화면",
+      "text": "늦게 온 \"키\" 결과 → **덮어쓴다**",
+      "tone": "bad"
+     },
+     {
+      "gap": "Cleanup에서 `controller.abort()`를 부르면"
+     },
+     {
+      "at": "검색 화면",
+      "text": "검색어가 바뀌면 이전 요청을 취소",
+      "tone": "ok"
+     },
+     {
+      "from": "검색 API",
+      "to": "검색 화면",
+      "text": "\"키보드\" 결과만 남는다",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Strict Mode",
+   "chapter": "technique",
+   "title": "Strict Mode가 Effect를 두 번 실행하는 이유",
+   "body": [
+    "개발 중에 요청이 두 번 나간다. 버그가 아니다. `<StrictMode>`는 **개발 환경에서만** Effect를 실행 → Cleanup → 다시 실행한다. Component 함수도 두 번 부른다.[^strict]",
+    "Cleanup을 빠뜨린 Effect를 찾아 주려는 것이다. 사용자가 화면을 떠났다 돌아오는 상황을 미리 해 본다. 두 번 돌아서 문제가 생기면, 배포한 뒤에도 화면을 오갈 때 같은 문제가 생긴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`useRef`로 \"한 번만 실행\" 깃발을 세워 막지 않는다. 증상만 가려진다. 결제 요청처럼 두 번 하면 안 되는 일은 Effect가 아니라 **버튼의 핸들러**에 둔다."
+   },
+   "changes": [
+    "+ Cleanup"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Cleanup이 있는 Effect",
+      "tone": "ok",
+      "code": "useEffect(() => {\n  connect(room);\n  return () => disconnect(room);\n}, [room]);",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "`room`이 바뀔 때와 화면에서 사라질 때 불린다."
+       }
+      ]
+     },
+     {
+      "name": "A 방 → B 방 → 나가기 (배포 환경)",
+      "tone": "info",
+      "code": "render(<Chat room=\"A\" />);\nrerender(<Chat room=\"B\" />);\nunmount();",
+      "out": "연결 A → 해제 A → 연결 B → 해제 B",
+      "outTone": "info"
+     },
+     {
+      "name": "같은 순서 (개발 환경의 StrictMode)",
+      "tone": "info",
+      "code": "render(<StrictMode><Chat room=\"A\" /></StrictMode>);\nrerender(<StrictMode><Chat room=\"B\" /></StrictMode>);\nunmount();",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "처음 나타날 때만 한 번 더 돈다. 연결과 해제의 짝이 맞으므로 문제없다."
+       }
+      ],
+      "out": "연결 A → 해제 A → 연결 A → 해제 A → 연결 B → 해제 B",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Derived State",
+   "chapter": "solution",
+   "title": "계산할 수 있는 값은 State와 Effect로 만들지 않는다",
+   "body": [
+    "`items`가 바뀔 때 Effect로 `total` State를 맞추는 코드가 흔하다. 옛 합계로 한 번 Render하고, Effect가 돌고, 다시 Render한다. 그사이 틀린 값이 스친다.",
+    "다른 State나 Props로 계산할 수 있으면 **Derived Value**다. Render하면서 그냥 계산한다. Effect는 React **바깥**과 맞출 때만 쓴다.[^noeffect]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Effect를 쓰기 전에 묻는다. \"사용자가 무엇을 해서 생긴 일인가?\" 그렇다면 핸들러다. \"계산할 수 있는가?\" 그렇다면 Render 중에 계산한다."
+   },
+   "changes": [
+    "~ State 2개 → 1개",
+    "~ Effect 삭제"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Effect로 맞춘다",
+      "tone": "bad",
+      "code": "const [items, setItems] = useState([]);\nconst [total, setTotal] = useState(0);\n\nuseEffect(() => {\n  setTotal(sum(items));\n}, [items]);",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "`set-state-in-effect` 린트가 잡는다. Render가 두 번 일어난다."
+       }
+      ],
+      "out": "Error: Calling setState synchronously within an effect can trigger cascading renders",
+      "outTone": "bad"
+     },
+     {
+      "name": "Render 중에 계산한다",
+      "tone": "ok",
+      "code": "const [items, setItems] = useState([]);\nconst total = sum(items);",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`items`와 어긋날 수가 없다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Re-render 전파",
+   "chapter": "problem",
+   "title": "부모가 Re-render되면 자식도 모두 Re-render된다",
+   "body": [
+    "검색창에 글자를 하나 쳤다. `text` State를 가진 `SearchPage`가 Re-render되고, **Props가 그대로인 자식까지** 모두 다시 불린다. 상품 Row가 1,000개면 글자마다 함수 1,000개가 돈다.",
+    "대개는 괜찮다. DOM은 달라진 곳만 바뀌기 때문이다. Row가 무겁거나 아주 많으면 입력이 밀린다. 먼저 해 볼 일은 **State를 쓰는 곳 가까이로 내리는 것**이다. `text`를 `SearchInput` 안에 두면 목록은 상관이 없어진다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "느리다고 느끼면 추측하지 않는다. React DevTools의 Profiler로 무엇이 왜 Re-render됐는지 먼저 본다."
+   },
+   "changes": [
+    "~ Re-render 1,000개"
+   ],
+   "metrics": {
+    "row": {
+     "v": 1000,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    {
+     "id": "page",
+     "pill": "text 변경",
+     "tone": "info"
+    },
+    {
+     "id": "input",
+     "pill": "필요함",
+     "tone": "ok"
+    },
+    {
+     "id": "list",
+     "pill": "Props 그대로",
+     "tone": "bad"
+    },
+    {
+     "id": "r1",
+     "pill": "Re-render",
+     "tone": "bad"
+    },
+    {
+     "id": "r2",
+     "pill": "Re-render",
+     "tone": "bad"
+    },
+    {
+     "id": "r3",
+     "pill": "Re-render",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "page",
+     "to": "input",
+     "bend": "y"
+    },
+    {
+     "from": "page",
+     "to": "list",
+     "bend": "y"
+    },
+    {
+     "from": "list",
+     "to": "r1",
+     "bend": "y"
+    },
+    "list>r2",
+    {
+     "from": "list",
+     "to": "r3",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "page",
+      "input"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "page",
+      "list",
+      "r1"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "page",
+      "list",
+      "r2"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "page",
+      "list",
+      "r3"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "React Compiler",
+   "chapter": "solution",
+   "title": "Memoization은 React Compiler에 맡긴다",
+   "body": [
+    "`memo`는 Props가 그대로면 Component를 건너뛴다. 그런데 Render마다 새로 만든 함수나 객체를 넘기면 참조가 달라 통하지 않는다. 그래서 `useCallback`과 `useMemo`로 감싸야 했다. 하나만 빠져도 소용이 없다.",
+    "**React Compiler**는 빌드할 때 코드를 분석해 이 **Memoization**을 자동으로 넣는다. 2025년 10월에 1.0이 나왔다.[^compiler] 새 코드는 Compiler에 맡기고, 직접 쓰는 것은 정밀하게 조절해야 할 때만이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Compiler는 **Rules of React**를 지킨 코드를 전제로 한다. 어긴 것을 찾으면 그 Component는 건너뛰고, 못 찾으면 실행 중 버그가 될 수 있다.[^rc-debug] `eslint-plugin-react-hooks`를 먼저 통과시킨다."
+   },
+   "changes": [
+    "+ React Compiler",
+    "~ Re-render 1,000개 → 0개"
+   ],
+   "metrics": {
+    "row": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "memo만 붙였다 — 통하지 않는다",
+      "tone": "bad",
+      "code": "const Row = memo(function Row({ item, onPick }) { … });\n\nfunction Page() {\n  const [text, setText] = useState(\"\");\n  const [picked, setPicked] = useState(null);\n  return (<>\n    <input value={text} onChange={(e) => setText(e.target.value)} />\n    <Row item=\"키보드\" onPick={(item) => setPicked(item)} />\n  </>);\n}",
+      "notes": [
+       {
+        "line": 8,
+        "tone": "bad",
+        "text": "Render마다 새 함수다. `memo`는 Props가 바뀌었다고 본다."
+       }
+      ],
+      "out": "글자 5개 입력 → Row Render 6번",
+      "outTone": "bad"
+     },
+     {
+      "name": "같은 코드를 React Compiler로 빌드했다",
+      "tone": "ok",
+      "code": "// 소스는 한 글자도 고치지 않았다\nplugins: [\"babel-plugin-react-compiler\"]",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "함수와 JSX를 기억해 두고, 쓰는 값이 바뀔 때만 새로 만든다."
+       }
+      ],
+      "out": "글자 5개 입력 → Row Render 1번",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "State 위치",
+   "chapter": "tradeoff",
+   "title": "State를 어디에 둘 것인가",
+   "body": [
+    "State를 위로 올리면(**Lifting State Up**) 여러 Component가 함께 보지만 Re-render 범위가 넓어진다. 아래로 내리면 좁아지지만 옆에서 못 본다. Context나 Store를 쓰면 전달은 편해지고, 누가 바꿨는지 찾기는 어려워진다.",
+    "서버에서 온 데이터는 성격이 다르다. 주인이 서버라서 오래되고, 다시 받아야 한다. 그래서 따로 다룬다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "가장 가까운 곳에서 시작해 필요할 때만 올린다. 처음부터 전역에 두면 되돌리기 어렵다."
+   },
+   "changes": [
+    "+ State 위치 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "own",
+    "nodes": {
+     "own": {
+      "q": "그 값의 원본은 어디에 있나?",
+      "options": [
+       [
+        "서버",
+        "server"
+       ],
+       [
+        "주소에 남아야 한다 (검색어, 페이지)",
+        "url"
+       ],
+       [
+        "이 화면에서 생긴 값",
+        "calc"
+       ]
+      ]
+     },
+     "calc": {
+      "q": "다른 값으로 계산할 수 있나?",
+      "options": [
+       [
+        "계산된다",
+        "derive"
+       ],
+       [
+        "안 된다",
+        "who"
+       ]
+      ]
+     },
+     "who": {
+      "q": "누가 함께 쓰나?",
+      "options": [
+       [
+        "Component 하나",
+        "local"
+       ],
+       [
+        "가까운 몇 개",
+        "lift"
+       ],
+       [
+        "앱의 여러 곳",
+        "global"
+       ]
+      ]
+     },
+     "server": {
+      "result": "TanStack Query 같은 Server State 도구",
+      "why": "캐시, 다시 받기, 중복 요청 합치기를 대신 한다. `useEffect`와 `useState`로 직접 만들지 않는다.",
+      "tone": "ok"
+     },
+     "url": {
+      "result": "URL Search Params",
+      "why": "새로고침해도 남고 링크로 나눌 수 있다. React Router의 `useSearchParams`를 쓴다.",
+      "tone": "ok"
+     },
+     "derive": {
+      "result": "State로 두지 않는다",
+      "why": "Render 중에 계산한다. 두 값이 어긋날 일이 없다.",
+      "tone": "ok"
+     },
+     "local": {
+      "result": "그 Component의 `useState`",
+      "why": "Re-render 범위가 가장 좁고, 지우기도 쉽다.",
+      "tone": "ok"
+     },
+     "lift": {
+      "result": "가장 가까운 공통 부모로 Lifting State Up",
+      "why": "값과 바꾸는 함수를 Props로 내려 준다. 흐름이 눈에 보인다.",
+      "tone": "ok"
+     },
+     "global": {
+      "result": "Context, 또는 Zustand 같은 Store",
+      "why": "드물게 바뀌는 값(테마, 로그인 사용자)은 Context로 충분하다. 자주 바뀌면 필요한 부분만 구독하는 Store가 낫다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "React 핵심 정리",
+   "body": [
+    "- **Render와 Commit**: State가 바뀌면 함수를 다시 부르고, 달라진 DOM만 고친다.\n- **Snapshot**: Render 한 번 동안 State는 고정이다. 이어서 계산하면 Updater Function.\n- **Immutability**: 고치지 말고 새 객체를 넘긴다.\n- **key**: 데이터의 `id`. index는 State를 섞는다.\n- **Effect**: 바깥과 맞출 때만. Cleanup을 짝으로 둔다.\n- **Derived Value**: 계산되는 값은 State로 두지 않는다.\n- **Memoization**: React Compiler에 맡기고, 느리면 먼저 잰다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"Virtual DOM이라 빠르다\"에서 멈추지 않는다. 직접 고치는 것보다 빠른 것이 아니라, **선언만 해도 충분히 빠르게** 해 주는 것이라고 말한다."
+   },
+   "changes": [
+    "~ Re-render 1,000개 → 0개"
+   ],
+   "show": [
+    "user",
+    {
+     "id": "state",
+     "pill": "Snapshot",
+     "tone": "info"
+    },
+    {
+     "id": "comp",
+     "pill": "순수 함수",
+     "tone": "ok"
+    },
+    {
+     "id": "diff",
+     "pill": "key로 짝짓기",
+     "tone": "ok"
+    },
+    {
+     "id": "dom",
+     "pill": "달라진 곳만",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "user>state",
+    "state>comp",
+    "comp>diff",
+    "diff>dom"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "state"
+     ],
+     "kind": "request",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "state",
+      "comp"
+     ],
+     "kind": "write",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "comp",
+      "diff",
+      "dom"
+     ],
+     "kind": "static",
+     "rate": 1.2,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

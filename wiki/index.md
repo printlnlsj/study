@@ -44,6 +44,10 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Redis](entities/redis.md) - 여러 서버가 함께 쓰는 in-memory data store. Data Type과 TTL, Lost Update와 atomic command, Persistence, Eviction, Replication까지.
 * [Elasticsearch](entities/elasticsearch.md) - 글을 단어로 쪼개 찾는 검색 엔진 Elasticsearch의 샤드와 매핑, 저장한 글이 1초 뒤에 보이는 이유, 깊은 페이지가 느린 이유.
 
+# 프론트엔드
+
+* [React](entities/react.md) - State가 바뀌면 Component를 다시 부르는 React의 원리와 key, Effect, Memoization, 그리고 Hooks, Form, Router, 성능, 보안, 19.x의 변화까지.
+
 # AI·데이터 도구
 
 * [LangChain](entities/langchain.md) - 회사마다 다른 LLM 호출을 한 모양으로 맞추고, 도구를 쓰는 에이전트의 반복을 대신 돌려주는 프레임워크와 그 값.

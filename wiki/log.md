@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [React](entities/react.md) 기술 레슨과 전체 정리.
 * **Creation** [TypeScript](entities/typescript.md) 기술 레슨과 전체 정리.
 * **Creation** [JavaScript](entities/javascript.md) 기술 레슨과 전체 정리.
 * **Creation** [SQLAlchemy](entities/sqlalchemy.md) 기술 레슨과 전체 정리.

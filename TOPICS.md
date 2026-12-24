@@ -88,7 +88,7 @@
 
 ### 프론트엔드
 
-- [ ] React (React Router, Axios)
+- [x] React (React Router, Axios)
 - [ ] TanStack Query와 Zustand
 - [ ] MUI
 - [ ] Vite
