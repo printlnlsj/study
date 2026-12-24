@@ -10,7 +10,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # AI·검색
 
-* [문서가 AI 답변이 되기까지](concepts/rag-pipeline.md) - PDF에서 꺼낸 글이 데이터베이스와 검색 색인을 거쳐 LLM의 답이 되는 전체 길(RAG)과, 틀린 답의 원인을 찾는 방법.
+* [문서가 AI 답변이 되기까지](concepts/rag-pipeline.md) - 질문과 관련된 문서를 먼저 검색해 context로 주고 LLM이 답하게 하는 RAG의 전체 지도. Indexing pipeline과 Query pipeline, 그리고 각각의 실패 지점.
 * [키워드 검색과 벡터 검색](concepts/hybrid-search.md) - 단어로 찾는 검색과 뜻으로 찾는 검색의 차이, 결과가 0건이 되는 이유, 두 결과를 순위로 합치는 방법.
 * [LLM 응답 속도 줄이기](concepts/llm-latency.md) - 느린 LLM 응답을 TTFT와 E2E latency로 재고, reasoning effort, 병렬 호출, prompt caching, streaming, LLM 호출 줄이기로 빠르게 만드는 순서.
 
