@@ -456,6 +456,7 @@ DB 커넥션을 나눠 쓰지 않는다. SQLAlchemy 문서는 풀에 있는 커�
 - [Python](../entities/python.md): 스레드, process, asyncio를 고르는 기준
 - [MyBatis](../entities/mybatis.md): 대량 INSERT의 parameter 한도와 `ExecutorType.BATCH`
 - [BigQuery](../entities/bigquery.md): 다시 돌려도 안전하게 적재하는 방법
+- [Apache POI](../entities/apache-poi.md): 대용량 엑셀을 만들고 읽을 때의 메모리 문제
 
 [^sb-chunk]: Spring Batch: Chunk-oriented Processing
 [^sb-skip]: Spring Batch: Configuring Skip Logic

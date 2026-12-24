@@ -423,6 +423,7 @@ E2E latency는 그대로고 **TTFT로 느끼는 시간**이 준다. 사용자가
 - [Python](../entities/python.md): 여러 호출을 병렬로 보내는 원리와 서버가 멈추는 코드
 - [LangGraph](../entities/langgraph.md): 여러 호출의 순서를 그래프로 그리는 방법
 - [OpenAI API](../entities/openai-api.md): 요금, rate limit, streaming을 실제로 쓰는 방법
+- [Nginx](../entities/nginx.md): streaming이 `proxy_buffering`에서 막히는 이유
 
 [^nng]: Nielsen Norman Group: Response Times, The 3 Important Limits
 [^oai-reasoning]: OpenAI: Reasoning models guide

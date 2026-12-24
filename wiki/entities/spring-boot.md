@@ -601,6 +601,8 @@ exception 처리도 다르다. Filter에서 난 exception은 `@RestControllerAdv
 - [JPA와 Hibernate](jpa-hibernate.md): 트랜잭션과 영속성 컨텍스트가 만나는 곳
 - [WebClient와 WebFlux](webclient.md): 다른 서버를 부르는 방법
 - [중복 저장 막기](../concepts/duplicate-save.md): 트랜잭션만으로 막지 못하는 것
+- [Spring Cache](spring-cache.md): `@Cacheable`로 조회 결과를 캐시하는 방법
+- [Thymeleaf](thymeleaf.md): 서버에서 HTML을 만드는 template engine
 
 [^sysreq]: Spring Boot: System Requirements
 [^support]: Spring Boot: 지원 기간과 버전

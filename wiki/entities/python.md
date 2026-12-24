@@ -683,6 +683,8 @@ I/O bound인지 CPU bound인지 먼저 나눈다. I/O bound이고 `await`를 지
 - [배치 처리](../concepts/batch-processing.md): 오래 걸리는 작업을 서버 밖에서 돌리는 방법
 - [LangChain](langchain.md): 파이썬으로 LLM을 호출하는 framework
 - [Redis](redis.md): 프로세스끼리 공유할 값을 두는 곳
+- [pandas와 NumPy](pandas-numpy.md): 표 데이터를 for loop 없이 계산하는 방법
+- [Streamlit과 Plotly](streamlit-plotly.md): Python만으로 data app을 만드는 방법
 
 [^glossary]: Python: Glossary
 [^asyncio-dev]: Python: Developing with asyncio

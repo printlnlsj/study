@@ -691,6 +691,8 @@ React Compiler를 켜면 대부분 자동으로 들어간다. Effect의 Dependen
 - [Vitest와 Testing Library](vitest-testing-library.md): 화면을 사용자처럼 테스트하는 방법
 - [MUI](mui.md): 만들어진 Component를 가져다 쓰는 방법
 - [Vite](vite.md): 개발 서버와 빌드
+- [ECharts](echarts.md): 데이터를 chart로 그리는 라이브러리
+- [Univer](univer.md): 브라우저 안의 스프레드시트
 
 [^npm]: npm: react 최신 버전
 [^r193]: React 19.3

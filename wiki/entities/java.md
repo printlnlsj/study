@@ -631,6 +631,8 @@ Bean은 기본이 singleton이라 객체 하나를 여러 스레드가 공유한
 - [중복 저장 막기](../concepts/duplicate-save.md): 동시 요청을 DB에서 막는 방법
 - [Redis](redis.md): 여러 서버가 공유할 값을 두는 곳
 - [Python](python.md): 같은 I/O 대기 문제를 다르게 푸는 언어
+- [Gradle](gradle.md): 의존성과 build를 관리하는 도구
+- [JUnit과 Mockito](junit-mockito.md): Java 코드를 테스트하는 방법
 
 [^gc]: Oracle: Garbage Collector Implementation
 [^g1]: Oracle: Garbage-First (G1) Garbage Collector
