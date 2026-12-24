@@ -43,7 +43,8 @@ function sectionsOf(body, depth = 1) {
   if (lastTitle !== null) out.set(lastTitle, body.slice(lastEnd).trim());
   return out;
 }
-const getText = async path => { const r = await fetch(path); if (!r.ok) throw new Error(`${path} → ${r.status}`); return r.text(); };
+const getText = async path => { const r = await fetch(path).catch(() => fetch(path)); // 파일이 많아 하나쯤 끊길 수 있다. 한 번 더 부른다
+  if (!r.ok) throw new Error(`${path} → ${r.status}`); return r.text(); };
 
 async function boot() {
   const idx = splitDoc(await getText(WIKI + 'index.md'));
@@ -173,7 +174,7 @@ function openLesson(doc, n) {
         <ol class="stepper" id="stepper">${l.steps.map((s, i) => `<li><a href="#/learn/${doc.id}/${i + 1}" data-ch="${s.chapter}"><b>${i + 1}</b><span>${esc(s.short)}</span></a></li>`).join('')}</ol>
       </div>
       <aside class="l-side"><section class="guide" id="guide"></section>
-        <section class="goals"><h4>배울 내용</h4><ul id="goals">${(l.goals || []).map(g => `<li data-step="${g.step}"><i></i><span>${esc(g.text)}</span></li>`).join('')}</ul></section></aside>
+        <section class="goals"><h4>배울 내용</h4><ul id="goals">${(l.goals || []).map(g => `<li data-step="${g.step}"><i></i><span>${md(g.text, doc, true)}</span></li>`).join('')}</ul></section></aside>
       <div class="l-after" id="after">
         ${all.length ? `<section id="all"><header><h2>전체 정리</h2><button class="btn" id="allbtn">모두 펼치기</button></header>
           <p class="lead">위 단계는 원리를, 여기는 ${esc(doc.title)} 전체를 갈래별로 다룬다.</p>
