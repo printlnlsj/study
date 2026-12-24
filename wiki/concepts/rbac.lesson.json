@@ -1,0 +1,1204 @@
+{
+ "minutes": 12,
+ "level": "초급",
+ "metrics": [
+  {
+   "id": "links",
+   "label": "관리할 연결 (예시)",
+   "unit": "개"
+  },
+  {
+   "id": "hole",
+   "label": "뚫린 길",
+   "unit": "곳"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "조회"
+  },
+  {
+   "kind": "write",
+   "label": "환불"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "거절"
+  },
+  {
+   "kind": "cache",
+   "label": "권한 확인"
+  }
+ ],
+ "goals": [
+  {
+   "text": "인증과 인가의 차이를 한 문장으로 말한다",
+   "step": 1
+  },
+  {
+   "text": "사람과 권한 사이에 역할을 두는 이유를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "메뉴를 숨기는 것이 보안이 아닌 이유를 말한다",
+   "step": 5
+  },
+  {
+   "text": "권한을 뺐는데도 계속 되는 이유와 대책을 설명한다",
+   "step": 8
+  },
+  {
+   "text": "RBAC로 부족할 때의 선택지를 안다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "a": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "상담원"
+  },
+  "b": {
+   "type": "device",
+   "x": 0,
+   "y": 3.8,
+   "label": "정산 담당"
+  },
+  "api": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.8,
+   "y": 1.9,
+   "label": "관리자 서버"
+  },
+  "roles": {
+   "type": "db",
+   "color": "violet",
+   "x": 3.8,
+   "y": -1.5,
+   "label": "역할 표"
+  },
+  "orders": {
+   "type": "db",
+   "color": "teal",
+   "x": 7.8,
+   "y": 0,
+   "label": "주문 조회"
+  },
+  "refund": {
+   "type": "block",
+   "color": "coral",
+   "x": 7.8,
+   "y": 3.8,
+   "label": "환불"
+  },
+  "wh": {
+   "type": "db",
+   "color": "sky",
+   "x": 11.4,
+   "y": 0,
+   "label": "분석용 창고"
+  },
+  "who": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "두 가지 질문",
+   "lines": [
+    "인증: 당신은 누구인가? → 로그인",
+    {
+     "t": "인가: 이 일을 해도 되는가? → 권한",
+     "tone": "info"
+    }
+   ]
+  },
+  "direct": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "사람마다 직접 주면 (예시)",
+   "lines": [
+    "50명 × 권한 20개 = 1,000칸",
+    {
+     "t": "새 직원: 누구 것을 베낄까?",
+     "tone": "warn"
+    },
+    {
+     "t": "퇴사자: 다 지웠나?",
+     "tone": "bad"
+    }
+   ]
+  },
+  "model": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "연결은 두 종류뿐",
+   "lines": [
+    "사람 → 역할: 상담원, 정산 담당",
+    "역할 → 권한: 주문 조회, 환불",
+    {
+     "t": "50 + (5 × 20) = 150칸",
+     "tone": "ok"
+    }
+   ]
+  },
+  "curl": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "메뉴에는 없지만",
+   "lines": [
+    "화면: [환불] 메뉴 숨김",
+    "직접 호출: POST /refunds",
+    {
+     "t": "200 OK — 환불됨",
+     "tone": "bad"
+    }
+   ]
+  },
+  "codes": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "거절하는 세 가지 답",
+   "lines": [
+    "401 — 누구인지 모른다",
+    "403 — 알지만 안 된다",
+    "404 — 있는지도 알려 주지 않는다"
+   ]
+  },
+  "bola": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "번호만 바꿔 보기",
+   "lines": [
+    "GET /orders/1024 — 내 매장 주문",
+    {
+     "t": "GET /orders/1025 — 다른 매장 주문",
+     "tone": "bad"
+    }
+   ]
+  },
+  "token": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "토큰 안에 든 역할 (예시)",
+   "lines": [
+    "발급 09:00 — 역할: 정산 담당",
+    "09:10 — 관리자가 역할을 뺌",
+    {
+     "t": "10:00 만료까지 계속 환불 가능",
+     "tone": "bad"
+    }
+   ]
+  },
+  "hist": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "권한 이력",
+   "lines": [
+    "06-01 상담원 부여 — 관리자 가",
+    "09-15 정산 담당 부여 — 관리자 나",
+    {
+     "t": "12-01 정산 담당 회수 — 관리자 나",
+     "tone": "info"
+    }
+   ]
+  },
+  "diff": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.9,
+   "title": "목록을 비교해 다른 것만",
+   "lines": [
+    "있어야 할 사람: 가, 나, 라",
+    "실제 창고: 가, 나, 다",
+    {
+     "t": "추가: 라",
+     "tone": "ok"
+    },
+    {
+     "t": "회수: 다",
+     "tone": "bad"
+    }
+   ]
+  },
+  "explode": {
+   "type": "card",
+   "x": 8.6,
+   "y": -3.4,
+   "title": "역할이 늘어나는 이유",
+   "lines": [
+    "상담원_서울, 상담원_부산,",
+    {
+     "t": "상담원_서울_주말, …",
+     "tone": "bad"
+    },
+    "→ 지역과 시간은 조건으로 뺀다"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "인증과 인가",
+   "chapter": "background",
+   "title": "로그인했다고 다 할 수 있는 것은 아니다",
+   "body": [
+    "쇼핑몰 관리자 화면에 상담원과 정산 담당이 들어온다. **인증(Authentication)**은 누구인지 확인하는 일이고, **인가(Authorization)**는 그 사람이 이 일을 해도 되는지 정하는 일이다.",
+    "로그인은 문 하나를 여는 일이다. 안에 들어온 뒤 어느 방까지 갈 수 있는지는 따로 정해야 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "회의에서 \"권한 문제\"라는 말이 나오면 먼저 가른다. 로그인이 안 되는가(인증), 로그인은 됐는데 막히는가(인가)?"
+   },
+   "metrics": {
+    "links": {
+     "v": 0
+    },
+    "hole": {
+     "v": 0
+    }
+   },
+   "show": [
+    "a",
+    "b",
+    "api",
+    "orders",
+    "refund",
+    "who"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "한 명씩 주기",
+   "chapter": "problem",
+   "title": "사람마다 권한을 직접 주면 아무도 모르게 된다",
+   "body": [
+    "직원 50명에게 권한 20개를 하나씩 켜고 끈다. 칸이 1,000개다. 새 직원이 오면 옆 사람 것을 베끼고, 부서를 옮겨도 예전 권한은 그대로 남는다.",
+    "몇 달이 지나면 \"이 사람이 왜 환불을 할 수 있지?\"에 답할 사람이 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "권한은 쉽게 늘고 좀처럼 줄지 않는다. 없으면 불편하다고 바로 말하지만, 많다고 말하는 사람은 없다."
+   },
+   "changes": [
+    "+ 사람마다 권한 20칸"
+   ],
+   "metrics": {
+    "links": {
+     "v": 1000,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    {
+     "id": "a",
+     "pill": "권한 13개?",
+     "tone": "warn"
+    },
+    {
+     "id": "b",
+     "pill": "권한 17개?",
+     "tone": "warn"
+    },
+    "api",
+    "orders",
+    "refund",
+    "direct"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "a",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "역할",
+   "chapter": "solution",
+   "title": "사람과 권한 사이에 역할을 끼운다",
+   "body": [
+    "권한을 사람이 아니라 **역할(Role)**에 준다. 사람에게는 역할만 준다. 이것이 **역할 기반 접근 제어(RBAC, Role-Based Access Control)**다.",
+    "새 상담원에게는 \"상담원\" 하나만 주면 된다. 상담원이 할 수 있는 일이 바뀌면 역할 하나만 고치고, 상담원 전원에게 적용된다. 메뉴도 역할에 연결해 두면 사람마다 다른 메뉴를 보여줄 수 있다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "역할은 사람 이름이나 직급이 아니라 **하는 일**로 짓는다. \"김 대리 권한\"은 그 사람이 옮기면 뜻을 잃는다."
+   },
+   "changes": [
+    "+ 역할 표",
+    "~ 연결 1,000개 → 150개"
+   ],
+   "metrics": {
+    "links": {
+     "v": 150,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "a",
+     "pill": "상담원",
+     "tone": "info"
+    },
+    {
+     "id": "b",
+     "pill": "정산 담당",
+     "tone": "info"
+    },
+    "api",
+    "roles",
+    "orders",
+    "refund",
+    "model"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    }
+   ]
+  },
+  {
+   "short": "메뉴만 숨기기",
+   "chapter": "problem",
+   "title": "메뉴를 숨겨도 길은 열려 있다",
+   "body": [
+    "상담원 화면에서 환불 메뉴를 뺐다. 하지만 서버의 환불 주소는 그대로다. 주소를 아는 사람이 직접 요청을 보내면 환불이 된다. 서버가 역할을 묻지 않기 때문이다.",
+    "관리자 기능과 일반 기능의 구분이 서버에서 흐려지는 이 문제는 OWASP의 API 위험 목록에 따로 올라 있다.[^api-top10]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "**접근 제어 실패**는 OWASP Top 10에서 2021년에 이어 2025년에도 1위다.[^owasp-a01] 어려운 공격이 아니라 확인을 빠뜨려서 생긴다."
+   },
+   "changes": [
+    "~ 환불 메뉴 → 숨김",
+    "~ 환불 주소 → 그대로 열림"
+   ],
+   "metrics": {
+    "hole": {
+     "v": 1,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    {
+     "id": "a",
+     "pill": "메뉴에 환불 없음",
+     "tone": "info"
+    },
+    "b",
+    {
+     "id": "api",
+     "pill": "역할을 안 물음",
+     "tone": "bad"
+    },
+    "roles",
+    "orders",
+    {
+     "id": "refund",
+     "pill": "상담원이 환불",
+     "tone": "bad",
+     "state": "bad"
+    },
+    "curl"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "서버에서 확인",
+   "chapter": "solution",
+   "title": "요청마다 서버가 역할을 확인한다",
+   "body": [
+    "모든 요청에서 서버가 확인한다. 역할에 그 권한이 있으면 실행하고, 없으면 **403**으로 거절한다. 누구인지 모르면 **401**이다.[^rfc9110] 메뉴 숨기기는 헷갈리지 않게 돕는 편의로만 남긴다.",
+    "규칙은 **기본이 거절**이어야 한다. 새 주소를 만들고 권한 설정을 깜빡했을 때, 열려 있는 것이 아니라 막혀 있어야 한다.[^owasp-authz]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "확인하는 코드를 기능마다 흩어 놓지 않는다. 요청이 지나는 한 곳에 모으면 빠뜨린 주소를 찾기 쉽다."
+   },
+   "changes": [
+    "+ 요청마다 권한 확인",
+    "~ 상담원의 환불 → 403"
+   ],
+   "metrics": {
+    "hole": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "a",
+     "pill": "403",
+     "tone": "bad"
+    },
+    "b",
+    {
+     "id": "api",
+     "pill": "기본은 거절",
+     "tone": "ok"
+    },
+    "roles",
+    "orders",
+    "refund",
+    "codes"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    }
+   ]
+  },
+  {
+   "short": "남의 데이터",
+   "chapter": "technique",
+   "title": "역할은 맞는데 남의 것을 본다",
+   "body": [
+    "매장 상담원에게 \"주문 조회\" 권한이 있다. 주소의 번호를 1024에서 1025로 바꾸니 다른 매장 주문이 열린다. 역할만 보고 **그 주문이 누구 것인지**는 보지 않았다.",
+    "OWASP의 API 위험 목록 1번이 이것이다. 사용자가 보낸 번호로 데이터를 찾는 모든 기능에서 그 데이터에 대한 권한을 확인하라고 한다.[^api-top10]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "가장 단순한 방법은 조회 조건에 넣는 것이다. `WHERE id = 1025 AND store_id = 내 매장`이면 남의 주문은 애초에 나오지 않는다."
+   },
+   "changes": [
+    "+ 데이터 주인 확인",
+    "~ 남의 주문 → 404"
+   ],
+   "show": [
+    {
+     "id": "a",
+     "pill": "1025번 요청",
+     "tone": "warn"
+    },
+    "b",
+    {
+     "id": "api",
+     "pill": "역할 + 내 매장?",
+     "tone": "ok"
+    },
+    "roles",
+    {
+     "id": "orders",
+     "pill": "내 매장 것만",
+     "tone": "ok"
+    },
+    "refund",
+    "bola"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    }
+   ]
+  },
+  {
+   "short": "뺐는데 된다",
+   "chapter": "problem",
+   "title": "권한을 뺐는데 한 시간 동안 계속 된다",
+   "body": [
+    "정산 담당을 다른 부서로 옮기고 역할을 뺐다. 그런데 10분 뒤에도 환불이 된다. 로그인할 때 받은 **토큰 안에 역할이 적혀** 있고, 서버는 표를 다시 보지 않고 토큰만 믿기 때문이다.",
+    "JWT는 만료 시각이 지나면 받지 말아야 한다고 정해져 있다.[^rfc7519] 거꾸로 말하면, 따로 장치를 두지 않는 한 그 전까지는 적힌 역할이 살아 있다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "퇴사자나 사고가 난 계정에서는 이 한 시간이 가장 위험한 시간이다."
+   },
+   "changes": [
+    "~ 역할 표 → 회수함",
+    "~ 토큰 속 역할 → 그대로"
+   ],
+   "metrics": {
+    "hole": {
+     "v": 1,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "a",
+    {
+     "id": "b",
+     "pill": "옛 토큰",
+     "tone": "warn"
+    },
+    {
+     "id": "api",
+     "pill": "토큰만 믿음",
+     "tone": "bad"
+    },
+    {
+     "id": "roles",
+     "pill": "회수됨",
+     "tone": "info"
+    },
+    "orders",
+    {
+     "id": "refund",
+     "pill": "아직 환불됨",
+     "tone": "bad",
+     "state": "bad"
+    },
+    "token"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 1.2
+    }
+   ]
+  },
+  {
+   "short": "빨리 끊기",
+   "chapter": "solution",
+   "title": "위험한 일일수록 자주 확인한다",
+   "body": [
+    "방법은 셋이다. 토큰의 **수명을 짧게** 하거나, 회수한 토큰의 번호를 **폐기 목록**에 올려 대조하거나,[^owasp-jwt] 요청 때 **역할 표를 다시** 본다.",
+    "섞어 쓰는 것이 현실적이다. 조회는 토큰만으로 빠르게 넘기고, 환불처럼 되돌리기 어려운 일은 표를 다시 본다. 표를 매번 읽는 부담은 짧은 캐시로 줄인다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"회수하면 몇 분 안에 끊겨야 하는가?\"를 먼저 정한다. 5분이면 토큰 수명 5분으로 충분하고, 즉시라면 매번 확인해야 한다."
+   },
+   "changes": [
+    "~ 환불 → 역할 표 다시 확인",
+    "~ 회수 뒤 환불 → 403"
+   ],
+   "metrics": {
+    "hole": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "a",
+    {
+     "id": "b",
+     "pill": "403",
+     "tone": "bad"
+    },
+    {
+     "id": "api",
+     "pill": "환불은 표 확인",
+     "tone": "ok"
+    },
+    {
+     "id": "roles",
+     "pill": "회수됨",
+     "tone": "info"
+    },
+    "orders",
+    "refund"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 2
+    }
+   ]
+  },
+  {
+   "short": "이력과 점검",
+   "chapter": "technique",
+   "title": "누가 언제 주고 뺐는지 남긴다",
+   "body": [
+    "역할 표에는 **지금** 상태만 있다. 사고가 나면 \"그때 누가 할 수 있었나\"를 물으므로, 주고 뺄 때마다 이력을 따로 쌓는다. 지금 표를 고치는 일과 이력을 남기는 일은 한 트랜잭션에 넣는다.",
+    "역할을 지울 때도 조심한다. 쓰는 사람이나 연결된 메뉴가 있으면 막는다. 그리고 정기적으로 목록을 보며 아직 필요한지 묻는다. NIST의 보안 통제 목록도 권한이 여전히 필요한지 검토하라고 한다.[^nist-ac6]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "꼭 필요한 만큼만 주는 원칙을 **최소 권한(Least Privilege)**이라고 한다. 점검은 이 원칙을 시간이 지나도 지키는 방법이다."
+   },
+   "changes": [
+    "+ 부여·회수 이력",
+    "+ 쓰는 역할은 삭제 막기"
+   ],
+   "show": [
+    "a",
+    "b",
+    "api",
+    {
+     "id": "roles",
+     "pill": "현재 + 이력",
+     "tone": "ok",
+     "color": "pink"
+    },
+    "orders",
+    "refund",
+    "hist"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "바깥 시스템",
+   "chapter": "technique",
+   "title": "권한이 두 곳에 있으면 어긋난다",
+   "body": [
+    "분석용 창고는 데이터베이스 자체에 권한이 있다. 관리자 화면에서 고치면 서버가 창고에 `GRANT`와 `REVOKE`를 대신 보낸다. 한쪽만 성공하면 화면과 실제가 달라진다.",
+    "그래서 화면의 기록을 믿지 않고 **창고에 실제 목록을 물어** 비교한 뒤, 다른 것만 주고 뺀다. 전부 빼고 다시 주는 방법은 간단하지만, 그 사이에 돌던 조회가 끊긴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "목록에 다 나오지 않을 수도 있다. BigQuery의 권한 조회 뷰는 직접 준 것만 보여주고 위에서 물려받은 것은 빼놓는다.[^bq-priv] 뺐는데도 되면 물려받은 권한을 의심한다."
+   },
+   "changes": [
+    "+ 분석용 창고",
+    "+ 실제 목록과 비교"
+   ],
+   "show": [
+    "a",
+    "b",
+    {
+     "id": "api",
+     "pill": "다른 것만 반영",
+     "tone": "info"
+    },
+    "roles",
+    "orders",
+    "refund",
+    {
+     "id": "wh",
+     "pill": "실제 권한",
+     "tone": "warn"
+    },
+    "diff"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles",
+    {
+     "from": "api",
+     "to": "wh",
+     "bend": "x",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "api",
+      "wh"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "역할만으로 안 될 때",
+   "body": [
+    "\"서울 상담원은 서울 주문만, 주말에는 조회만\"을 역할로 만들면 역할이 계속 불어난다. **역할 폭발(Role Explosion)**이다. 이럴 때는 역할에 **조건**을 더한다. 지역, 시간, 데이터 주인 같은 속성으로 판단하는 방식이 **ABAC**이고, \"이 문서의 편집자\" 같은 관계로 판단하는 방식이 **ReBAC**이다.",
+    "OWASP는 애플리케이션 개발에서 이 둘을 RBAC보다 권한다.[^owasp-authz] 대신 \"이 사람이 무엇을 할 수 있나\"를 한눈에 보기 어려워진다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "사내 관리 화면은 역할 + 데이터 주인 확인으로 대부분 해결된다. 문서 공유처럼 관계가 복잡할 때 ReBAC를 꺼낸다."
+   },
+   "changes": [
+    "~ 역할 5개 → 40개 (조건을 역할로 만들면)"
+   ],
+   "metrics": {
+    "links": {
+     "v": 850,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    "a",
+    "b",
+    {
+     "id": "api",
+     "pill": "역할 + 조건",
+     "tone": "info"
+    },
+    {
+     "id": "roles",
+     "pill": "역할 40개",
+     "tone": "bad"
+    },
+    "orders",
+    "refund",
+    "explode"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 2.4
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "역할로 묶고, 서버에서 막고, 이력으로 남긴다",
+   "body": [
+    "- **역할**을 사람과 권한 사이에 두면 관리할 연결이 줄어든다.\n- **서버가 요청마다** 확인한다. 메뉴 숨김은 보안이 아니다.\n- 역할만 보지 말고 **누구의 데이터인지**도 본다.\n- 토큰 속 역할은 **회수가 늦다**. 위험한 일은 표를 다시 본다.\n- 부여와 회수를 **이력**으로 남기고 정기적으로 줄인다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 역할 표를 설명한 뒤 \"그런데 권한을 빼면 언제부터 막히나요?\"를 스스로 꺼내 답한다. 표만 만든 사람과 운영한 사람이 여기서 갈린다."
+   },
+   "metrics": {
+    "links": {
+     "v": 150,
+     "tone": "ok"
+    },
+    "hole": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "a",
+     "pill": "조회만",
+     "tone": "ok"
+    },
+    {
+     "id": "b",
+     "pill": "환불까지",
+     "tone": "ok"
+    },
+    {
+     "id": "api",
+     "pill": "요청마다 확인",
+     "tone": "ok"
+    },
+    {
+     "id": "roles",
+     "pill": "역할 + 이력",
+     "tone": "ok"
+    },
+    "orders",
+    "refund"
+   ],
+   "links": [
+    {
+     "from": "a",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "b",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>orders",
+    "api>refund",
+    "api>roles"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a",
+      "api",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "b",
+      "api",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "roles"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    }
+   ]
+  }
+ ]
+}
