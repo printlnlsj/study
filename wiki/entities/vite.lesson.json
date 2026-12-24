@@ -1,0 +1,935 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "re",
+   "label": "배포 뒤 다시 받는 JavaScript",
+   "unit": "kB"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "JavaScript 파일"
+  },
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "fail",
+   "label": "옛 chunk 요청"
+  }
+ ],
+ "goals": [
+  {
+   "text": "bundler가 왜 필요한지 말한다",
+   "step": 1
+  },
+  {
+   "text": "dev server가 바로 뜨는 원리를 설명한다",
+   "step": 2
+  },
+  {
+   "text": "HMR이 바뀐 모듈만 갈아 끼우는 과정을 설명한다",
+   "step": 4
+  },
+  {
+   "text": "배포 뒤 옛 chunk 오류의 원인을 설명한다",
+   "step": 8
+  },
+  {
+   "text": "index.html과 chunk의 Cache-Control을 다르게 정한다",
+   "step": 9
+  },
+  {
+   "text": "VITE_ 환경 변수에 비밀을 넣으면 안 되는 이유를 말한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "src": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": -2.2,
+   "label": "src/",
+   "sub": ".tsx · .css"
+  },
+  "dep": {
+   "type": "block",
+   "color": "slate",
+   "x": 0,
+   "y": 2.2,
+   "label": "node_modules",
+   "sub": "react · lodash-es"
+  },
+  "vite": {
+   "type": "block",
+   "color": "violet",
+   "x": 4.4,
+   "y": 0,
+   "label": "bundler"
+  },
+  "html": {
+   "type": "card",
+   "color": "amber",
+   "x": 8.6,
+   "y": -3.2,
+   "title": "index.html",
+   "lines": [
+    "시작 파일"
+   ]
+  },
+  "idx": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.6,
+   "y": 0,
+   "label": "index-*.js"
+  },
+  "ord": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.6,
+   "y": 3.2,
+   "label": "Orders-*.js"
+  },
+  "br": {
+   "type": "device",
+   "x": 13,
+   "y": 0,
+   "label": "브라우저"
+  }
+ },
+ "steps": [
+  {
+   "short": "bundler",
+   "chapter": "background",
+   "title": "bundler는 모듈 수백 개를 파일 몇 개로 묶는다",
+   "body": [
+    "React 앱의 소스는 `.tsx` 파일 수백 개와 npm 패키지로 나뉘어 있다. 브라우저는 JSX와 TypeScript를 읽지 못하고, `import \"react\"`가 어느 파일인지도 모른다.",
+    "**bundler**는 `import`를 따라가 모듈을 모두 찾고, 브라우저가 읽는 JavaScript로 바꾼 뒤, 파일 몇 개로 묶는 도구다. 묶지 않고 배포하면 `import`가 깊을수록 왕복이 늘어난다. 파일을 하나 받아야 그 안의 다음 `import`를 알 수 있기 때문이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**Vite**는 도구 둘을 합친 것이다. 개발할 때 쓰는 **dev server**와 배포 파일을 만드는 **build**다. 둘은 일하는 방식이 다르다."
+   },
+   "changes": [
+    "+ bundler",
+    "+ 배포 파일 3개"
+   ],
+   "show": [
+    "src",
+    "dep",
+    "vite",
+    "html",
+    "idx",
+    "ord",
+    "br"
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "vite",
+     "bend": "x"
+    },
+    {
+     "from": "dep",
+     "to": "vite",
+     "bend": "x"
+    },
+    {
+     "from": "vite",
+     "to": "html",
+     "bend": "y"
+    },
+    "vite>idx",
+    {
+     "from": "vite",
+     "to": "ord",
+     "bend": "y"
+    },
+    {
+     "from": "html",
+     "to": "br",
+     "bend": "x"
+    },
+    "idx>br",
+    {
+     "from": "ord",
+     "to": "br",
+     "bend": "x"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "vite",
+      "idx"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "dep",
+      "vite",
+      "idx"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "idx",
+      "br"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "native ESM",
+   "chapter": "technique",
+   "title": "dev server는 native ESM으로 묶지 않고 바로 뜬다",
+   "body": [
+    "webpack 같은 bundle 방식 dev server는 앱 전체를 묶은 다음에 첫 화면을 준다. 앱이 커지면 시작도, 고친 뒤 반영도 느려진다.",
+    "Vite는 순서를 바꿨다. **native ESM**은 브라우저가 `<script type=\"module\">`과 `import`를 직접 처리하는 기능이다. Vite는 서버를 먼저 띄우고, 브라우저가 `import`로 **요청한 파일만** 그때 변환해서 준다. 열지 않은 화면의 코드는 변환하지 않는다.[^why]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "공짜는 아니다. 화면 하나가 모듈 수천 개를 부르면 요청도 수천 개다. 첫 화면 로딩이 느려진다."
+   },
+   "changes": [
+    "~ 전체를 묶고 시작 → 요청한 파일만 변환"
+   ],
+   "view": {
+    "type": "timeline",
+    "title": "첫 화면까지 걸리는 시간 (예시)",
+    "max": 12,
+    "unit": "초",
+    "ticks": [
+     0,
+     3,
+     6,
+     9,
+     12
+    ],
+    "labels": {
+     "0": "명령 실행"
+    },
+    "panels": [
+     {
+      "title": "bundle 방식",
+      "tone": "warn",
+      "lanes": [
+       {
+        "label": "dev server",
+        "bars": [
+         [
+          0,
+          9,
+          "앱 전체를 묶는다",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "브라우저",
+        "bars": [
+         [
+          9,
+          10,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        10,
+        "첫 화면",
+        "warn"
+       ]
+      ]
+     },
+     {
+      "title": "native ESM 방식 (Vite)",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "dev server",
+        "bars": [
+         [
+          0,
+          0.4,
+          "",
+          "info"
+         ],
+         [
+          0.6,
+          2.4,
+          "변환",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "브라우저",
+        "bars": [
+         [
+          0.6,
+          2.8,
+          "파일별 요청",
+          "info"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        2.8,
+        "첫 화면",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "pre-bundling",
+   "chapter": "technique",
+   "title": "Dependency Pre-bundling은 npm 패키지만 미리 묶는다",
+   "body": [
+    "내가 쓴 코드는 묶지 않아도 되지만 npm 패키지는 다르다. `lodash-es`는 안에 모듈이 600개가 넘는다. 그대로 두면 `debounce` 하나에 요청이 600번 넘게 나간다. React처럼 CommonJS로 배포되는 패키지는 브라우저가 아예 읽지 못한다.[^prebundle]",
+    "**Dependency Pre-bundling**은 dev server가 npm 패키지를 처음 한 번 ESM 파일로 묶어 `node_modules/.vite`에 저장하는 동작이다. 패키지는 거의 바뀌지 않으니 브라우저 캐시도 길게 준다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`node_modules` 안을 직접 고쳤는데 반영되지 않으면 이 캐시 때문이다. `npx vite --force`로 다시 만든다."
+   },
+   "changes": [
+    "+ node_modules/.vite",
+    "~ lodash-es 요청 600+ → 1"
+   ],
+   "view": {
+    "type": "code",
+    "title": "브라우저가 실제로 받는 코드",
+    "files": [
+     {
+      "name": "src/App.tsx",
+      "tone": "info",
+      "code": "import { debounce } from \"lodash-es\";",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "브라우저는 `\"lodash-es\"`가 어느 파일인지 모른다."
+       }
+      ]
+     },
+     {
+      "name": "dev server가 준 App.tsx",
+      "tone": "ok",
+      "code": "import { debounce } from \"/node_modules/.vite/deps/lodash-es.js?v=44c91719\";",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "Vite가 경로를 바꿨다. `?v=`가 달라질 때만 새로 받는다."
+       }
+      ],
+      "out": "Cache-Control: max-age=31536000,immutable",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "HMR",
+   "chapter": "technique",
+   "title": "HMR은 바뀐 모듈만 갈아 끼운다",
+   "body": [
+    "**HMR(Hot Module Replacement)**은 새로고침 없이 바뀐 모듈만 교체하는 기능이다. dev server와 브라우저가 WebSocket으로 이어져 있다가, 파일을 저장하면 서버가 어느 모듈이 바뀌었는지 알린다.",
+    "React에서는 **Fast Refresh**가 이 위에서 돈다. 컴포넌트를 다시 그리면서 `useState`의 값을 지킨다. 대화상자를 열어 둔 채로 색을 고칠 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "저장할 때마다 화면 전체가 새로고침되면 그 변경을 받아 줄 모듈이 없는 것이다. 컴포넌트 파일에서 컴포넌트가 아닌 함수나 객체를 함께 export하고 있는지 본다.[^pluginreact]"
+   },
+   "changes": [
+    "+ WebSocket 연결"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "편집기",
+     {
+      "t": "dev server",
+      "tone": "info"
+     },
+     "브라우저"
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "dev server",
+      "text": "WebSocket 연결"
+     },
+     {
+      "from": "편집기",
+      "to": "dev server",
+      "text": "App.tsx 저장"
+     },
+     {
+      "at": "dev server",
+      "text": "이 모듈을 import하는 쪽을 따라 올라간다"
+     },
+     {
+      "from": "dev server",
+      "to": "브라우저",
+      "text": "type: \"js-update\", path: \"/src/App.tsx\"",
+      "tone": "info"
+     },
+     {
+      "from": "브라우저",
+      "to": "dev server",
+      "text": "새 App.tsx만 요청"
+     },
+     {
+      "from": "dev server",
+      "to": "브라우저",
+      "text": "변환한 App.tsx",
+      "tone": "ok"
+     },
+     {
+      "at": "브라우저",
+      "text": "컴포넌트를 교체하고 state는 지킨다",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Code Splitting",
+   "chapter": "solution",
+   "title": "production build는 묶고, dynamic import에서 나눈다",
+   "body": [
+    "배포할 때는 묶는다. Vite 8은 Rust로 만든 **Rolldown**으로 묶고, 쓰지 않는 export를 빼고(**Tree Shaking**), 공백과 이름을 줄인다(minify).",
+    "다 묶으면 첫 화면에 안 쓰는 코드까지 받는다. **Code Splitting**은 결과를 여러 파일로 나누는 것이고, 나뉜 파일 하나를 **chunk**라고 한다. `import()`를 쓴 자리가 나누는 자리다. 그 화면을 열 때 비로소 받는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "파일 이름의 `C6t2ooUK`는 내용으로 만든 hash다. 내용이 같으면 이름도 같다. 그래서 브라우저가 오래 캐시해도 안전하다."
+   },
+   "changes": [
+    "+ dist/",
+    "+ Orders chunk"
+   ],
+   "view": {
+    "type": "code",
+    "title": "주문 화면을 별도 chunk로 나눈다",
+    "files": [
+     {
+      "name": "App.tsx",
+      "tone": "ok",
+      "code": "import { lazy } from \"react\";\nimport { debounce } from \"lodash-es\";\n\nconst Orders = lazy(() => import(\"./pages/Orders\"));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "이름으로 import하면 `debounce`에 필요한 것만 남는다. `import _ from \"lodash-es\"`로 바꾸면 222 kB가 302 kB가 된다."
+       },
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "`import()`가 있는 자리에서 chunk가 나뉜다."
+       }
+      ],
+      "out": "dist/assets/index-B_z2tHxt.css    0.01 kB\ndist/assets/Orders-C6t2ooUK.js    0.12 kB\ndist/assets/index-CGD1s5Eq.js   222.32 kB │ gzip: 70.03 kB\n✓ built in 201ms",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "hash 파일명",
+   "chapter": "problem",
+   "title": "Orders.tsx만 고치면 어떤 파일 이름이 바뀌는가",
+   "body": [
+    "`index` chunk 안에는 `import(\"./Orders-C6t2ooUK.js\")`처럼 상대 파일의 **이름**이 적혀 있다. `Orders`의 내용이 바뀌면 이름이 바뀌고, 그 이름을 적은 `index`의 내용도 바뀐다. 그래서 `index`의 hash까지 바뀐다.",
+    "글자 하나를 고쳤는데 사용자는 222 kB를 다시 받는다. chunk가 서로 이름을 물고 있으면 이 변화가 줄줄이 번진다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Vite 8.1부터 실험 기능 `build.chunkImportMap`이 파일 이름을 HTML의 import map으로 뺀다. 켜고 같은 수정을 하면 `Orders`의 이름만 바뀌었다.[^v81]"
+   },
+   "changes": [
+    "~ Orders 수정"
+   ],
+   "metrics": {
+    "re": {
+     "v": 222,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "Orders.tsx의 글자만 고치고 다시 build했다. 이름이 바뀌는 JavaScript 파일은?",
+    "code": "// 고치기 전\nOrders-C6t2ooUK.js    0.12 kB\nindex-CGD1s5Eq.js   222.32 kB",
+    "options": [
+     {
+      "t": "Orders 하나",
+      "why": "가장 흔한 착각이다. `index` 안에 `Orders`의 파일 이름이 들어 있다는 점을 빠뜨렸다."
+     },
+     {
+      "t": "Orders와 index 둘 다",
+      "ok": true,
+      "why": "`Orders-B-zI2ytl.js`와 `index-XX1DUWlo.js`가 됐다. `index`는 내가 고치지 않았지만 안에 적힌 이름이 바뀌었다."
+     },
+     {
+      "t": "build할 때마다 모든 파일",
+      "why": "hash는 시각이 아니라 내용으로 만든다. 아무것도 안 고치고 다시 build하면 이름이 그대로다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "vendor chunk",
+   "chapter": "solution",
+   "title": "vendor chunk로 바뀌지 않는 코드를 떼어 둔다",
+   "body": [
+    "`index` 222 kB의 대부분은 React다. React는 몇 달에 한 번 바뀌는데 내 코드와 묶여 있어서 배포마다 다시 받는다.",
+    "**vendor chunk**는 npm 패키지만 따로 모은 chunk다. 떼어 두면 내 코드를 고쳐도 vendor chunk의 이름은 그대로고, 브라우저는 캐시를 계속 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "패키지마다 하나씩 잘게 나누면 요청이 늘고 chunk끼리 서로 import하는 순환이 생길 수 있다. 크고 잘 안 바뀌는 것 한두 묶음이면 충분하다.[^splitting]"
+   },
+   "changes": [
+    "+ react chunk",
+    "~ 다시 받는 양 222 kB → 5 kB"
+   ],
+   "metrics": {
+    "re": {
+     "v": 5,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "title": "React를 별도 chunk로",
+    "files": [
+     {
+      "name": "vite.config.js",
+      "tone": "ok",
+      "code": "export default defineConfig({\n  plugins: [react()],\n  build: {\n    rolldownOptions: {\n      output: {\n        codeSplitting: {\n          groups: [\n            { name: \"react\", test: /node_modules\\/(react|react-dom|scheduler)\\// },\n          ],\n        },\n      },\n    },\n  },\n});",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "Vite 7까지는 `rollupOptions`와 `manualChunks`였다."
+       },
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "경로가 이 정규식에 맞는 모듈을 `react` chunk로 모은다."
+       }
+      ],
+      "out": "index-*.js            4.95 kB\nreact-CAhqsRTG.js   217.53 kB\n\nApp.tsx를 고친 뒤: index만 새 이름, react-CAhqsRTG.js는 그대로",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "옛 chunk 404",
+   "chapter": "problem",
+   "title": "배포하면 열려 있던 탭이 옛 chunk를 찾다 실패한다",
+   "body": [
+    "사용자가 아침에 연 탭에는 옛 `index`가 돌고 있다. 점심에 배포하면서 서버의 `assets/`를 통째로 갈아 치웠다. 오후에 \"주문\"을 누르면 탭은 **사라진 이름**을 요청한다. 화면이 하얗게 되거나 버튼이 듣지 않는다.",
+    "브라우저 콘솔에는 `Failed to fetch dynamically imported module`이 찍힌다. webpack에서는 같은 사고가 `ChunkLoadError`로 보인다. 개발할 때는 나오지 않고 **배포 직후에만** 나온다.[^trouble]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "SPA라서 \"없는 경로는 `index.html`로\" 설정해 두면 404조차 아니다. `.js`를 달라고 했는데 200과 HTML이 온다. 브라우저는 `text/html`은 모듈이 아니라며 실행을 거부한다."
+   },
+   "changes": [
+    "+ 새 배포",
+    "~ 옛 Orders chunk 삭제"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "열려 있던 탭",
+     {
+      "t": "서버",
+      "tone": "info"
+     },
+     "배포"
+    ],
+    "messages": [
+     {
+      "from": "열려 있던 탭",
+      "to": "서버",
+      "text": "index.html, index-CGD1….js"
+     },
+     {
+      "from": "서버",
+      "to": "열려 있던 탭",
+      "text": "200",
+      "tone": "ok"
+     },
+     {
+      "gap": "몇 시간 뒤"
+     },
+     {
+      "from": "배포",
+      "to": "서버",
+      "text": "assets/ 전체 교체",
+      "tone": "warn"
+     },
+     {
+      "at": "서버",
+      "text": "Orders-C6t2….js가 없고 Orders-B-zI….js가 있다"
+     },
+     {
+      "from": "열려 있던 탭",
+      "to": "서버",
+      "text": "\"주문\" 클릭: Orders-C6t2….js",
+      "tone": "warn"
+     },
+     {
+      "from": "서버",
+      "to": "열려 있던 탭",
+      "text": "404 또는 200 text/html",
+      "tone": "bad"
+     },
+     {
+      "at": "열려 있던 탭",
+      "text": "import() 실패",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Cache-Control",
+   "chapter": "solution",
+   "title": "index.html은 no-cache, assets는 1년 캐시한다",
+   "body": [
+    "원칙은 하나다. **이름이 안 바뀌는 파일은 매번 확인하고, 이름에 hash가 있는 파일은 오래 캐시한다.** `index.html`이 캐시에 남으면 새로 연 탭까지 옛 chunk 이름을 들고 시작한다. `no-cache`는 저장하지 말라는 뜻이 아니라, 쓰기 전에 서버에 확인하라는 뜻이다.[^cachecontrol]",
+    "이미 열려 있던 탭은 header로 막지 못한다. 그래서 둘을 더한다. **이전 배포의 `assets/`를 며칠 남겨 두고**, 그래도 실패하면 새로고침한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "무조건 `reload()`하면 파일이 정말 없을 때 새로고침이 끝없이 돈다. 한 번만 하도록 막는다. 입력 중인 form이 날아가는 것도 생각한다."
+   },
+   "changes": [
+    "+ Cache-Control",
+    "+ vite:preloadError"
+   ],
+   "view": {
+    "type": "code",
+    "title": "서버와 앱에서 각각 막는다",
+    "files": [
+     {
+      "name": "nginx",
+      "tone": "ok",
+      "code": "location /assets/ {\n  try_files $uri =404;\n  add_header Cache-Control \"public, max-age=31536000, immutable\";\n}\n\nlocation / {\n  try_files $uri /index.html;\n  add_header Cache-Control \"no-cache\";\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "없는 chunk에 `index.html`을 주지 않는다. 원인이 404로 바로 보인다."
+       },
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "`index.html`은 매번 확인한다."
+       }
+      ],
+      "out": "/orders                    200  text/html               no-cache\n/assets/index-CooDhLmo.js  200  application/javascript  public, max-age=31536000, immutable\n/assets/Orders-OLD.js      404  text/html",
+      "outTone": "ok"
+     },
+     {
+      "name": "main.tsx",
+      "tone": "ok",
+      "code": "window.addEventListener(\"vite:preloadError\", (event) => {\n  const last = Number(sessionStorage.getItem(\"reloadedAt\") ?? 0);\n  if (Date.now() - last < 60_000) return;\n  sessionStorage.setItem(\"reloadedAt\", String(Date.now()));\n  event.preventDefault();\n  window.location.reload();\n});",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "dynamic import가 실패하면 Vite가 내는 이벤트다.[^build]"
+       },
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "1분 안에 또 실패하면 새로고침하지 않고 오류를 그대로 던진다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "VITE_ env",
+   "chapter": "problem",
+   "title": ".env의 값은 어디까지 나가는가",
+   "body": [
+    "Vite는 `VITE_`로 시작하는 변수만 브라우저 코드에 준다. 나머지는 실수로 새지 않게 막는다.[^env] 하지만 준다는 말은 **build할 때 JavaScript 안에 글자로 박는다**는 뜻이다. 실행 중에 서버에서 읽어 오는 값이 아니다.",
+    "그래서 규칙이 둘 나온다. 비밀은 `VITE_`를 붙이지 않고 backend에 둔다. 그리고 환경마다 값이 다르면 build도 환경마다 다시 한다. 한 번 build한 파일로 여러 환경에 배포하려면 값을 실행할 때 받아야 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이미 배포한 비밀은 지운다고 끝나지 않는다. 누군가 받아 간 파일은 그대로다. 그 key를 폐기하고 새로 발급한다."
+   },
+   "changes": [
+    "+ .env"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "이대로 build했다. dist의 JavaScript에 글자 그대로 들어 있는 것은?",
+    "code": "# .env\nDB_PASSWORD=p4ss\nVITE_API_URL=https://api.example.com\nVITE_PAY_SECRET=sk_test_1234\n\n// main.tsx. PAY_SECRET은 어디에서도 쓰지 않는다\nfetch(import.meta.env.VITE_API_URL + \"/products\");\nconsole.log(import.meta.env);",
+    "options": [
+     {
+      "t": "VITE_API_URL만",
+      "why": "쓰지 않은 변수는 보통 빠진다. 하지만 `import.meta.env`를 통째로 쓰면 `VITE_` 변수 전부가 객체로 들어간다. 디버그용 한 줄이 비밀을 내보낸다."
+     },
+     {
+      "t": "VITE_API_URL과 VITE_PAY_SECRET",
+      "ok": true,
+      "why": "`VITE_PAY_SECRET:\"sk_test_1234\"`가 파일에 그대로 있었다. 쓰는지 아닌지가 아니라 **이름을 `VITE_`로 지었는지**로 판단한다."
+     },
+     {
+      "t": "셋 다",
+      "why": "`DB_PASSWORD`는 `VITE_`로 시작하지 않아서 들어가지 않는다. `envPrefix`를 빈 문자열로 바꾸는 것도 Vite가 오류로 막는다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "도구 고르기",
+   "chapter": "tradeoff",
+   "title": "Vite, Next.js(Turbopack), webpack의 트레이드오프",
+   "body": [
+    "Vite는 **bundler와 dev server**까지다. 서버 렌더링, 라우팅, 데이터 가져오기는 직접 고르거나 Vite 위의 framework를 쓴다. Next.js는 그것까지 정해 준다. Turbopack은 Next.js 안에서 쓰는 bundler라 따로 고를 일이 드물다.[^turbopack]",
+    "Vite의 약점은 **개발과 배포의 방식이 다르다**는 것이다. 개발은 묶지 않고 배포는 묶는다. CSS 순서나 CommonJS 패키지 문제가 배포본에서만 나올 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "배포 전에 `vite build && vite preview`로 묶은 결과를 한 번 열어 본다. E2E 테스트도 dev server가 아니라 build 결과로 돌린다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Vite",
+     "Next.js (Turbopack)",
+     "webpack"
+    ],
+    "rows": [
+     [
+      "하는 일",
+      "dev server + build",
+      "framework 전체",
+      "bundler"
+     ],
+     [
+      "개발할 때",
+      {
+       "t": "묶지 않는다",
+       "tone": "ok"
+      },
+      "필요한 만큼 묶는다",
+      {
+       "t": "묶고 시작한다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "SSR",
+      {
+       "t": "framework를 더한다",
+       "tone": "warn"
+      },
+      {
+       "t": "기본",
+       "tone": "ok"
+      },
+      {
+       "t": "직접 만든다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "배포에 필요한 것",
+      {
+       "t": "정적 파일 서버",
+       "tone": "ok"
+      },
+      {
+       "t": "보통 Node.js 서버",
+       "tone": "warn"
+      },
+      {
+       "t": "정적 파일 서버",
+       "tone": "ok"
+      }
+     ],
+     [
+      "설정량",
+      {
+       "t": "적다",
+       "tone": "ok"
+      },
+      {
+       "t": "적다",
+       "tone": "ok"
+      },
+      {
+       "t": "많다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "맞는 곳",
+      "로그인 뒤 쓰는 SPA",
+      "검색 노출이 필요한 서비스",
+      "이미 webpack 설정이 많은 앱"
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Vite 핵심 정리",
+   "body": [
+    "- **dev server**: 묶지 않는다. native ESM으로 요청한 파일만 변환한다.\n- **Pre-bundling**: npm 패키지만 미리 묶는다. 이상하면 `--force`.\n- **HMR**: WebSocket으로 바뀐 모듈만 알린다.\n- **build**: Rolldown으로 묶고 `import()`에서 나눈다.\n- **hash 파일명**: 내용이 바뀌면 이름이 바뀌고, 이름을 적은 chunk도 바뀐다.\n- **캐시**: `index.html`은 `no-cache`, `assets/`는 1년. 이전 chunk를 며칠 남긴다.\n- **`VITE_`**: 공개해도 되는 값에만 붙인다.\n- **타입 검사**: Vite는 하지 않는다. `tsc --noEmit`을 CI에 넣는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"빨라서 Vite를 썼다\"에서 멈추지 않는다. 개발할 때 묶지 않아서 빠르고, 배포할 때는 묶는다는 두 문장을 이어 말한다."
+   },
+   "changes": [
+    "+ Cache-Control",
+    "+ vendor chunk"
+   ],
+   "show": [
+    "src",
+    "dep",
+    {
+     "id": "vite",
+     "label": "Vite build"
+    },
+    {
+     "id": "html",
+     "lines": [
+      "no-cache"
+     ]
+    },
+    {
+     "id": "idx",
+     "pill": "1년 캐시",
+     "tone": "ok"
+    },
+    {
+     "id": "ord",
+     "pill": "1년 캐시",
+     "tone": "ok"
+    },
+    "br"
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "vite",
+     "bend": "x"
+    },
+    {
+     "from": "dep",
+     "to": "vite",
+     "bend": "x"
+    },
+    {
+     "from": "vite",
+     "to": "html",
+     "bend": "y"
+    },
+    "vite>idx",
+    {
+     "from": "vite",
+     "to": "ord",
+     "bend": "y"
+    },
+    {
+     "from": "html",
+     "to": "br",
+     "bend": "x"
+    },
+    "idx>br",
+    {
+     "from": "ord",
+     "to": "br",
+     "bend": "x"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "br",
+      "html"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "src",
+      "vite",
+      "idx"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "idx",
+      "br"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "ord",
+      "br"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

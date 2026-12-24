@@ -69,6 +69,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [React](entities/react.md) - State가 바뀌면 Component를 다시 부르는 React의 원리와 key, Effect, Memoization, 그리고 Hooks, Form, Router, 성능, 보안, 19.x의 변화까지.
 * [TanStack Query와 Zustand](entities/tanstack-query-zustand.md) - server state는 TanStack Query로 캐시하고 client state는 Zustand에 두는 방법. queryKey, staleTime과 gcTime, invalidateQueries, Optimistic Update, selector, SSR, v5 변화까지.
 * [MUI와 Material React Table](entities/mui.md) - Material UI의 theme token과 스타일 고르기, Emotion의 비용, controlled form, 그리고 Material React Table과 MUI X Data Grid로 큰 table을 다루는 방법. v9 변화까지.
+* [Vite](entities/vite.md) - 개발할 때는 native ESM으로 묶지 않고 바로 뜨고, 배포할 때는 Rolldown으로 묶는 프런트엔드 build 도구. HMR, chunk와 hash 파일명, 배포 뒤 옛 chunk 오류, VITE_ 환경 변수까지.
 
 # AI·데이터 도구
 
