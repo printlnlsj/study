@@ -4,7 +4,7 @@
  "metrics": [
   {
    "id": "redo",
-   "label": "다시 시작할 때 버리는 모델 호출 (예시)",
+   "label": "재시작 때 버리는 LLM 호출 (예시)",
    "unit": "번"
   }
  ],
@@ -15,11 +15,11 @@
   },
   {
    "kind": "cache",
-   "label": "되돌아가는 길"
+   "label": "Loop"
   },
   {
    "kind": "write",
-   "label": "상태 저장"
+   "label": "Checkpoint 저장"
   },
   {
    "kind": "response",
@@ -32,23 +32,23 @@
  ],
  "goals": [
   {
-   "text": "상태, 노드, 엣지로 흐름을 그린다",
+   "text": "State, Node, Edge로 workflow를 그린다",
    "step": 3
   },
   {
-   "text": "나란히 도는 노드가 충돌하는 이유와 리듀서를 설명한다",
+   "text": "병렬 node가 충돌하는 이유와 Reducer를 설명한다",
    "step": 5
   },
   {
-   "text": "되풀이되는 흐름에 멈출 조건을 건다",
+   "text": "loop에 종료 조건을 건다",
    "step": 6
   },
   {
-   "text": "꺼진 뒤 이어서 실행되는 원리와 두 번 실행되는 위험을 말한다",
+   "text": "Checkpoint로 resume되는 원리와 중복 실행의 위험을 말한다",
    "step": 9
   },
   {
-   "text": "사람의 확인을 기다리는 흐름을 만든다",
+   "text": "interrupt로 human-in-the-loop를 만든다",
    "step": 10
   }
  ],
@@ -65,7 +65,7 @@
    "x": 3.2,
    "y": 0,
    "h": 34,
-   "label": "질문 판단"
+   "label": "질문 분류"
   },
   "search": {
    "type": "block",
@@ -97,7 +97,7 @@
    "x": 6.6,
    "y": 0,
    "h": 34,
-   "label": "결과 확인"
+   "label": "결과 평가"
   },
   "refund": {
    "type": "block",
@@ -113,49 +113,49 @@
    "x": 10,
    "y": 0,
    "h": 34,
-   "label": "답변 쓰기"
+   "label": "답변 생성"
   },
   "ckpt": {
    "type": "db",
    "color": "coral",
    "x": 3.2,
    "y": 4,
-   "label": "체크포인트",
-   "sub": "단계마다 저장"
+   "label": "Checkpointer",
+   "sub": "super-step마다 저장"
   },
   "st1": {
    "type": "card",
    "x": 7.6,
    "y": -5.4,
-   "title": "상태 (State)",
+   "title": "State",
    "lines": [
-    "질문: \"방수 등산화 추천\"",
-    "종류: 상품",
-    "문서: [상품 8, 상품 21]",
-    "답: 아직 없음"
+    "question: \"방수 등산화 추천\"",
+    "kind: 상품",
+    "docs: [상품 8, 상품 21]",
+    "answer: 아직 없음"
    ]
   },
   "st2": {
    "type": "card",
    "x": 7.6,
    "y": -5.4,
-   "title": "다음 노드를 고르는 함수",
+   "title": "Conditional Edge 함수",
    "lines": [
-    "종류가 \"상품\" → 상품 검색",
-    "종류가 \"주문\" → 주문 조회",
-    "그 밖 → 바로 답변 쓰기"
+    "kind가 \"상품\" → 상품 검색",
+    "kind가 \"주문\" → 주문 조회",
+    "그 밖 → 바로 답변 생성"
    ]
   },
   "loop": {
    "type": "card",
    "x": 7.6,
    "y": -5.4,
-   "title": "다시 찾기의 끝",
+   "title": "Loop 종료 조건",
    "lines": [
-    "시도 1: 결과 0건 → 검색어를 바꿔 다시",
-    "시도 2: 결과 1건 → 다시",
+    "tries 1: 결과 0건 → query를 바꿔 재검색",
+    "tries 2: 결과 1건 → 재검색",
     {
-     "t": "시도 3: 있는 것으로 답한다",
+     "t": "tries 3: 있는 것으로 답한다",
      "tone": "ok"
     }
    ]
@@ -164,12 +164,12 @@
    "type": "card",
    "x": 7.6,
    "y": -5.4,
-   "title": "thread_id: 상담 7",
+   "title": "thread_id: 상담-7",
    "lines": [
-    "1단계 뒤: 종류 = 상품",
-    "2단계 뒤: 문서 = [상품 8, 후기 3]",
+    "checkpoint 1: kind = 상품",
+    "checkpoint 2: docs = [상품 8, 후기 3]",
     {
-     "t": "여기서 이어서 → 답변 쓰기",
+     "t": "여기서 resume → 답변 생성",
      "tone": "ok"
     }
    ]
@@ -177,16 +177,16 @@
  },
  "steps": [
   {
-   "short": "한 덩어리 챗봇",
+   "short": "거대한 함수",
    "chapter": "background",
    "title": "기능이 늘자 함수 하나가 400줄이 됐다",
    "body": [
-    "처음엔 질문을 받아 모델을 부르고 답을 돌려줬다. 주문 조회가 붙고, 상품 검색이 붙고, 결과가 없으면 다시 찾는 반복이 붙었다. 모두 함수 하나의 `if`와 `while` 안에 있다.",
-    "\"어디까지 했지?\"를 아는 것은 실행 중인 변수뿐이다. 중간에 꺼지면 아무도 모른다. 그림으로 설명해 달라는 말에 답하기도 어렵다."
+    "처음엔 질문을 받아 LLM을 호출하고 답을 돌려줬다. 주문 조회가 붙고, 상품 검색이 붙고, 결과가 없으면 재검색하는 loop가 붙었다. 모두 함수 하나의 `if`와 `while` 안에 있다.",
+    "\"어디까지 했지?\"를 아는 것은 실행 중인 지역 변수뿐이다. 프로세스가 중간에 죽으면 아무도 모른다. 흐름을 그림으로 설명해 달라는 말에 답하기도 어렵다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "흐름이 코드 안에 숨어 있으면 고칠 때마다 전체를 읽어야 한다."
+    "text": "control flow가 코드 안에 숨어 있으면 고칠 때마다 전체를 읽어야 한다."
    },
    "changes": [
     "+ 챗봇 함수"
@@ -213,12 +213,12 @@
        {
         "line": 10,
         "tone": "warn",
-        "text": "되풀이가 갈림길 안에 숨어 있다."
+        "text": "loop가 분기 안에 숨어 있다."
        },
        {
         "line": 12,
         "tone": "bad",
-        "text": "`docs`와 `tries`는 메모리에만 있다. 꺼지면 사라진다."
+        "text": "`docs`와 `tries`는 메모리에만 있다. 프로세스가 죽으면 사라진다."
        }
       ]
      }
@@ -226,20 +226,20 @@
    }
   },
   {
-   "short": "상태·노드·엣지",
+   "short": "State · Node · Edge",
    "chapter": "solution",
-   "title": "흐름을 그래프로 꺼낸다",
+   "title": "Workflow를 graph로 꺼낸다",
    "body": [
-    "**LangGraph**는 흐름을 세 가지로 적는다. **노드(Node)**는 일을 하는 함수, **엣지(Edge)**는 다음에 갈 곳, **상태(State)**는 모두가 함께 보는 메모다.",
-    "노드는 상태를 받아 일하고, **바꾼 칸만** 돌려준다.[^graph] 질문 판단은 \"종류\"만, 상품 검색은 \"문서\"만 채운다. 그래서 노드 하나만 떼어 시험할 수 있다."
+    "**LangGraph**는 workflow를 세 가지로 적는다. **Node**는 일을 하는 함수, **Edge**는 다음에 갈 곳, **State**는 모든 node가 함께 읽고 쓰는 데이터다.",
+    "node는 State를 받아 일하고, **바꾼 key만** 돌려준다.[^graph] 질문 분류는 `kind`만, 상품 검색은 `docs`만 채운다. 그래서 node 하나만 떼어 테스트할 수 있다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "상태에는 다음 노드가 쓸 재료를 둔다. 완성된 프롬프트를 넣어 두면 노드끼리 묶여 버린다."
+    "text": "State에는 다음 node가 쓸 원본 데이터를 둔다. 완성된 prompt를 넣어 두면 node끼리 묶여 버린다."
    },
    "changes": [
-    "+ 노드 3개",
-    "+ 상태"
+    "+ node 3개",
+    "+ State"
    ],
    "show": [
     "user",
@@ -270,25 +270,25 @@
    ]
   },
   {
-   "short": "조건부 엣지",
+   "short": "Conditional Edge",
    "chapter": "solution",
-   "title": "상태를 보고 갈 길을 고른다",
+   "title": "Conditional Edge로 분기한다",
    "body": [
-    "**조건부 엣지(Conditional Edge)**는 상태를 읽고 다음 노드의 이름을 돌려주는 함수다. 상품 질문은 검색으로, 주문 질문은 주문 조회로 간다.",
-    "모델은 \"종류\"를 정할 뿐이고, 어디로 갈 수 있는지는 그래프가 정한다. 없는 길로는 못 간다. **모델의 자유를 어디까지 줄지**를 선으로 그리는 셈이다."
+    "**Conditional Edge**는 State를 읽고 다음 node의 이름을 돌려주는 함수다. 상품 질문은 검색으로, 주문 질문은 주문 조회로 간다. 이런 분류와 분기를 **routing**이라고 한다.",
+    "모델은 `kind`를 정할 뿐이고, 어디로 갈 수 있는지는 graph가 정한다. 없는 edge로는 못 간다. **모델의 자유를 어디까지 줄지**를 edge로 그리는 셈이다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "모델이 예상 밖의 종류를 돌려줄 수 있다. \"그 밖\"으로 가는 길을 꼭 만든다."
+    "text": "모델이 예상 밖의 `kind`를 돌려줄 수 있다. 그 밖의 값이 갈 default edge를 꼭 만든다."
    },
    "changes": [
-    "+ 갈림길"
+    "+ Conditional Edge"
    ],
    "show": [
     "user",
     {
      "id": "judge",
-     "pill": "종류 = 상품",
+     "pill": "kind = 상품",
      "tone": "info"
     },
     "search",
@@ -335,33 +335,33 @@
    ]
   },
   {
-   "short": "나란히 실행",
+   "short": "병렬 실행",
    "chapter": "problem",
-   "title": "두 노드가 같은 칸에 동시에 쓰면?",
+   "title": "두 node가 같은 key에 동시에 쓰면?",
    "body": [
-    "상품 검색과 후기 검색은 서로 기다릴 필요가 없다. 판단 노드에서 두 노드로 선을 그으면 **동시에** 돈다. 이렇게 함께 도는 한 묶음을 **슈퍼스텝(Superstep)**이라고 한다.",
-    "그런데 둘 다 상태의 \"문서\" 칸에 쓴다. 누구 것을 남길지 정해져 있지 않으니 `InvalidUpdateError`가 난다.[^conflict]"
+    "상품 검색과 후기 검색은 서로 기다릴 필요가 없다. 분류 node에서 두 node로 edge를 그으면 **병렬로** 돈다. 이렇게 함께 도는 한 단위를 **super-step**이라고 한다.",
+    "그런데 둘 다 State의 `docs`에 쓴다. 누구 것을 남길지 정해져 있지 않으니 `InvalidUpdateError`가 난다.[^conflict]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "조용히 하나를 버리지 않고 오류를 내는 것이 다행이다. 한 묶음은 전부 반영되거나 하나도 반영되지 않는다.[^flow]"
+    "text": "조용히 하나를 버리지 않고 오류를 내는 것이 다행이다. super-step은 transaction처럼 전부 반영되거나 하나도 반영되지 않는다.[^flow]"
    },
    "changes": [
     "+ 후기 검색",
-    "~ 두 노드가 동시에 실행"
+    "~ 두 node가 병렬 실행"
    ],
    "view": {
     "type": "quiz",
-    "q": "두 노드가 동시에 끝났다. 상태의 `docs`에는 무엇이 남을까?",
-    "code": "class State(TypedDict):\n    question: str\n    docs: list\n\ndef search(s): return {\"docs\": [\"상품 8\"]}\ndef review(s): return {\"docs\": [\"후기 3\"]}\n\ngraph.add_edge(\"judge\", \"search\")\ngraph.add_edge(\"judge\", \"review\")   # 둘이 함께 돈다",
+    "q": "두 node가 동시에 끝났다. State의 `docs`에는 무엇이 남을까?",
+    "code": "class State(TypedDict):\n    question: str\n    docs: list\n\ndef search(s): return {\"docs\": [\"상품 8\"]}\ndef review(s): return {\"docs\": [\"후기 3\"]}\n\ngraph.add_edge(\"judge\", \"search\")\ngraph.add_edge(\"judge\", \"review\")   # 둘이 병렬로 돈다",
     "options": [
      {
       "t": "나중에 끝난 쪽의 값",
-      "why": "덮어쓰기는 노드가 **차례로** 돌 때의 이야기다. 같은 묶음에서는 누가 나중인지 정해져 있지 않다."
+      "why": "덮어쓰기는 node가 **차례로** 돌 때의 이야기다. 같은 super-step에서는 누가 나중인지 정해져 있지 않다."
      },
      {
       "t": "두 결과를 합친 `[상품 8, 후기 3]`",
-      "why": "원하는 결과지만 저절로 되지는 않는다. 합치는 규칙을 직접 적어야 한다."
+      "why": "원하는 결과지만 저절로 되지는 않는다. 합치는 규칙(Reducer)을 직접 적어야 한다."
      },
      {
       "t": "아무것도. 오류가 난다",
@@ -372,42 +372,42 @@
    }
   },
   {
-   "short": "리듀서",
+   "short": "Reducer",
    "chapter": "solution",
-   "title": "칸마다 합치는 규칙을 적는다",
+   "title": "Reducer로 key마다 병합 규칙을 정한다",
    "body": [
-    "**리듀서(Reducer)**는 원래 값과 새 값을 받아 합친 값을 돌려주는 함수다. 적지 않으면 덮어쓴다. \"문서\" 칸에 `operator.add`를 적으면 두 결과가 이어 붙는다.[^graph]",
-    "대화 기록에는 `add_messages`를 쓴다. 새 메시지는 붙이고, 같은 번호의 메시지는 고친다.[^graph]"
+    "**Reducer**는 원래 값과 새 값을 받아 합친 값을 돌려주는 함수다. 적지 않으면 덮어쓴다. `docs`에 `operator.add`를 적으면 두 결과가 이어 붙는다.[^graph]",
+    "대화 기록에는 `add_messages`를 쓴다. 새 message는 append하고, ID가 같은 message는 덮어쓴다.[^graph]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "이어 붙이는 칸은 줄지 않는다. 되풀이되는 흐름에서는 문서가 두 번, 세 번 쌓인다. 비우는 방법도 함께 정한다."
+    "text": "append하는 key는 줄지 않는다. loop가 있으면 같은 문서가 두 번, 세 번 쌓인다. 비우는 방법도 함께 정한다."
    },
    "changes": [
-    "~ 문서 → 두 결과를 합침"
+    "~ docs → Reducer로 병합"
    ],
    "view": {
     "type": "code",
     "files": [
      {
-      "name": "합치는 규칙을 타입 옆에 적는다",
+      "name": "Reducer를 type hint 옆에 적는다",
       "tone": "ok",
       "code": "class State(TypedDict):\n    question: str\n    docs: Annotated[list, operator.add]\n    messages: Annotated[list, add_messages]\n    tries: int",
       "notes": [
        {
         "line": 3,
         "tone": "ok",
-        "text": "이어 붙인다. `[상품 8]` + `[후기 3]` = `[상품 8, 후기 3]`"
+        "text": "append한다. `[상품 8]` + `[후기 3]` = `[상품 8, 후기 3]`"
        },
        {
         "line": 4,
         "tone": "info",
-        "text": "대화용. 새 메시지는 붙이고 같은 번호는 고친다."
+        "text": "대화용. 새 message는 append, 같은 ID는 덮어쓴다."
        },
        {
         "line": 5,
         "tone": "neutral",
-        "text": "규칙이 없으면 새 값으로 덮어쓴다. 횟수에는 이것이 맞다."
+        "text": "Reducer가 없으면 새 값으로 덮어쓴다. 횟수에는 이것이 맞다."
        }
       ]
      }
@@ -415,20 +415,20 @@
    }
   },
   {
-   "short": "되돌아가기",
+   "short": "Loop",
    "chapter": "technique",
-   "title": "마음에 들 때까지, 하지만 세 번까지",
+   "title": "Loop에는 종료 조건을 직접 건다",
    "body": [
-    "결과가 부실하면 검색어를 바꿔 다시 찾는다. 엣지를 앞쪽 노드로 그으면 반복이 된다. 순서가 한 방향으로만 흐르는 도구와 다른 점이다.",
-    "멈출 조건은 **직접** 넣는다. 상태에 시도 횟수를 두고 세 번이면 있는 것으로 답한다. 최후의 안전장치인 재귀 한도(`recursion_limit`)는 기본값이 10,007단계라 비용을 막아 주지 못한다.[^graph]"
+    "결과가 부실하면 query를 바꿔 재검색한다. edge를 앞쪽 node로 그으면 **loop**가 된다. 한 방향으로만 흐르는 DAG 도구와 다른 점이다.",
+    "종료 조건은 **직접** 넣는다. State에 `tries`를 두고 3이면 있는 것으로 답한다. 최후의 안전장치인 `recursion_limit`은 기본값이 10,007 super-step이라 비용을 막아 주지 못한다.[^graph]"
    ],
    "callout": {
     "kind": "tip",
     "text": "예전 글에는 기본값이 25로 적혀 있다. 2026년 1월의 1.0.6부터 커졌다.[^changelog] 버전을 올렸다면 한도를 직접 적었는지 확인한다."
    },
    "changes": [
-    "+ 되돌아가는 길",
-    "+ 시도 횟수"
+    "+ Loop",
+    "+ tries"
    ],
    "show": [
     "user",
@@ -436,7 +436,7 @@
     "search",
     {
      "id": "grade",
-     "pill": "시도 2 / 3",
+     "pill": "tries 2 / 3",
      "tone": "warn",
      "x": 10,
      "y": -2.4
@@ -466,7 +466,7 @@
      "to": "judge",
      "dashed": true,
      "bend": "y",
-     "label": "다시 찾기"
+     "label": "재검색"
     }
    ],
    "flows": [
@@ -493,19 +493,19 @@
    ]
   },
   {
-   "short": "중간에 꺼졌다",
+   "short": "프로세스 종료",
    "chapter": "problem",
-   "title": "마지막 단계에서 죽으면 처음부터다",
+   "title": "마지막 node에서 죽으면 처음부터다",
    "body": [
-    "판단하고, 두 곳에서 찾고, 답을 쓰는 중에 서버가 다시 배포됐다. 상태는 메모리에만 있었다. 다시 시작하면 이미 끝낸 모델 호출을 모두 되풀이한다.",
+    "분류하고, 두 곳에서 검색하고, 답을 생성하는 중에 서버가 다시 배포됐다. State는 메모리에만 있었다. 재시작하면 이미 끝낸 LLM 호출을 모두 다시 한다.",
     "대화도 이어지지 않는다. 다음 질문이 왔을 때 앞에서 무슨 이야기를 했는지 아는 곳이 없다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "오래 걸리는 흐름일수록 중간에 끊길 확률이 높고, 끊겼을 때 버리는 돈도 크다."
+    "text": "long-running workflow일수록 중간에 끊길 확률이 높고, 끊겼을 때 버리는 비용도 크다."
    },
    "changes": [
-    "~ 답변 쓰기 → 실행 중 종료"
+    "~ 답변 생성 → 실행 중 종료"
    ],
    "metrics": {
     "redo": {
@@ -517,22 +517,22 @@
     "user",
     {
      "id": "judge",
-     "pill": "다시",
+     "pill": "재실행",
      "tone": "warn"
     },
     {
      "id": "search",
-     "pill": "다시",
+     "pill": "재실행",
      "tone": "warn"
     },
     {
      "id": "review",
-     "pill": "다시",
+     "pill": "재실행",
      "tone": "warn"
     },
     {
      "id": "answer",
-     "pill": "꺼짐",
+     "pill": "종료됨",
      "tone": "bad",
      "state": "bad"
     }
@@ -575,20 +575,20 @@
    ]
   },
   {
-   "short": "체크포인터",
+   "short": "Checkpointer",
    "chapter": "solution",
-   "title": "단계가 끝날 때마다 상태를 적어 둔다",
+   "title": "Checkpointer가 super-step마다 State를 저장한다",
    "body": [
-    "**체크포인터(Checkpointer)**를 붙이면 슈퍼스텝이 끝날 때마다 상태를 저장한다. 저장은 `thread_id`별로 나뉜다. 상담 하나가 스레드 하나다.[^ckpt]",
-    "같은 `thread_id`로 다시 부르면 저장된 곳에서 이어 간다. 다음 날 온 질문도 앞의 대화를 안다. 연습에는 메모리 저장을, 운영에는 PostgreSQL 저장을 쓴다.[^ckpt]"
+    "**Checkpointer**를 붙이면 super-step이 끝날 때마다 State의 snapshot인 **checkpoint**를 저장한다. 저장은 `thread_id`별로 나뉜다. 상담 하나가 **thread** 하나다.[^ckpt]",
+    "같은 `thread_id`로 다시 실행하면 마지막 checkpoint에서 **resume**한다. 다음 날 온 질문도 앞의 대화를 안다. 개발에는 `InMemorySaver`를, 운영에는 `PostgresSaver`를 쓴다.[^ckpt]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "체크포인터는 **한 대화 안**의 기억이다. \"이 회원은 발볼이 넓다\"처럼 대화를 넘는 기억은 스토어(Store)에 따로 둔다.[^persist]"
+    "text": "Checkpointer는 **thread 하나 안**의 기억이다. \"이 회원은 발볼이 넓다\"처럼 thread를 넘는 기억은 **Store**에 따로 둔다.[^persist]"
    },
    "changes": [
-    "+ 체크포인트",
-    "~ 버리는 호출 4번 → 1번"
+    "+ Checkpointer",
+    "~ 버리는 LLM 호출 4번 → 1번"
    ],
    "metrics": {
     "redo": {
@@ -603,12 +603,12 @@
     "review",
     {
      "id": "answer",
-     "pill": "여기부터",
+     "pill": "resume",
      "tone": "ok"
     },
     {
      "id": "ckpt",
-     "pill": "상담 7",
+     "pill": "상담-7",
      "tone": "info"
     },
     "thr"
@@ -636,7 +636,7 @@
      "from": "ckpt",
      "to": "answer",
      "dashed": true,
-     "label": "이어서"
+     "label": "resume"
     }
    ],
    "flows": [
@@ -671,16 +671,16 @@
    ]
   },
   {
-   "short": "두 번 환불",
+   "short": "중복 실행",
    "chapter": "problem",
-   "title": "이어서 실행은 노드의 첫 줄부터다",
+   "title": "Resume하면 node는 첫 줄부터 다시 돈다",
    "body": [
-    "환불을 요청하고, 그 결과를 저장하기 직전에 꺼졌다. 저장된 곳은 환불 **앞**이다. 이어서 실행하면 환불 노드가 **처음부터 다시** 돈다. 두 번 환불된다.",
-    "끝난 노드는 건너뛰지만, 하다 만 노드는 다시 한다. 그래서 바깥에 흔적을 남기는 일은 두 번 해도 결과가 같게 만든다. 이것이 **멱등성(Idempotency)**이다.[^fault]"
+    "환불을 요청하고, 그 결과를 저장하기 직전에 프로세스가 죽었다. 마지막 checkpoint는 환불 **앞**이다. resume하면 환불 node가 **처음부터 다시** 돈다. 두 번 환불된다.",
+    "끝난 node는 건너뛰지만, 하다 만 node는 다시 실행한다. 그래서 외부에 side effect를 남기는 일은 두 번 해도 결과가 같게 만든다. 이것이 **멱등성(Idempotency)**이다.[^fault]"
    ],
    "callout": {
     "kind": "tip",
-    "text": "미리 상태에 저장해 둔 번호를 멱등 키로 함께 보내면 받는 쪽이 두 번째를 무시한다. 방법은 [중복 저장 막기](../concepts/duplicate-save.md)에 있다."
+    "text": "미리 State에 저장해 둔 idempotency key를 함께 보내면 받는 쪽이 두 번째를 무시한다. 방법은 [중복 저장 막기](../concepts/duplicate-save.md)에 있다."
    },
    "changes": [
     "+ 환불",
@@ -689,70 +689,70 @@
    "view": {
     "type": "sequence",
     "actors": [
-     "그래프",
-     "체크포인트",
-     "결제사"
+     "LangGraph",
+     "Checkpointer",
+     "결제 API"
     ],
     "messages": [
      {
-      "from": "그래프",
-      "to": "체크포인트",
-      "text": "환불 노드 **앞**까지 저장",
+      "from": "LangGraph",
+      "to": "Checkpointer",
+      "text": "환불 node **앞**까지 checkpoint 저장",
       "tone": "ok"
      },
      {
-      "from": "그래프",
-      "to": "결제사",
+      "from": "LangGraph",
+      "to": "결제 API",
       "text": "52,000원 환불"
      },
      {
-      "from": "결제사",
-      "to": "그래프",
+      "from": "결제 API",
+      "to": "LangGraph",
       "text": "완료",
       "tone": "ok"
      },
      {
-      "at": "그래프",
-      "text": "저장하기 직전에 꺼짐",
+      "at": "LangGraph",
+      "text": "checkpoint 저장 직전에 종료",
       "tone": "bad"
      },
      {
-      "gap": "다시 켜서 이어서 실행"
+      "gap": "재시작 후 resume"
      },
      {
-      "from": "체크포인트",
-      "to": "그래프",
-      "text": "환불 노드부터"
+      "from": "Checkpointer",
+      "to": "LangGraph",
+      "text": "환불 node부터"
      },
      {
-      "from": "그래프",
-      "to": "결제사",
+      "from": "LangGraph",
+      "to": "결제 API",
       "text": "52,000원 환불 — **두 번째**",
       "tone": "bad"
      },
      {
-      "gap": "저장해 둔 번호를 멱등 키로 함께 보내면"
+      "gap": "State에 저장해 둔 idempotency key를 함께 보내면"
      },
      {
-      "from": "결제사",
-      "to": "그래프",
-      "text": "이미 처리한 번호다. 처음 결과를 돌려준다",
+      "from": "결제 API",
+      "to": "LangGraph",
+      "text": "이미 처리한 key다. 첫 결과를 돌려준다",
       "tone": "ok"
      }
     ]
    }
   },
   {
-   "short": "사람에게 묻기",
+   "short": "interrupt",
    "chapter": "technique",
-   "title": "멈춰서 며칠이라도 기다린다",
+   "title": "interrupt로 멈추고 사람의 승인을 기다린다",
    "body": [
-    "환불은 사람이 확인해야 한다. 노드 안에서 `interrupt(\"환불할까요?\")`를 부르면 상태를 저장하고 **멈춘다**. 서버가 붙잡고 기다리는 것이 아니라 아무것도 돌지 않는다.",
-    "상담원이 누르면 `Command(resume=True)`를 같은 `thread_id`로 보낸다. 이때도 노드는 첫 줄부터 다시 돈다. 그래서 환불 요청은 `interrupt` **뒤에** 둔다.[^interrupt]"
+    "환불은 사람이 승인해야 한다. 이런 구조가 **human-in-the-loop**다. node 안에서 `interrupt(\"환불할까요?\")`를 부르면 State를 저장하고 **멈춘다**. 서버의 스레드가 붙잡고 기다리는 것이 아니라 아무것도 돌지 않는다.",
+    "상담원이 누르면 `Command(resume=True)`를 같은 `thread_id`로 보낸다. 이때도 node는 첫 줄부터 다시 돈다. 그래서 환불 요청은 `interrupt` **뒤에** 둔다.[^interrupt]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "`interrupt`를 `try/except`로 감싸면 안 된다. 멈추라는 신호를 예외로 전달하므로 중간에서 삼켜 버린다.[^interrupt]"
+    "text": "`interrupt`를 `try/except`로 감싸면 안 된다. 중단 신호를 예외로 전달하므로 중간에서 삼켜 버린다.[^interrupt]"
    },
    "changes": [
     "+ 상담원",
@@ -762,24 +762,24 @@
     "type": "code",
     "files": [
      {
-      "name": "순서가 중요하다",
+      "name": "interrupt 앞과 뒤",
       "tone": "warn",
       "code": "def refund_node(state):\n    order = find_order(state[\"order_no\"])\n    ok = interrupt(f\"{order.price}원을 환불할까요?\")\n    if ok:\n        pay.refund(order, key=state[\"refund_key\"])\n    return {\"refunded\": ok}\n\n# 며칠 뒤, 상담원이 승인하면\ngraph.invoke(Command(resume=True), config={\"configurable\": {\"thread_id\": \"상담-7\"}})",
       "notes": [
        {
         "line": 2,
         "tone": "info",
-        "text": "이어서 실행하면 이 줄도 **다시** 돈다. 읽기만 하니 괜찮다."
+        "text": "resume하면 이 줄도 **다시** 돈다. 읽기만 하니 괜찮다."
        },
        {
         "line": 3,
         "tone": "warn",
-        "text": "여기서 멈춘다. 상태는 저장되고 아무것도 돌지 않는다."
+        "text": "여기서 멈춘다. State는 저장되고 아무것도 돌지 않는다."
        },
        {
         "line": 5,
         "tone": "ok",
-        "text": "돈이 나가는 일은 `interrupt` 뒤에. 멱등 키도 함께 보낸다."
+        "text": "side effect는 `interrupt` 뒤에. idempotency key도 함께 보낸다."
        },
        {
         "line": 9,
@@ -794,24 +794,24 @@
   {
    "short": "트레이드오프",
    "chapter": "tradeoff",
-   "title": "보이는 흐름의 값",
+   "title": "Boilerplate와 checkpoint 관리 비용이 든다",
    "body": [
-    "단순한 흐름에는 짐이다. 함수 세 개를 차례로 부르면 될 일을 상태, 노드, 엣지로 적는다. 상태가 전역 변수처럼 불어나면 원래의 한 덩어리로 돌아간다.",
-    "체크포인트는 단계마다 쌓인다. 언제 지울지 정해야 하고, **대화 내용이 그대로 남으므로** 접근 권한과 보관 기간도 챙겨야 한다. 저장된 상태를 되살리는 부분에서 보안 구멍이 나온 적도 있다.[^cve]"
+    "단순한 흐름에는 boilerplate만 늘린다. 함수 세 개를 차례로 부르면 될 일을 State, Node, Edge로 적는다. State가 전역 변수처럼 불어나면 원래의 거대한 함수로 돌아간다.",
+    "checkpoint는 super-step마다 쌓인다. retention을 정해야 하고, **대화 내용이 그대로 남으므로** 접근 권한도 챙겨야 한다. checkpoint를 deserialization하는 부분에서 취약점이 나온 적도 있다.[^cve]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "도구를 쓰는 보통의 에이전트라면 [LangChain](langchain.md)의 `create_agent`로 시작한다. 그 안도 LangGraph라서 나중에 내려올 수 있다.[^blog]"
+    "text": "tool을 쓰는 보통의 agent라면 [LangChain](langchain.md)의 `create_agent`로 시작한다. 그 안도 LangGraph라서 나중에 내려올 수 있다.[^blog]"
    },
    "changes": [
-    "~ 체크포인트 → 보관 기간 필요"
+    "~ Checkpoint → retention 필요"
    ],
    "view": {
     "type": "decide",
     "start": "branch",
     "nodes": {
      "branch": {
-      "q": "갈림길이나 되돌아가는 길이 있나?",
+      "q": "분기나 loop가 있나?",
       "options": [
        [
         "있다",
@@ -824,7 +824,7 @@
       ]
      },
      "long": {
-      "q": "모델이 도구를 골라 되풀이하는 **보통의** 모양인가?",
+      "q": "모델이 tool을 골라 되풀이하는 **보통의** agent loop인가?",
       "options": [
        [
         "그렇다",
@@ -837,7 +837,7 @@
       ]
      },
      "wait": {
-      "q": "중간에 사람을 기다리거나, 꺼지면 이어서 해야 하나?",
+      "q": "human-in-the-loop나, 중단 뒤 resume이 필요한가?",
       "options": [
        [
         "그렇다",
@@ -854,12 +854,12 @@
       "why": "그 안도 LangGraph다. 모자라면 그때 직접 그린다."
      },
      "graph": {
-      "result": "LangGraph로 그린다",
-      "why": "흐름이 눈에 보이고, 저장과 멈춤을 얻는다. 체크포인트의 보관 기간도 함께 정한다."
+      "result": "LangGraph의 StateGraph",
+      "why": "흐름이 눈에 보이고, persistence와 interrupt를 얻는다. checkpoint의 retention도 함께 정한다."
      },
      "fn": {
       "result": "평범한 함수",
-      "why": "그래프는 읽을 것만 늘린다. 함수 세 개를 차례로 부르면 된다.",
+      "why": "graph는 읽을 것만 늘린다. 함수 세 개를 차례로 부르면 된다.",
       "tone": "info"
      }
     }
@@ -868,16 +868,16 @@
   {
    "short": "정리",
    "chapter": "summary",
-   "title": "그리고, 합치고, 적고, 멈춘다",
+   "title": "State, Reducer, Checkpointer, interrupt",
    "body": [
-    "- **그린다**: 상태, 노드, 엣지로 흐름을 코드 밖에 꺼낸다.\n- **합친다**: 나란히 쓰는 칸에는 리듀서를 적는다.\n- **끝낸다**: 되돌아가는 길마다 횟수를 직접 제한한다.\n- **적는다**: 체크포인터와 `thread_id`로 꺼져도 이어 간다.\n- **두 번 해도 같게**: 이어서 실행하면 노드는 첫 줄부터 다시 돈다.\n- **멈춘다**: 되돌리기 어려운 일은 `interrupt`로 사람에게 묻는다."
+    "- **Graph**: State, Node, Edge로 흐름을 코드 밖에 꺼낸다.\n- **Reducer**: 병렬 node가 함께 쓰는 key에 병합 규칙을 적는다.\n- **종료 조건**: loop마다 횟수를 직접 제한한다.\n- **Checkpointer**: `thread_id`별로 저장해 죽어도 resume한다.\n- **Idempotency**: resume하면 node는 첫 줄부터 다시 돈다.\n- **interrupt**: rollback이 어려운 일은 사람의 승인을 받는다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "면접에서는 \"LangGraph를 썼다\"보다 \"어떤 갈림길과 실패가 있어서 그래프가 필요했다\"를 먼저 말한다."
+    "text": "면접에서는 \"LangGraph를 썼다\"보다 \"어떤 분기와 실패가 있어서 graph가 필요했다\"를 먼저 말한다."
    },
    "changes": [
-    "~ 버리는 호출 4번 → 1번"
+    "~ 버리는 LLM 호출 4번 → 1번"
    ],
    "show": [
     "user",
@@ -885,14 +885,14 @@
     "search",
     {
      "id": "refund",
-     "pill": "사람 확인",
+     "pill": "승인",
      "tone": "ok",
      "y": 2.4
     },
     "answer",
     {
      "id": "ckpt",
-     "pill": "단계마다",
+     "pill": "super-step마다",
      "tone": "ok"
     }
    ],
