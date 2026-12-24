@@ -89,7 +89,7 @@
 ### 프론트엔드
 
 - [x] React (React Router, Axios)
-- [ ] TanStack Query와 Zustand
+- [x] TanStack Query와 Zustand
 - [ ] MUI
 - [ ] Vite
 - [ ] Vitest와 Testing Library

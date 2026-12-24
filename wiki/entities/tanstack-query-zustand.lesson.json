@@ -1,0 +1,1094 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "req",
+   "label": "같은 데이터의 요청 수 (예시)",
+   "unit": "번"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "cache",
+   "label": "캐시에서 읽기"
+  },
+  {
+   "kind": "write",
+   "label": "쓰기"
+  },
+  {
+   "kind": "fail",
+   "label": "어긋난 값"
+  }
+ ],
+ "goals": [
+  {
+   "text": "server state와 client state를 나누는 기준을 말한다",
+   "step": 1
+  },
+  {
+   "text": "queryKey에 무엇을 넣어야 하는지 설명한다",
+   "step": 4
+  },
+  {
+   "text": "staleTime과 gcTime의 차이를 말한다",
+   "step": 5
+  },
+  {
+   "text": "mutation 뒤 invalidateQueries와 optimistic update, rollback을 설명한다",
+   "step": 8
+  },
+  {
+   "text": "Zustand에서 selector로 re-render를 줄이는 이유를 설명한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "me": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "내 화면",
+   "sub": "10,000원"
+  },
+  "api": {
+   "type": "block",
+   "color": "indigo",
+   "x": 4,
+   "y": 0,
+   "label": "API 서버"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 8,
+   "y": 0,
+   "label": "DB",
+   "sub": "원본"
+  },
+  "other": {
+   "type": "crowd",
+   "x": 4,
+   "y": 4,
+   "label": "다른 사용자"
+  },
+  "ui": {
+   "type": "block",
+   "color": "amber",
+   "x": 0,
+   "y": 4,
+   "label": "client state",
+   "sub": "사이드바, 테마"
+  },
+  "c1": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": -3,
+   "label": "ProductList"
+  },
+  "c2": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": 0,
+   "label": "CartBadge"
+  },
+  "c3": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": 3,
+   "label": "Recommend"
+  },
+  "qc": {
+   "type": "db",
+   "color": "coral",
+   "x": 4.4,
+   "y": 0,
+   "label": "QueryClient",
+   "sub": "['products']"
+  },
+  "srv": {
+   "type": "block",
+   "color": "indigo",
+   "x": 8.6,
+   "y": 0,
+   "label": "API 서버"
+  },
+  "store": {
+   "type": "db",
+   "color": "amber",
+   "x": 4.4,
+   "y": 4,
+   "label": "Zustand store",
+   "sub": "client state"
+  },
+  "copy": {
+   "type": "db",
+   "color": "amber",
+   "x": 4.4,
+   "y": 4,
+   "label": "Zustand store",
+   "sub": "복사한 products"
+  }
+ },
+ "steps": [
+  {
+   "short": "server state",
+   "chapter": "background",
+   "title": "server state와 client state는 다르다",
+   "body": [
+    "화면이 다루는 값은 두 종류다. **client state**는 이 브라우저가 주인인 값이다. 사이드바가 열렸는지, 어떤 테마인지가 그렇다. 내가 바꾸기 전에는 바뀌지 않는다.",
+    "**server state**는 원본이 서버에 있고 화면은 사본만 가진 값이다. 상품 가격, 주문 목록이 그렇다. 다른 사람이 바꿀 수 있고, 받아 온 순간부터 낡기 시작한다.[^overview]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "server state를 다루는 일은 \"값 저장\"이 아니라 **캐시 관리**다. 언제 낡았다고 볼지, 언제 다시 받을지를 정해야 한다."
+   },
+   "changes": [
+    "+ server state",
+    "+ client state"
+   ],
+   "show": [
+    {
+     "id": "me",
+     "pill": "낡은 사본",
+     "tone": "warn"
+    },
+    "api",
+    {
+     "id": "db",
+     "pill": "9,000원",
+     "tone": "ok"
+    },
+    "other",
+    "ui"
+   ],
+   "links": [
+    "me>api",
+    "api>db",
+    {
+     "from": "other",
+     "to": "api",
+     "bend": "y"
+    },
+    {
+     "from": "me",
+     "to": "ui",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "other",
+      "api",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "me",
+      "api",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "useEffect + fetch",
+   "chapter": "problem",
+   "title": "useEffect로 직접 받으면 race condition과 중복 요청이 생긴다",
+   "body": [
+    "가장 먼저 떠오르는 방법은 `useEffect`에서 `fetch`하고 `useState`에 넣는 것이다. 돌아가는 것처럼 보인다. 그런데 검색어를 빨리 바꾸면 늦게 온 옛 응답이 새 결과를 덮는다. 응답 순서에 따라 결과가 달라지는 **race condition**이다.",
+    "같은 데이터를 쓰는 컴포넌트가 셋이면 요청도 셋 나간다. 로딩과 오류 상태, 재시도, 다시 받는 시점도 매번 직접 만들어야 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "cleanup에서 요청을 취소하면 race condition은 막는다([React](react.md) 레슨). 하지만 캐시, 중복 제거, 재시도는 여전히 남는다."
+   },
+   "changes": [
+    "~ 검색 결과 → 옛 응답",
+    "~ 요청 3번"
+   ],
+   "metrics": {
+    "req": {
+     "v": 3,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "title": "\"키\"의 응답이 \"키보드\"보다 늦게 오게 하고 돌린 결과",
+    "files": [
+     {
+      "name": "useEffect + useState",
+      "tone": "bad",
+      "code": "function Search({ q }) {\n  const [data, setData] = useState();\n  useEffect(() => {\n    searchApi(q).then(setData);\n  }, [q]);\n  return <p>{q} → {data}</p>;\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "어느 검색어의 응답인지 확인하지 않는다. 마지막에 도착한 것이 남는다."
+       }
+      ],
+      "out": "키보드 → 키 결과",
+      "outTone": "bad"
+     },
+     {
+      "name": "useQuery",
+      "tone": "ok",
+      "code": "function Search({ q }) {\n  const { data } = useQuery({\n    queryKey: [\"search\", q],\n    queryFn: () => searchApi(q),\n  });\n  return <p>{q} → {data}</p>;\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "응답이 검색어별로 따로 저장된다. 늦게 와도 자기 자리에 들어간다."
+       }
+      ],
+      "out": "키보드 → 키보드 결과",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "queryKey와 캐시",
+   "chapter": "solution",
+   "title": "queryKey가 같으면 캐시 하나를 함께 쓴다",
+   "body": [
+    "**TanStack Query**는 server state를 위한 캐시다. 캐시는 앱에 하나 있는 `QueryClient`가 들고 있다. `useQuery`에 캐시의 이름인 **queryKey**와 데이터를 받는 함수 **queryFn**을 준다.",
+    "컴포넌트 셋이 같은 queryKey를 쓰면 요청은 한 번만 나가고 셋이 같은 결과를 본다. 이것을 **deduplication**이라고 한다. 그래서 데이터를 props로 내려보내지 않고, 필요한 곳에서 `useQuery`를 부르면 된다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "TanStack Query는 요청을 보내는 도구가 아니다. queryFn은 Promise만 돌려주면 되고 안에서 `fetch`를 쓰든 Axios를 쓰든 상관없다."
+   },
+   "changes": [
+    "+ QueryClient",
+    "~ 요청 3번 → 1번"
+   ],
+   "metrics": {
+    "req": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "c1",
+    "c2",
+    "c3",
+    {
+     "id": "qc",
+     "pill": "캐시",
+     "tone": "ok"
+    },
+    "srv"
+   ],
+   "links": [
+    {
+     "from": "c1",
+     "to": "qc",
+     "bend": "y"
+    },
+    "c2>qc",
+    {
+     "from": "c3",
+     "to": "qc",
+     "bend": "y"
+    },
+    "qc>srv"
+   ],
+   "flows": [
+    {
+     "route": [
+      "qc",
+      "c1"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "c2"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "c3"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "srv"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "queryKey 퀴즈",
+   "chapter": "technique",
+   "title": "queryFn이 쓰는 변수와 queryKey",
+   "body": [
+    "상품 목록에 페이지를 붙였다. `page`는 state이고, \"다음\"을 누르면 2가 된다. 코드는 오류 없이 돈다.",
+    "queryKey는 객체 안의 키 순서와 상관없이 같은 값이면 같은 캐시로 본다. 배열의 순서는 구별한다.[^keys]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "queryKey는 `useEffect`의 dependency array처럼 생각한다. `@tanstack/eslint-plugin-query`의 `exhaustive-deps` 규칙이 빠진 것을 찾아 준다."
+   },
+   "changes": [
+    "~ queryKey"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "1페이지를 본 뒤 \"다음\"을 눌러 `page`가 2가 됐다. 화면에 보이는 데이터는?",
+    "code": "const [page, setPage] = useState(1);\n\nconst { data } = useQuery({\n  queryKey: [\"products\"],\n  queryFn: () => fetchProducts(page),\n});",
+    "options": [
+     {
+      "t": "2페이지. state가 바뀌어 re-render됐으니 다시 받는다",
+      "why": "re-render는 된다. 하지만 `useQuery`는 re-render됐다고 다시 받지 않는다. queryKey가 바뀌어야 다른 데이터로 본다."
+     },
+     {
+      "t": "1페이지 그대로. 요청도 나가지 않는다",
+      "ok": true,
+      "why": "queryKey가 그대로라 같은 캐시를 돌려준다. 돌려 보면 요청 수도 1 그대로다. `[\"products\", { page }]`처럼 queryFn이 쓰는 변수를 모두 넣는다."
+     },
+     {
+      "t": "빈 화면. 2페이지는 캐시에 없으므로",
+      "why": "TanStack Query는 `page`를 쓰는지 모른다. queryKey에 적지 않았기 때문이다. 있는 캐시를 그대로 보여준다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "staleTime · gcTime",
+   "chapter": "technique",
+   "title": "staleTime은 다시 받는 기준, gcTime은 지우는 기준이다",
+   "body": [
+    "**staleTime**은 받은 데이터를 fresh로 보는 시간이다. 기본값은 **0**이라 받자마자 stale이다. stale이라고 바로 다시 받지는 않는다. 컴포넌트가 새로 mount되거나, 창에 focus가 돌아오거나, 네트워크가 다시 연결될 때 받는다.[^defaults]",
+    "**gcTime**은 아무도 쓰지 않는 캐시를 메모리에 남겨 두는 시간이다. 기본값은 **5분**이다. 그 안에 돌아오면 캐시를 먼저 보여주고 뒤에서 다시 받는다. 이 방식이 **stale-while-revalidate**다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "\"5분 캐시되는 줄 알았는데 매번 요청이 나간다\"는 오해가 여기서 온다. 5분은 gcTime이다. 요청을 줄이려면 staleTime을 늘린다."
+   },
+   "changes": [
+    "+ staleTime 1분",
+    "+ gcTime 5분"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "분",
+    "ticks": [
+     0,
+     1,
+     3,
+     5,
+     8,
+     10
+    ],
+    "title": "staleTime 1분, gcTime 5분(기본값)일 때",
+    "panels": [
+     {
+      "title": "3분에 나가서 5분에 돌아왔다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          3,
+          "mount",
+          "info"
+         ],
+         [
+          5,
+          10,
+          "다시 mount",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "캐시",
+        "bars": [
+         [
+          0,
+          1,
+          "fresh",
+          "ok"
+         ],
+         [
+          1,
+          5,
+          "stale",
+          "warn"
+         ],
+         [
+          5,
+          6,
+          "fresh",
+          "ok"
+         ],
+         [
+          6,
+          10,
+          "stale",
+          "warn"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        5,
+        "캐시를 바로 보여주고 뒤에서 다시 받는다",
+        "ok"
+       ]
+      ]
+     },
+     {
+      "title": "3분에 나가서 돌아오지 않았다",
+      "tone": "info",
+      "lanes": [
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          3,
+          "mount",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "캐시",
+        "bars": [
+         [
+          0,
+          1,
+          "fresh",
+          "ok"
+         ],
+         [
+          1,
+          3,
+          "stale",
+          "warn"
+         ],
+         [
+          3,
+          8,
+          "inactive (gcTime)",
+          "neutral"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        8,
+        "쓰는 곳이 없어진 지 5분, 캐시를 지운다",
+        "bad"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "staleTime 실험",
+   "chapter": "technique",
+   "title": "staleTime을 늘리면 요청은 줄고 데이터는 낡는다",
+   "body": [
+    "목록과 상세를 오가면 목록이 그때마다 새로 mount된다. staleTime이 0이면 돌아올 때마다 요청이 나간다. 30초로 두면 30초 안에 돌아온 것은 캐시로 끝난다.",
+    "대신 그동안 남이 바꾼 값은 보이지 않는다. 막대를 끝까지 움직여 둘이 어떻게 맞바뀌는지 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "전체 기본값을 20~60초쯤으로 올리고, 재고처럼 급한 값만 짧게, 코드표처럼 안 바뀌는 값은 길게 따로 준다."
+   },
+   "changes": [
+    "~ staleTime"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "i",
+      "label": "목록으로 돌아오는 간격",
+      "values": [
+       5,
+       10,
+       30,
+       60
+      ],
+      "value": 10,
+      "unit": "초"
+     },
+     {
+      "id": "s",
+      "label": "staleTime",
+      "values": [
+       0,
+       10,
+       30,
+       60,
+       300
+      ],
+      "value": 0,
+      "unit": "초"
+     },
+     {
+      "id": "u",
+      "label": "동시 사용자",
+      "min": 100,
+      "max": 3000,
+      "step": 100,
+      "value": 1000,
+      "unit": "명"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "한 사람이 10분 동안 보낸 요청",
+      "expr": "1 + floor(600 / (max(1, ceil(s / i)) * i))",
+      "unit": "번",
+      "max": 121,
+      "warn": 40,
+      "bad": 100,
+      "digits": 0
+     },
+     {
+      "label": "서버가 받는 요청",
+      "expr": "(1 + floor(600 / (max(1, ceil(s / i)) * i))) * u / 600",
+      "unit": "건/초",
+      "max": 605,
+      "warn": 100,
+      "bad": 200,
+      "digits": 1
+     },
+     {
+      "label": "화면 데이터의 최대 나이",
+      "expr": "max(1, ceil(s / i)) * i",
+      "unit": "초",
+      "max": 300,
+      "warn": 60,
+      "bad": 300,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "s == 0",
+      "tone": "warn",
+      "text": "기본값이다. 돌아올 때마다 다시 받는다. 가장 새 값이지만 요청이 가장 많다."
+     },
+     {
+      "if": "s <= i",
+      "tone": "info",
+      "text": "staleTime이 돌아오는 간격보다 길지 않아서 줄어든 요청이 없다."
+     },
+     {
+      "if": "s >= 300",
+      "tone": "warn",
+      "text": "요청은 거의 없다. 남이 바꾼 값이 5분까지 안 보인다. mutation 뒤 invalidateQueries를 꼭 짝지어야 한다."
+     },
+     {
+      "tone": "ok",
+      "text": "짧은 시간 안의 재방문은 캐시로 끝난다. 대부분의 목록 화면에 맞는 구간이다."
+     }
+    ],
+    "note": "10분 내내 같은 간격으로 드나들고, focus refetch는 없다고 본 계산"
+   }
+  },
+  {
+   "short": "invalidateQueries",
+   "chapter": "solution",
+   "title": "mutation이 끝나면 invalidateQueries로 다시 받는다",
+   "body": [
+    "서버의 값을 바꾸는 요청은 `useMutation`으로 보낸다. 저장에 성공해도 캐시는 그대로다. 그래서 새로 넣은 상품이 목록에 안 보인다.",
+    "`invalidateQueries`는 queryKey가 그 앞부분으로 시작하는 캐시를 **모두 stale로 표시**하고, 지금 화면에 쓰이는 것은 바로 다시 받는다. staleTime이 남아 있어도 무시한다.[^invalid]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`onSuccess`에서 `invalidateQueries(...)`의 Promise를 **return**한다. 그러면 목록을 다시 받을 때까지 mutation이 pending으로 남아, 버튼이 먼저 풀리지 않는다."
+   },
+   "changes": [
+    "+ useMutation",
+    "+ invalidateQueries"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "화면",
+     {
+      "t": "QueryClient",
+      "tone": "info"
+     },
+     "API 서버"
+    ],
+    "messages": [
+     {
+      "from": "화면",
+      "to": "API 서버",
+      "text": "`mutate()` → `POST /products`"
+     },
+     {
+      "from": "API 서버",
+      "to": "화면",
+      "text": "201 Created",
+      "tone": "ok"
+     },
+     {
+      "at": "QueryClient",
+      "text": "아직 옛 목록",
+      "tone": "warn"
+     },
+     {
+      "from": "화면",
+      "to": "QueryClient",
+      "text": "`invalidateQueries([\"products\"])`"
+     },
+     {
+      "at": "QueryClient",
+      "text": "`[\"products\", …]` 전부 stale"
+     },
+     {
+      "from": "QueryClient",
+      "to": "API 서버",
+      "text": "화면에 쓰이는 것만 `GET`"
+     },
+     {
+      "from": "API 서버",
+      "to": "QueryClient",
+      "text": "새 목록",
+      "tone": "ok"
+     },
+     {
+      "from": "QueryClient",
+      "to": "화면",
+      "text": "re-render",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Optimistic Update",
+   "chapter": "technique",
+   "title": "Optimistic Update는 rollback과 함께 만든다",
+   "body": [
+    "\"좋아요\"를 눌렀는데 0.5초 뒤에 숫자가 오르면 답답하다. **Optimistic Update**는 서버가 성공할 것이라 보고 캐시를 **먼저** 고치는 방법이다.",
+    "실패하면 누르기 전 값으로 돌려야 한다. `onMutate`에서 옛 값을 snapshot으로 남기고, `onError`에서 그 값으로 **rollback**한다. 끝나면 어느 쪽이든 다시 받아 서버 값에 맞춘다.[^optimistic]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "결제, 재고 차감처럼 실패가 흔하거나 틀린 화면이 큰일인 곳에는 쓰지 않는다. 좋아요, 별표, 순서 바꾸기처럼 가벼운 것에 쓴다."
+   },
+   "changes": [
+    "+ onMutate",
+    "+ rollback"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "useLikePost.js",
+      "tone": "ok",
+      "code": "const key = [\"post\", 1];\n\nuseMutation({\n  mutationFn: likePost,\n  onMutate: async (_, { client }) => {\n    await client.cancelQueries({ queryKey: key });\n    const prev = client.getQueryData(key);\n    client.setQueryData(key, (p) => ({ ...p, count: p.count + 1 }));\n    return { prev };\n  },\n  onError: (err, _, result, { client }) =>\n    client.setQueryData(key, result.prev),\n  onSettled: (data, err, _, result, { client }) =>\n    client.invalidateQueries({ queryKey: key }),\n});",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "warn",
+        "text": "날아가고 있던 `GET`을 취소한다. 빠뜨리면 늦게 온 옛 값이 먼저 고친 값을 덮는다."
+       },
+       {
+        "line": 9,
+        "tone": "info",
+        "text": "return한 값이 `onError`의 셋째 인자로 온다."
+       },
+       {
+        "line": 12,
+        "tone": "ok",
+        "text": "rollback"
+       }
+      ],
+      "out": "서버가 500을 돌려줄 때 화면의 count: 10 → 11 → 10",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "server state 복사",
+   "chapter": "problem",
+   "title": "server state를 store에 복사하면 값이 갈라진다",
+   "body": [
+    "받아 온 상품을 전역 store에도 넣어 두고 싶어진다. `useEffect`로 `data`를 Zustand에 옮기는 코드다. 이제 사본이 둘이다.",
+    "`invalidateQueries`로 캐시가 새로워져도 store는 effect가 돌 때까지 옛 값이다. 다른 화면이 store를 고치면 캐시는 모른다. 어느 쪽이 맞는지 아무도 답할 수 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "store에는 **id만** 둔다. \"선택한 상품 id\"는 client state, 그 상품의 내용은 `useQuery([\"product\", id])`다."
+   },
+   "changes": [
+    "+ store의 사본",
+    "~ 가격 불일치"
+   ],
+   "show": [
+    {
+     "id": "c1",
+     "pill": "9,000원",
+     "tone": "ok"
+    },
+    {
+     "id": "c3",
+     "pill": "10,000원",
+     "tone": "bad"
+    },
+    {
+     "id": "qc",
+     "pill": "9,000원",
+     "tone": "ok"
+    },
+    {
+     "id": "copy",
+     "pill": "10,000원",
+     "tone": "bad"
+    },
+    "srv"
+   ],
+   "links": [
+    {
+     "from": "c1",
+     "to": "qc",
+     "bend": "y"
+    },
+    {
+     "from": "c3",
+     "to": "copy",
+     "bend": "y"
+    },
+    {
+     "from": "qc",
+     "to": "copy",
+     "dashed": true,
+     "label": "useEffect로 복사"
+    },
+    "qc>srv"
+   ],
+   "flows": [
+    {
+     "route": [
+      "qc",
+      "c1"
+     ],
+     "kind": "cache",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "copy",
+      "c3"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "qc",
+      "srv"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "Zustand selector",
+   "chapter": "solution",
+   "title": "client state는 Zustand에 두고 selector로 필요한 것만 구독한다",
+   "body": [
+    "**Zustand**는 작은 전역 store다. `create`로 만들면 hook이 나오고, Provider로 감쌀 필요가 없다. hook에 넘기는 함수가 **selector**다. 컴포넌트는 selector가 고른 값이 바뀔 때만 re-render된다.",
+    "selector 없이 `useStore()`를 부르면 store의 무엇이 바뀌어도 re-render된다. 반대로 selector가 매번 **새 객체**를 만들면 v5에서는 무한 루프 오류가 난다. 비교를 `Object.is`로 하기 때문이다.[^zv5]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "값을 하나씩 고르는 것이 가장 단순하다. 여럿을 객체로 묶어야 하면 `useShallow`로 감싼다."
+   },
+   "changes": [
+    "+ Zustand store",
+    "~ re-render 6번 → 1번"
+   ],
+   "view": {
+    "type": "code",
+    "title": "theme을 5번 바꾸는 동안 장바구니 컴포넌트의 render 횟수",
+    "files": [
+     {
+      "name": "selector 없음",
+      "tone": "bad",
+      "code": "const { cart } = useStore();",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "store 전체를 구독한다. theme이 바뀌어도 다시 그린다."
+       }
+      ],
+      "out": "render 6번",
+      "outTone": "bad"
+     },
+     {
+      "name": "값 하나를 고른다",
+      "tone": "ok",
+      "code": "const count = useStore((s) => s.cart.length);",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "길이가 바뀔 때만 다시 그린다."
+       }
+      ],
+      "out": "render 1번",
+      "outTone": "ok"
+     },
+     {
+      "name": "새 객체를 만드는 selector",
+      "tone": "bad",
+      "code": "const { n } = useStore((s) => ({ n: s.cart.length }));",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "부를 때마다 다른 객체다. React는 계속 바뀐다고 본다."
+       }
+      ],
+      "out": "Maximum update depth exceeded.",
+      "outTone": "bad"
+     },
+     {
+      "name": "useShallow로 감싼다",
+      "tone": "ok",
+      "code": "const { n, add } = useStore(\n  useShallow((s) => ({ n: s.cart.length, add: s.add })),\n);",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "안쪽 값을 한 단계 비교해서 같으면 이전 객체를 돌려준다."
+       }
+      ],
+      "out": "render 1번",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "저장한 뒤 화면을 맞추는 네 가지 방법",
+   "body": [
+    "정답은 하나가 아니다. 정확할수록 요청이 늘고, 빨라 보일수록 코드가 늘고 틀릴 여지가 생긴다.",
+    "`invalidateQueries`에서 시작한다. 응답에 바뀐 객체가 통째로 오면 `setQueryData`로 요청 하나를 아끼고, 체감 속도가 중요한 버튼에만 Optimistic Update를 붙인다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "TanStack Query는 normalized cache가 아니다. 목록과 상세에 같은 상품이 따로 들어 있다. `setQueryData`로 상세만 고치면 목록은 옛 값이다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "방법",
+     "추가 요청",
+     "체감 속도",
+     "틀릴 수 있는 곳"
+    ],
+    "rows": [
+     [
+      "`invalidateQueries`",
+      "화면에 보이는 query마다 1번",
+      {
+       "t": "응답을 기다린다",
+       "tone": "warn"
+      },
+      {
+       "t": "queryKey를 빠뜨렸을 때",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`setQueryData` (응답으로)",
+      "0번",
+      {
+       "t": "응답을 기다린다",
+       "tone": "warn"
+      },
+      {
+       "t": "같은 데이터가 다른 queryKey에도 있을 때",
+       "tone": "warn"
+      }
+     ],
+     [
+      "Optimistic Update",
+      "`onSettled`에서 1번",
+      {
+       "t": "바로",
+       "tone": "ok"
+      },
+      {
+       "t": "rollback, 동시 mutation",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`refetchInterval` (polling)",
+      "간격마다",
+      {
+       "t": "간격만큼 늦다",
+       "tone": "bad"
+      },
+      {
+       "t": "없음. 대신 서버 부하",
+       "tone": "warn"
+      }
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "TanStack Query와 Zustand 핵심 정리",
+   "body": [
+    "- **server state / client state**: 원본이 서버면 TanStack Query, 브라우저면 Zustand나 `useState`.\n- **queryKey**: queryFn이 쓰는 변수를 모두 넣는다.\n- **staleTime 0, gcTime 5분**: 앞은 다시 받는 기준, 뒤는 지우는 기준.\n- **mutation → invalidateQueries**: 앞부분이 같은 캐시를 한꺼번에 stale로.\n- **Optimistic Update**: 취소, snapshot, rollback, 다시 받기가 한 묶음.\n- **복사 금지**: `data`를 store로 옮기지 않는다. id만 둔다.\n- **selector**: 필요한 값만 구독하고, 객체로 묶으면 `useShallow`."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"Redux 대신 React Query를 썼다\"고 하지 않는다. **server state를 전역 store에서 빼냈더니 남은 client state가 작아서** Zustand로 충분했다고 말한다."
+   },
+   "changes": [
+    "~ 요청 3번 → 1번"
+   ],
+   "show": [
+    "c1",
+    "c2",
+    "c3",
+    {
+     "id": "qc",
+     "pill": "server state",
+     "tone": "ok"
+    },
+    "srv",
+    {
+     "id": "store",
+     "pill": "selector",
+     "tone": "info",
+     "y": 5
+    }
+   ],
+   "links": [
+    {
+     "from": "c1",
+     "to": "qc",
+     "bend": "y"
+    },
+    "c2>qc",
+    {
+     "from": "c3",
+     "to": "qc",
+     "bend": "y"
+    },
+    "qc>srv",
+    {
+     "from": "c3",
+     "to": "store",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "qc",
+      "c1"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "c2"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "c3"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "qc",
+      "srv"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    },
+    {
+     "route": [
+      "c3",
+      "store"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
