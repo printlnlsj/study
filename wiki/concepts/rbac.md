@@ -415,6 +415,7 @@ query 조건에 소유자를 함께 넣으면 가장 단순하다. ID를 UUID처
 - [React](../entities/react.md): Protected Route를 만드는 법과 한계
 - [승인 흐름과 상태 머신](approval-flow.md): 권한 신청과 승인을 단계로 관리하는 방법
 - [캐싱](caching.md): Role을 매번 DB에서 읽지 않는 방법
+- [Google Cloud](../entities/google-cloud.md): principal·role·resource로 권한을 주는 IAM
 
 [^owasp-a01]: OWASP Top 10:2025, A01 Broken Access Control
 [^owasp-authz]: OWASP: Authorization Cheat Sheet

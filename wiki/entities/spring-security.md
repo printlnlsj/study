@@ -543,6 +543,7 @@ JWT는 저장소 없이 여러 서비스가 각자 확인할 수 있다. 대신 
 - [SAML SSO](../concepts/saml-sso.md): 회사 계정으로 로그인하는 흐름
 - [Redis](redis.md): 여러 서버가 session을 함께 보는 곳
 - [의존성 보안](../concepts/dependency-security.md): 라이브러리 취약점에 대응하기
+- [Thymeleaf](thymeleaf.md): form에 CSRF token이 들어가는 과정
 
 [^arch]: Spring Security: Architecture
 [^persist]: Spring Security: Persisting Authentication
