@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** [Java](entities/java.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [Python](entities/python.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Creation** [Flyway](entities/flyway.md) 기술 레슨과 전체 정리.
 * **Creation** [MyBatis](entities/mybatis.md) 기술 레슨과 전체 정리.
