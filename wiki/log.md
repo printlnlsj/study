@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [WebClient와 WebFlux](entities/webclient.md) 기술 레슨과 전체 정리.
 * **Creation** [Spring Security](entities/spring-security.md) 기술 레슨과 전체 정리.
 * **Creation** [Spring Boot](entities/spring-boot.md) 기술 레슨과 전체 정리.
 * **Creation** [그래프 DB](entities/graph-db.md) 기술 레슨과 전체 정리.

@@ -1,0 +1,966 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "wait",
+   "label": "I/O를 기다리느라 묶인 스레드 (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "RestClient, WebClient, HTTP Service Client를 상황에 맞게 고른다",
+   "step": 11
+  },
+  {
+   "text": "subscribe 전에는 요청이 나가지 않는 이유를 설명한다",
+   "step": 4
+  },
+  {
+   "text": "event loop를 block하면 다른 요청까지 멈추는 과정을 계산한다",
+   "step": 5
+  },
+  {
+   "text": "timeout과 retry가 주문을 중복으로 만드는 경우를 막는다",
+   "step": 7
+  },
+  {
+   "text": "커넥션 풀 고갈의 오류 문구를 보고 원인을 좁힌다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -3,
+   "y": 0,
+   "label": "Client"
+  },
+  "tomcat": {
+   "type": "block",
+   "color": "indigo",
+   "x": 1.4,
+   "y": 0,
+   "label": "Tomcat worker 스레드",
+   "sub": "요청 하나에 스레드 하나"
+  },
+  "loop": {
+   "type": "block",
+   "color": "amber",
+   "x": 1.4,
+   "y": 0,
+   "label": "Event Loop",
+   "sub": "스레드 4개"
+  },
+  "remote": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.6,
+   "y": 0,
+   "label": "재고 서버",
+   "sub": "응답 0.5초"
+  },
+  "memo": {
+   "type": "card",
+   "x": 1.4,
+   "y": 4.2,
+   "title": "등록만 해 둔다",
+   "lines": [
+    "응답이 오면 이어서 할 일",
+    "→ 스레드는 다른 요청으로"
+   ]
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": -0.6,
+   "y": 0,
+   "label": "WebClient",
+   "sub": "동시 요청 5개"
+  },
+  "pool": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.6,
+   "y": 0,
+   "label": "Connection Pool",
+   "sub": "maxConnections 2"
+  },
+  "queue": {
+   "type": "card",
+   "x": 3.6,
+   "y": 4.2,
+   "title": "pending queue",
+   "lines": [
+    "커넥션이 빌 때까지 대기",
+    "pendingAcquireTimeout"
+   ]
+  },
+  "rest": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": -2.6,
+   "label": "RestClient",
+   "sub": "blocking"
+  },
+  "wc": {
+   "type": "block",
+   "color": "amber",
+   "x": 0,
+   "y": 2.6,
+   "label": "WebClient",
+   "sub": "non-blocking"
+  },
+  "iface": {
+   "type": "block",
+   "color": "violet",
+   "x": -4.2,
+   "y": 0,
+   "label": "HTTP Service Client",
+   "sub": "@HttpExchange"
+  },
+  "guard": {
+   "type": "block",
+   "color": "slate",
+   "x": 4.2,
+   "y": 0,
+   "label": "timeout · retry · pool"
+  },
+  "api": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.6,
+   "y": 0,
+   "label": "다른 서버"
+  }
+ },
+ "steps": [
+  {
+   "short": "HTTP client 네 가지",
+   "chapter": "background",
+   "title": "같은 GET 요청을 네 가지 HTTP client로 쓴다",
+   "body": [
+    "서버가 다른 서버의 API를 부를 때 쓰는 것이 **HTTP client**다. Spring에는 네 가지가 있다.",
+    "**RestClient**는 응답이 올 때까지 스레드가 기다리는 blocking client다. **WebClient**는 기다리지 않는 non-blocking client이고 결과를 `Mono`나 `Flux`로 돌려준다. **HTTP Service Client**는 interface만 적으면 둘 중 하나로 구현을 만들어 준다. **RestTemplate**은 7.1에서 `@Deprecated`가 되었다.[^fw71]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Spring MVC 앱이라면 기본 선택은 RestClient다. 공식 문서도 WebFlux나 Reactor를 쓰지 않는 앱에는 RestClient를 권한다.[^boot-http]"
+   },
+   "changes": [
+    "+ RestClient",
+    "+ WebClient",
+    "+ HTTP Service Client",
+    "~ RestTemplate은 deprecated"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "RestClient",
+      "tone": "ok",
+      "code": "Product p = restClient.get()\n    .uri(\"/products/{id}\", 1)\n    .retrieve()\n    .body(Product.class);",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "응답이 올 때까지 이 줄에서 기다린다."
+       }
+      ]
+     },
+     {
+      "name": "WebClient",
+      "tone": "info",
+      "code": "Mono<Product> p = webClient.get()\n    .uri(\"/products/{id}\", 1)\n    .retrieve()\n    .bodyToMono(Product.class);",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "아직 `Product`가 아니다. 나중에 올 값을 뜻하는 `Mono`다."
+       }
+      ]
+     },
+     {
+      "name": "HTTP Service Client",
+      "tone": "ok",
+      "code": "public interface ProductApi {\n  @GetExchange(\"/products/{id}\")\n  Product find(@PathVariable long id);\n}\n\nProduct p = productApi.find(1);",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "구현 클래스는 Spring이 proxy로 만든다."
+       }
+      ]
+     },
+     {
+      "name": "RestTemplate",
+      "tone": "warn",
+      "code": "Product p = restTemplate.getForObject(\n    \"/products/{id}\", Product.class, 1);",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "돌고는 있지만 새 코드에는 쓰지 않는다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Blocking I/O",
+   "chapter": "problem",
+   "title": "Blocking I/O: 응답이 늦으면 스레드가 묶인다",
+   "body": [
+    "Spring MVC는 요청 하나를 스레드 하나가 끝까지 맡는다. 다른 서버를 부르면 그 스레드는 응답이 올 때까지 아무 일도 못 하고 기다린다. 이것이 **Blocking I/O**다.",
+    "재고 서버가 0.5초 걸리고 요청이 초당 400개 온다면 늘 200개쯤이 기다린다. Tomcat 기본 스레드 200개가 모두 묶이고, 재고와 상관없는 요청까지 줄을 선다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "CPU는 놀고 있는데 서버가 응답하지 않는다. 느린 것은 남의 서버인데 멈추는 것은 우리 서버다."
+   },
+   "changes": [
+    "+ 느린 외부 API",
+    "~ 묶인 스레드 0 → 200개"
+   ],
+   "metrics": {
+    "wait": {
+     "v": 200,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "users",
+    {
+     "id": "tomcat",
+     "load": 100,
+     "pill": "200 / 200",
+     "tone": "bad"
+    },
+    {
+     "id": "remote",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "users>tomcat",
+    "tomcat>remote"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "tomcat",
+      "remote"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "users",
+      "tomcat"
+     ],
+     "kind": "fail",
+     "rate": 0.6,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Event Loop",
+   "chapter": "solution",
+   "title": "Event Loop: 스레드 몇 개가 요청 전부를 맡는다",
+   "body": [
+    "**Non-blocking I/O**는 요청을 보낸 뒤 기다리지 않는다. \"응답이 오면 이것을 하라\"고 등록하고 바로 다음 요청으로 간다.",
+    "**Event Loop**는 이렇게 도착한 일을 계속 꺼내 처리하는 스레드다. WebClient 밑의 Reactor Netty는 CPU 코어 수만큼, 적어도 4개를 띄운다.[^loop-src] 스레드 4개로 느린 요청 200개를 함께 기다릴 수 있다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "요청 하나가 빨라지지는 않는다. 재고 서버는 여전히 0.5초 걸린다. 적은 스레드로 많이 기다릴 수 있게 될 뿐이다.[^webflux]"
+   },
+   "changes": [
+    "+ Event Loop",
+    "~ 묶인 스레드 200 → 0개"
+   ],
+   "metrics": {
+    "wait": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    {
+     "id": "loop",
+     "load": 20,
+     "tone": "ok"
+    },
+    "remote",
+    "memo"
+   ],
+   "links": [
+    "users>loop",
+    "loop>remote",
+    {
+     "from": "loop",
+     "to": "memo",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "loop",
+      "remote"
+     ],
+     "kind": "request",
+     "rate": 2.4
+    }
+   ]
+  },
+  {
+   "short": "Mono와 subscribe 퀴즈",
+   "chapter": "problem",
+   "title": "이 코드가 끝나면 주문은 몇 건일까",
+   "body": [
+    "0건이다. **Mono**(값 0~1개)와 **Flux**(값 0~N개)는 결과가 아니라 **무엇을 할지 적은 계획**이다. 누군가 **subscribe**해야 요청이 나간다. Reactor 문서의 말로는 \"Nothing happens until you subscribe\"다.[^reactor-intro]",
+    "WebFlux에서는 Controller가 돌려준 `Mono`를 Spring이 subscribe한다. 그래서 만든 `Mono`는 `return`하거나 `flatMap`으로 이어야 한다. 이어지지 않은 `Mono`는 오류도 로그도 없이 사라진다.",
+    "반대로 두 번 subscribe하면 요청도 두 번 나간다. 예시 앱에서 `block()`을 두 번 부르자 주문이 2건 생겼다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`doOnNext` 안에서 다른 `Mono`를 만들어도 사라진다. 비동기 호출을 잇는 것은 `flatMap`이고, 값을 바꾸기만 하는 것은 `map`이다."
+   },
+   "changes": [
+    "~ 요청은 subscribe할 때 나간다"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "주문은 몇 건 저장되나?",
+    "code": "Mono<Order> save = webClient.post()\n    .uri(\"/orders\")\n    .retrieve()\n    .bodyToMono(Order.class);\n\nThread.sleep(300);   // 넉넉히 기다린다",
+    "options": [
+     {
+      "t": "0건",
+      "ok": true,
+      "why": "계획만 만들고 subscribe하지 않았다. 아무리 기다려도 요청은 나가지 않는다."
+     },
+     {
+      "t": "1건",
+      "why": "`retrieve()`가 요청을 보내는 것처럼 보이지만 응답을 어떻게 꺼낼지 적는 것뿐이다."
+     },
+     {
+      "t": "네트워크 속도에 따라 다르다",
+      "why": "비동기라서 늦게 가는 것이 아니다. 출발하지 않았다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Event Loop blocking",
+   "chapter": "problem",
+   "title": "Event Loop를 block하면 관계없는 요청까지 멈춘다",
+   "body": [
+    "event loop 스레드는 몇 개뿐이다. 그 위에서 `Thread.sleep`, JDBC 쿼리, RestClient처럼 기다리는 코드를 돌리면 그 스레드가 맡은 모든 요청이 함께 멈춘다. 예시 앱에서 스레드 4개로 0.5초짜리 blocking 요청 40개를 받자 끝까지 5초가 걸렸고, 바로 답하는 `/ping`까지 5초를 기다렸다.",
+    "Reactor는 `block()`만은 알아채고 막는다: `block()/blockFirst()/blockLast() are blocking, which is not supported in thread reactor-http-nio-1`. JDBC나 `Thread.sleep`은 막지 못해 **조용히 느려진다**.",
+    "피할 수 없는 blocking 코드는 다른 스레드로 보낸다: `Mono.fromCallable(() -> jdbc조회()).subscribeOn(Schedulers.boundedElastic())`.[^faq] 같은 실험이 0.5초로 돌아왔다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "JPA나 JDBC를 쓰는 앱이면 애초에 Spring MVC가 맞다. 공식 문서도 그렇게 권한다.[^webflux]"
+   },
+   "changes": [
+    "~ 40개 처리 0.5초 → 5초 (예시 앱)"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "동시에 온 요청",
+      "min": 1,
+      "max": 200,
+      "step": 1,
+      "value": 40,
+      "unit": "개"
+     },
+     {
+      "id": "loops",
+      "label": "event loop 스레드",
+      "values": [
+       1,
+       2,
+       4,
+       8,
+       16
+      ],
+      "value": 4,
+      "unit": "개"
+     },
+     {
+      "id": "ms",
+      "label": "요청마다 기다리는 시간",
+      "values": [
+       10,
+       50,
+       100,
+       500,
+       1000
+      ],
+      "value": 500,
+      "unit": "ms"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "block할 때 마지막 응답",
+      "expr": "ceil(n/loops)*ms/1000",
+      "unit": "초",
+      "max": 10,
+      "warn": 1,
+      "bad": 3,
+      "digits": 2
+     },
+     {
+      "label": "non-blocking일 때 마지막 응답",
+      "expr": "ms/1000",
+      "unit": "초",
+      "max": 10,
+      "digits": 2
+     }
+    ],
+    "say": [
+     {
+      "if": "ceil(n/loops)*ms > 3000",
+      "tone": "bad",
+      "text": "관계없는 요청까지 몇 초씩 멈춘다. 스레드를 늘려도 요청이 늘면 다시 막힌다. block을 없애야 한다."
+     },
+     {
+      "if": "n > loops",
+      "tone": "warn",
+      "text": "요청이 스레드보다 많아 줄을 선다. 지금은 짧아 보여도 요청 수에 비례해 길어진다."
+     },
+     {
+      "tone": "ok",
+      "text": "요청이 스레드 수를 넘지 않아 차이가 없다. 개발할 때 이 문제가 안 보이는 이유다."
+     }
+    ],
+    "note": "요청이 한꺼번에 오고 스레드마다 고르게 나뉜다고 가정한 계산"
+   }
+  },
+  {
+   "short": "timeout",
+   "chapter": "problem",
+   "title": "timeout: 기본값대로 두면 응답을 끝없이 기다린다",
+   "body": [
+    "상대 서버가 연결은 받고 답을 주지 않을 때가 있다. Reactor Netty의 `responseTimeout`은 **기본값이 없다**.[^netty] `WebClient.create()`로 만든 client는 2초든 2분이든 기다린다.",
+    "기다리는 곳마다 timeout이 따로 있다. Spring Boot에서는 `spring.http.clients.connect-timeout`과 `read-timeout` 두 줄이 Auto-configuration이 만든 모든 client에 걸린다.[^boot-http] `RestClient.Builder`와 `WebClient.Builder`를 주입받아 써야 적용된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`read-timeout`은 전체 시간이 아니라 **데이터가 끊긴 시간**이다. 조금씩 계속 오면 끝나지 않는다. 전체를 묶는 것은 `.timeout()`이다."
+   },
+   "changes": [
+    "+ connect-timeout",
+    "+ read-timeout",
+    "+ .timeout()"
+   ],
+   "view": {
+    "type": "table",
+    "title": "WebClient와 Reactor Netty의 기본값",
+    "head": [
+     "무엇을 기다리나",
+     "설정",
+     "기본값",
+     "실패하면"
+    ],
+    "rows": [
+     [
+      "TCP 연결",
+      "`connect-timeout`",
+      {
+       "t": "30초",
+       "tone": "warn"
+      },
+      "`WebClientRequestException`"
+     ],
+     [
+      "풀에서 커넥션 받기",
+      "`pendingAcquireTimeout`",
+      {
+       "t": "45초",
+       "tone": "warn"
+      },
+      "`PoolAcquireTimeoutException`"
+     ],
+     [
+      "응답 데이터",
+      "`read-timeout` (`responseTimeout`)",
+      {
+       "t": "없음",
+       "tone": "bad"
+      },
+      "`ReadTimeoutException`"
+     ],
+     [
+      "시작부터 끝까지",
+      "`.timeout(Duration)`",
+      {
+       "t": "없음",
+       "tone": "bad"
+      },
+      "`TimeoutException`"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "retry와 중복 주문",
+   "chapter": "problem",
+   "title": "timeout 뒤에 retry하면 주문이 세 건 생긴다",
+   "body": [
+    "timeout은 \"실패했다\"가 아니라 **\"결과를 모른다\"**는 뜻이다. 상대는 이미 저장하고 응답만 늦었을 수 있다. 그 상태에서 다시 보내면 또 저장된다.",
+    "예시 앱에서 저장은 바로 하고 응답만 0.8초 뒤에 주는 API를 `.timeout(300ms).retry(2)`로 불렀다. 호출한 쪽은 `TimeoutException`으로 실패했고, 주문은 **3건** 남았다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`GET`, `PUT`, `DELETE`는 여러 번 보내도 서버에 남는 결과가 같은 idempotent method다.[^rfc9110] `POST`를 retry하려면 [Idempotency-Key](../concepts/duplicate-save.md)로 상대가 중복을 알아보게 한다."
+   },
+   "changes": [
+    "~ 주문 1건 → 3건"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "주문 화면 서버",
+     {
+      "t": "주문 API",
+      "tone": "info"
+     },
+     "DB"
+    ],
+    "messages": [
+     {
+      "from": "주문 화면 서버",
+      "to": "주문 API",
+      "text": "`POST /orders`"
+     },
+     {
+      "from": "주문 API",
+      "to": "DB",
+      "text": "INSERT 1번째",
+      "tone": "warn"
+     },
+     {
+      "at": "주문 화면 서버",
+      "text": "300ms → `TimeoutException`",
+      "tone": "bad"
+     },
+     {
+      "from": "주문 화면 서버",
+      "to": "주문 API",
+      "text": "retry 1"
+     },
+     {
+      "from": "주문 API",
+      "to": "DB",
+      "text": "INSERT 2번째",
+      "tone": "bad"
+     },
+     {
+      "from": "주문 화면 서버",
+      "to": "주문 API",
+      "text": "retry 2"
+     },
+     {
+      "from": "주문 API",
+      "to": "DB",
+      "text": "INSERT 3번째",
+      "tone": "bad"
+     },
+     {
+      "at": "주문 화면 서버",
+      "text": "실패로 끝났지만 주문은 3건",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "retryWhen",
+   "chapter": "solution",
+   "title": "retryWhen: 다시 해도 되는 오류만, 간격을 벌리며, 정해진 횟수만",
+   "body": [
+    "바로 다시 부르면 힘든 서버를 더 누른다. **Exponential Backoff**는 다시 부를 때마다 간격을 두 배로 늘린다. `Retry.backoff`는 간격을 무작위로 흔드는 **jitter**도 기본 50%로 넣어 여러 서버가 한꺼번에 몰리지 않게 한다.[^retry-src]",
+    "**무엇을** 다시 할지도 고른다. 503이나 연결 실패는 잠시 뒤 나아질 수 있다. 400이나 404는 다시 보내도 같다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`.timeout()`을 `retryWhen` **뒤에** 두면 retry까지 합친 전체 시간이고, 앞에 두면 한 번마다의 시간이다. 순서가 뜻을 바꾼다."
+   },
+   "changes": [
+    "+ Retry.backoff",
+    "+ 전체 5초 제한"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "재고 조회",
+      "tone": "ok",
+      "code": "Mono<String> stock = webClient.get()\n    .uri(\"/stock/{id}\", 1)\n    .retrieve()\n    .bodyToMono(String.class)\n    .retryWhen(Retry.backoff(3, Duration.ofMillis(200))\n        .filter(e -> e instanceof WebClientRequestException\n            || e instanceof WebClientResponseException.ServiceUnavailable))\n    .timeout(Duration.ofSeconds(5));",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "처음 한 번 + retry 최대 3번"
+       },
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "연결 실패, 읽기 timeout"
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "503만. 404는 바로 실패한다."
+       },
+       {
+        "line": 8,
+        "tone": "warn",
+        "text": "retry와 대기까지 합쳐 5초"
+       }
+      ],
+      "out": "두 번 503, 세 번째 200 → ok (호출 3번)\n계속 503 → Retries exhausted: 3/3\n404 → retry 없이 바로 404 Not Found",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "커넥션 풀 고갈",
+   "chapter": "problem",
+   "title": "커넥션 풀 고갈: 느린 서버 하나가 커넥션을 다 쓴다",
+   "body": [
+    "연결을 새로 맺는 것은 비싸서 client는 **커넥션 풀(Connection Pool)**에 연결을 두고 다시 쓴다. Spring이 만드는 WebClient의 풀은 상대 주소마다 최대 500개다.[^spring-pool] 다 쓰이면 pending queue에서 기다리고, 45초가 지나면 실패한다.[^netty]",
+    "풀을 2개, 대기를 300ms로 줄이고 0.5초짜리 요청 5개를 동시에 보냈다. 2개는 성공하고 3개는 `Pool#acquire(Duration) has been pending for more than the configured timeout of 300ms`로 실패했다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이 오류를 보고 풀부터 늘리지 않는다. 원인은 대개 **느린 상대**와 **없는 timeout**이다. `read-timeout`을 걸면 커넥션이 먼저 풀려난다."
+   },
+   "changes": [
+    "+ Connection Pool",
+    "~ 5개 중 3개 실패"
+   ],
+   "show": [
+    "app",
+    {
+     "id": "pool",
+     "load": 100,
+     "pill": "2 / 2 사용 중",
+     "tone": "bad"
+    },
+    {
+     "id": "remote",
+     "x": 8,
+     "tone": "warn"
+    },
+    "queue"
+   ],
+   "links": [
+    "app>pool",
+    "pool>remote",
+    {
+     "from": "pool",
+     "to": "queue",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "app",
+      "pool",
+      "remote"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "app",
+      "pool"
+     ],
+     "kind": "fail",
+     "rate": 0.9,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "SSE",
+   "chapter": "technique",
+   "title": "SSE: bodyToFlux로 도착하는 대로 받는다",
+   "body": [
+    "**SSE(Server-Sent Events)**는 응답을 닫지 않고 `text/event-stream`으로 이벤트를 하나씩 흘려보내는 형식이다.[^sse] LLM 답변이 한 글자씩 나오는 화면이 대표적이다.",
+    "`bodyToFlux`로 받으면 이벤트가 올 때마다 값이 나온다. 예시 앱에서 300ms마다 보낸 이벤트 3개를 300, 600, 900ms에 받았다. `bodyToMono`로 받으면 끝날 때까지 아무것도 보이지 않는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`event`나 `id`가 필요하면 `ServerSentEvent<String>`으로 받는다. 오래 열어 두는 stream에는 전체 `.timeout()` 대신 이벤트 사이 간격을 보는 `read-timeout`이 맞다."
+   },
+   "changes": [
+    "~ 첫 글자 900ms → 300ms"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 1000,
+    "unit": "ms",
+    "ticks": [
+     0,
+     300,
+     600,
+     900
+    ],
+    "panels": [
+     {
+      "title": "bodyToMono: 모아서 한 번에",
+      "tone": "warn",
+      "lanes": [
+       {
+        "label": "서버",
+        "bars": [
+         [
+          0,
+          900,
+          "이벤트 3개를 보내는 중",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          900,
+          "빈 화면",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        900,
+        "한꺼번에 표시",
+        "warn"
+       ]
+      ]
+     },
+     {
+      "title": "bodyToFlux: 오는 대로",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "서버",
+        "bars": [
+         [
+          0,
+          900,
+          "이벤트 3개를 보내는 중",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          300,
+          "빈 화면",
+          "neutral"
+         ],
+         [
+          300,
+          900,
+          "글자가 이어진다",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        300,
+        "첫 이벤트",
+        "ok"
+       ],
+       [
+        600,
+        "둘째",
+        "ok"
+       ],
+       [
+        900,
+        "셋째",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "무엇을 고르나",
+   "chapter": "tradeoff",
+   "title": "Virtual Thread가 있는데도 WebClient가 필요한가",
+   "body": [
+    "**Virtual Thread**(Java 21)는 기다리는 동안 OS 스레드를 놓아주는 가벼운 스레드다. blocking 코드 그대로 많이 기다릴 수 있다.[^jep444] 200ms짜리 호출 200개를 RestClient로 보내 보니 스레드 20개는 2153ms, Virtual Thread는 265ms였다.",
+    "그래서 \"스레드가 모자라서\"는 이제 WebFlux를 고를 이유로 약하다 (추론). 남는 이유는 **streaming, backpressure, 여러 비동기 흐름의 조합**이다. 대가는 읽기 어려운 stack trace, `ThreadLocal`이 이어지지 않는 문제, 팀이 배우는 시간이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "WebClient를 쓴다고 서버까지 WebFlux일 필요는 없다. Spring MVC Controller도 `Mono`와 `Flux`를 돌려줄 수 있다.[^mvc-async]"
+   },
+   "changes": [
+    "+ Virtual Thread + RestClient"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "응답을 조금씩 흘려받나? (SSE, LLM 답변)",
+      "options": [
+       [
+        "그렇다",
+        "wc"
+       ],
+       [
+        "아니다",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "서버가 이미 WebFlux인가?",
+      "options": [
+       [
+        "그렇다",
+        "wc2"
+       ],
+       [
+        "Spring MVC다",
+        "c"
+       ]
+      ]
+     },
+     "c": {
+      "q": "한 상대에 부르는 API가 여러 개인가?",
+      "options": [
+       [
+        "여러 개다",
+        "iface"
+       ],
+       [
+        "한두 개다",
+        "rc"
+       ]
+      ]
+     },
+     "wc": {
+      "result": "WebClient + `bodyToFlux`",
+      "why": "MVC 앱이어도 된다. Controller가 `Flux`를 그대로 돌려주면 화면까지 흘러간다.",
+      "tone": "ok"
+     },
+     "wc2": {
+      "result": "WebClient",
+      "why": "event loop에서 RestClient를 쓰면 스레드가 막힌다. DB도 R2DBC처럼 non-blocking이어야 뜻이 있다.",
+      "tone": "warn"
+     },
+     "iface": {
+      "result": "HTTP Service Client (RestClient 위에)",
+      "why": "주소와 method가 interface 한 곳에 모인다. 상대마다 base-url과 timeout을 설정으로 나눈다.",
+      "tone": "ok"
+     },
+     "rc": {
+      "result": "RestClient",
+      "why": "가장 읽기 쉽다. 동시에 많이 기다려야 하면 `spring.threads.virtual.enabled=true`를 켠다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "RestClient가 기본, WebClient는 streaming과 조합에",
+   "body": [
+    "- **고르기**: Spring MVC면 RestClient, API가 많으면 HTTP Service Client, SSE나 WebFlux면 WebClient.\n- **Mono, Flux**: 계획일 뿐이다. subscribe해야 요청이 나간다.\n- **Event Loop**: 그 위에서 block하지 않는다. 피할 수 없으면 `boundedElastic`으로 보낸다.\n- **timeout**: 응답 timeout은 기본값이 없다. 꼭 건다.\n- **retry**: idempotent한 요청만, backoff와 횟수 제한을 두고 한다.\n- **커넥션 풀**: 고갈은 증상이고 원인은 느린 상대다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "외부 API를 붙일 때 \"느리면, 실패하면, 두 번 가면 어떻게 되나\" 세 가지를 먼저 묻는다."
+   },
+   "changes": [
+    "~ 묶인 스레드 없음"
+   ],
+   "show": [
+    "iface",
+    "rest",
+    "wc",
+    "guard",
+    "api"
+   ],
+   "links": [
+    "iface>rest",
+    "iface>wc",
+    "rest>guard",
+    "wc>guard",
+    "guard>api"
+   ],
+   "flows": [
+    {
+     "route": [
+      "iface",
+      "rest",
+      "guard",
+      "api"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "iface",
+      "wc",
+      "guard",
+      "api"
+     ],
+     "kind": "request",
+     "rate": 1.4
+    }
+   ]
+  }
+ ]
+}

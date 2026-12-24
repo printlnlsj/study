@@ -62,7 +62,7 @@
 - [ ] JPA와 Hibernate (Querydsl)
 - [ ] MyBatis
 - [ ] Spring Batch
-- [ ] WebClient와 WebFlux
+- [x] WebClient와 WebFlux
 - [ ] Spring Cache와 Caffeine
 - [ ] OpenAPI와 Swagger
 - [ ] Gradle
