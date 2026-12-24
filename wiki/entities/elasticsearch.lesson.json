@@ -9,7 +9,7 @@
   },
   {
    "id": "docs",
-   "label": "노드가 모으는 문서",
+   "label": "coordinating node가 모으는 문서",
    "unit": "건"
   }
  ],
@@ -24,11 +24,11 @@
   },
   {
    "kind": "write",
-   "label": "저장"
+   "label": "indexing"
   },
   {
    "kind": "static",
-   "label": "뒤에서 하는 정리"
+   "label": "refresh · merge"
   },
   {
    "kind": "fail",
@@ -37,19 +37,19 @@
  ],
  "goals": [
   {
-   "text": "샤드와 복제본이 각각 무엇을 해결하는지 말한다",
+   "text": "primary shard와 replica shard가 각각 무엇을 해결하는지 말한다",
    "step": 3
   },
   {
-   "text": "저장한 글이 바로 검색되지 않는 이유를 설명한다",
+   "text": "색인한 문서가 바로 검색되지 않는 이유를 설명한다",
    "step": 5
   },
   {
-   "text": "text와 keyword를 구분하고 매핑을 바꾸는 순서를 말한다",
+   "text": "text와 keyword를 구분하고 mapping을 바꾸는 순서를 말한다",
    "step": 7
   },
   {
-   "text": "깊은 페이지가 느린 이유와 대안을 설명한다",
+   "text": "deep pagination이 느린 이유와 대안을 설명한다",
    "step": 10
   },
   {
@@ -63,14 +63,14 @@
    "color": "indigo",
    "x": 0,
    "y": 0,
-   "label": "상품 서버"
+   "label": "API 서버"
   },
   "db": {
    "type": "db",
    "color": "teal",
    "x": 3.4,
    "y": 0,
-   "label": "데이터베이스",
+   "label": "DB",
    "sub": "원본"
   },
   "es": {
@@ -79,36 +79,36 @@
    "x": 3.4,
    "y": 0,
    "label": "Elasticsearch",
-   "sub": "검색 전용"
+   "sub": "검색 엔진"
   },
   "node": {
    "type": "block",
    "color": "amber",
    "x": 3.4,
    "y": 0,
-   "label": "요청 받은 노드",
-   "sub": "나누고 모은다"
+   "label": "Coordinating Node",
+   "sub": "scatter · gather"
   },
   "s0": {
    "type": "db",
    "color": "coral",
    "x": 7.2,
    "y": -2.8,
-   "label": "샤드 0"
+   "label": "Primary 0"
   },
   "s1": {
    "type": "db",
    "color": "coral",
    "x": 7.2,
    "y": 0,
-   "label": "샤드 1"
+   "label": "Primary 1"
   },
   "s2": {
    "type": "db",
    "color": "coral",
    "x": 7.2,
    "y": 2.8,
-   "label": "샤드 2"
+   "label": "Primary 2"
   },
   "r0": {
    "type": "db",
@@ -116,7 +116,7 @@
    "x": 10.4,
    "y": -2.8,
    "h": 34,
-   "label": "복제본 0"
+   "label": "Replica 0"
   },
   "r1": {
    "type": "db",
@@ -124,7 +124,7 @@
    "x": 10.4,
    "y": 0,
    "h": 34,
-   "label": "복제본 1"
+   "label": "Replica 1"
   },
   "r2": {
    "type": "db",
@@ -132,7 +132,7 @@
    "x": 10.4,
    "y": 2.8,
    "h": 34,
-   "label": "복제본 2"
+   "label": "Replica 2"
   },
   "shard": {
    "type": "zone",
@@ -141,7 +141,7 @@
    "y": 0.2,
    "w": 7.4,
    "d": 6.4,
-   "label": "샤드 하나의 안쪽"
+   "label": "Shard 0"
   },
   "buf": {
    "type": "block",
@@ -149,7 +149,7 @@
    "x": 6.8,
    "y": -1.6,
    "h": 20,
-   "label": "메모리 버퍼",
+   "label": "Memory Buffer",
    "sub": "아직 검색 안 됨"
   },
   "tlog": {
@@ -159,7 +159,7 @@
    "y": 2,
    "h": 20,
    "label": "translog",
-   "sub": "사고 대비 기록"
+   "sub": "crash recovery"
   },
   "g1": {
    "type": "block",
@@ -167,7 +167,7 @@
    "x": 10.6,
    "y": 2,
    "h": 34,
-   "label": "세그먼트 1",
+   "label": "Segment 1",
    "sub": "검색됨"
   },
   "g2": {
@@ -176,7 +176,7 @@
    "x": 10.6,
    "y": -1.6,
    "h": 34,
-   "label": "세그먼트 2",
+   "label": "Segment 2",
    "sub": "검색됨"
   },
   "like": {
@@ -187,7 +187,7 @@
    "lines": [
     "앞에 %가 있어 일반 인덱스를 못 씀",
     {
-     "t": "100만 줄을 처음부터 읽음",
+     "t": "row 100만 개를 full scan",
      "tone": "bad"
     },
     {
@@ -200,12 +200,12 @@
    "type": "card",
    "x": 5,
    "y": -3.2,
-   "title": "역색인 — 책 뒤의 찾아보기",
+   "title": "Inverted Index: term → 문서",
    "lines": [
     "운동화 → 상품 3, 8, 21",
     "방수 → 상품 8, 40",
     {
-     "t": "\"방수 운동화\" → 상품 8이 맨 위",
+     "t": "\"방수 운동화\" → 상품 8의 score가 1위",
      "tone": "ok"
     }
    ]
@@ -215,18 +215,18 @@
   {
    "short": "LIKE 검색",
    "chapter": "background",
-   "title": "상품이 백만 개가 되자 검색이 멈췄다",
+   "title": "LIKE 검색은 full scan이다",
    "body": [
-    "쇼핑몰 검색창은 처음에 `LIKE '%운동화%'`였다. 상품이 천 개일 때는 잘 됐다. 백만 개가 되자 한 번 검색에 3초가 걸린다.",
-    "일반적인 DB 인덱스는 **앞글자부터** 맞춰 찾는다. 가운데 있는 단어는 못 찾아서 모든 줄을 읽는다. 게다가 관련 있는 순서로 보여주지도 못한다."
+    "쇼핑몰 검색창은 처음에 `LIKE '%운동화%'`였다. 상품이 천 개일 때는 잘 됐다. 백만 개가 되자 검색 한 번에 3초가 걸린다.",
+    "일반적인 DB 인덱스(B-Tree)는 **앞글자부터** 맞춰 찾는다. 중간에 있는 단어는 인덱스를 타지 못해 모든 row를 읽는다(full scan). 게다가 관련 있는 순서로 보여주지도 못한다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "DB는 \"정확히 이 값\"을 찾는 데 강하고, 검색은 \"이 단어와 가장 어울리는 글\"을 찾는 일이다. 일이 다르다."
+    "text": "DB는 \"정확히 이 값\"을 찾는 데 강하고, **full-text search**는 \"이 단어와 가장 관련 있는 문서\"를 찾는 일이다. 문제가 다르다."
    },
    "changes": [
-    "+ 상품 서버",
-    "+ 데이터베이스"
+    "+ API 서버",
+    "+ DB"
    ],
    "metrics": {
     "ms": {
@@ -257,16 +257,16 @@
    ]
   },
   {
-   "short": "검색 엔진",
+   "short": "Inverted Index",
    "chapter": "solution",
-   "title": "검색만 하는 저장소를 옆에 둔다",
+   "title": "Inverted Index를 가진 검색 엔진을 옆에 둔다",
    "body": [
-    "**Elasticsearch**는 글을 넣을 때 미리 단어로 쪼개 **역색인(Inverted Index)**을 만든다. 책 뒤의 찾아보기처럼 단어에서 글로 바로 간다.",
-    "원본은 DB에 그대로 두고, 바뀐 상품을 Elasticsearch로 복사한다. 단어로 찾는 방식과 뜻으로 찾는 방식의 차이는 [키워드 검색과 벡터 검색](../concepts/hybrid-search.md)에서 다룬다."
+    "**Elasticsearch**는 문서를 넣을 때(**indexing**) 미리 글을 단어(term)로 쪼개 **Inverted Index(역색인)**를 만든다. term에서 그 term이 든 문서로 바로 가는 자료 구조다. 책 뒤의 찾아보기와 같다.",
+    "원본은 DB에 그대로 두고, 바뀐 상품을 Elasticsearch로 복제한다. 키워드 검색과 벡터 검색의 차이는 [키워드 검색과 벡터 검색](../concepts/hybrid-search.md)에서 다룬다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "Elasticsearch는 자바로 만든 Lucene이라는 검색 라이브러리를 여러 서버에서 돌리는 제품이다."
+    "text": "Elasticsearch는 Java로 만든 검색 라이브러리 **Lucene**을 여러 서버에서 분산 실행하는 제품이다."
    },
    "changes": [
     "+ Elasticsearch",
@@ -300,7 +300,7 @@
      "from": "db",
      "to": "es",
      "dashed": true,
-     "label": "바뀐 상품 복사"
+     "label": "변경분 동기화"
     }
    ],
    "flows": [
@@ -324,20 +324,20 @@
    ]
   },
   {
-   "short": "샤드와 복제본",
+   "short": "Shard와 Replica",
    "chapter": "solution",
-   "title": "나눠 담고, 한 벌 더 둔다",
+   "title": "Shard로 나누고 Replica로 복제한다",
    "body": [
-    "인덱스 하나를 여러 조각으로 나눈 것이 **샤드(Shard)**다. 조각을 여러 서버에 나누면 한 대에 다 안 들어가는 양도 담는다.",
-    "**복제본(Replica)**은 조각의 사본이다. 원본 조각이 있는 서버가 죽으면 사본이 그 자리를 맡고, 평소에는 검색을 나눠 받는다. 기본값은 샤드 1개, 복제본 1개다.[^index-modules]"
+    "인덱스 하나를 여러 조각으로 나눈 것이 **shard**다. 원본 조각이 **primary shard**다. 여러 node에 나눠 두면 한 대에 다 안 들어가는 데이터도 담는다.",
+    "**replica shard**는 primary의 사본이다. primary가 있는 node가 죽으면 replica가 primary로 승격(promotion)되고, 평소에는 검색을 나눠 처리한다. 기본값은 primary 1개, replica 1개다.[^index-modules]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "샤드 수는 만들 때 정하고 그대로는 못 바꾼다. 복제본 수는 언제든 바꿀 수 있다.[^index-modules]"
+    "text": "primary shard 수는 인덱스를 만들 때 정하고 그대로는 못 바꾼다. replica 수는 언제든 바꿀 수 있다.[^index-modules]"
    },
    "changes": [
-    "+ 샤드 3개",
-    "+ 복제본 3개"
+    "+ primary shard 3개",
+    "+ replica shard 3개"
    ],
    "show": [
     "app",
@@ -440,19 +440,19 @@
    ]
   },
   {
-   "short": "저장되는 길",
+   "short": "Buffer와 translog",
    "chapter": "technique",
-   "title": "글은 두 곳에 먼저 적힌다",
+   "title": "쓰기는 memory buffer와 translog에 먼저 기록된다",
    "body": [
-    "샤드 하나를 열어 본다. 상품을 저장하면 **메모리 버퍼**와 **translog** 두 곳에 적힌다. 버퍼는 색인을 만들 재료고, translog는 서버가 죽었을 때 되살릴 기록이다.[^translog]",
-    "기본 설정은 translog를 디스크에 확정한 뒤 \"저장했다\"고 답한다. 그런데 검색해 보면 아직 나오지 않는다."
+    "shard 하나를 열어 본다. 상품을 색인하면 **memory buffer**와 **translog** 두 곳에 기록된다. buffer는 segment를 만들 재료고, translog는 node가 죽었을 때 복구할 로그다.[^translog]",
+    "기본 설정은 translog를 디스크에 fsync한 뒤 응답한다. 그런데 검색해 보면 아직 나오지 않는다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "DB의 트랜잭션 로그와 같은 생각이다. 순서대로 적는 일은 빠르니, 먼저 적어 두고 어려운 일은 나중에 한다."
+    "text": "DB의 WAL(Write-Ahead Log)과 같은 생각이다. 순서대로 append하는 일은 빠르니, 로그를 먼저 쓰고 비싼 일은 나중에 한다."
    },
    "changes": [
-    "+ 메모리 버퍼",
+    "+ memory buffer",
     "+ translog"
    ],
    "show": [
@@ -460,7 +460,7 @@
     "app",
     {
      "id": "node",
-     "pill": "저장됨",
+     "pill": "indexed",
      "tone": "ok",
      "sub": ""
     },
@@ -471,7 +471,7 @@
     },
     {
      "id": "tlog",
-     "pill": "기록됨",
+     "pill": "fsync됨",
      "tone": "ok"
     },
     {
@@ -514,19 +514,19 @@
    ]
   },
   {
-   "short": "1초 뒤에 보인다",
+   "short": "Refresh",
    "chapter": "problem",
-   "title": "저장했는데 검색에 안 나온다",
+   "title": "Refresh: 색인한 문서는 1초 뒤에 검색된다",
    "body": [
-    "버퍼의 글은 **새로 고침(Refresh)** 때 **세그먼트(Segment)**라는 작은 색인이 되고, 그때부터 검색된다. 기본은 1초마다다. 그래서 \"거의 실시간\" 검색이라고 부른다.[^nrt]",
-    "상품을 등록하고 바로 목록으로 돌아가면 방금 넣은 상품이 없다. 고장이 아니라 설계다. 30초 동안 검색이 없던 샤드는 새로 고침을 쉬었다가 다음 검색 때 다시 한다.[^index-modules]"
+    "buffer의 문서는 **refresh** 때 **segment**라는 작은 inverted index가 되고, 그때부터 검색된다. 기본은 1초마다다. 그래서 실시간이 아니라 **near real-time(NRT)** 검색이라고 부른다.[^nrt]",
+    "상품을 등록하고 바로 목록으로 돌아가면 방금 넣은 상품이 없다. 고장이 아니라 설계다. 30초 동안 검색이 없던 shard는 refresh를 쉬었다가 다음 검색 때 다시 한다.[^index-modules]"
    ],
    "callout": {
     "kind": "tip",
-    "text": "등록 직후 화면은 `refresh=wait_for`로 보일 때까지 기다리거나, 응답으로 받은 값을 그대로 보여준다. 저장마다 강제로 새로 고치면 작은 세그먼트가 쌓여 느려진다."
+    "text": "등록 직후 화면은 `refresh=wait_for`로 검색될 때까지 기다리거나, 응답으로 받은 값을 그대로 보여준다. 쓸 때마다 `refresh=true`를 주면 작은 segment가 쌓여 느려진다."
    },
    "changes": [
-    "+ 세그먼트 2 (새 상품)"
+    "+ Segment 2 (새 상품)"
    ],
    "view": {
     "type": "timeline",
@@ -538,23 +538,23 @@
      2,
      3
     ],
-    "title": "상품 하나를 저장한 뒤",
+    "title": "상품 하나를 색인한 뒤",
     "panels": [
      {
       "lanes": [
        {
-        "label": "저장",
+        "label": "indexing",
         "bars": [
          [
           0,
           0.35,
-          "저장",
+          "쓰기",
           "info"
          ]
         ]
        },
        {
-        "label": "메모리 버퍼",
+        "label": "memory buffer",
         "bars": [
          [
           0.35,
@@ -565,7 +565,7 @@
         ]
        },
        {
-        "label": "검색 결과",
+        "label": "_search",
         "bars": [
          [
           0.35,
@@ -582,12 +582,12 @@
         ]
        },
        {
-        "label": "번호로 읽기",
+        "label": "GET _doc/id",
         "bars": [
          [
           0.35,
           3,
-          "저장 직후부터 나온다",
+          "쓰기 직후부터 나온다",
           "ok"
          ]
         ]
@@ -596,7 +596,7 @@
       "marks": [
        [
         1,
-        "1초: 새로 고침(Refresh). 버퍼가 세그먼트가 되어 검색된다",
+        "1초: refresh. buffer가 segment가 되어 검색된다",
         "info"
        ]
       ]
@@ -605,20 +605,20 @@
    }
   },
   {
-   "short": "수정과 삭제",
+   "short": "Segment와 Merge",
    "chapter": "technique",
-   "title": "고치는 것이 아니라 새로 쓰고 옛것에 줄을 긋는다",
+   "title": "Segment는 immutable: 수정은 delete + 새 문서",
    "body": [
-    "세그먼트는 한번 만들면 바꾸지 않는다. 가격을 고치면 **옛 문서에 지움 표시**를 하고 새 문서를 다른 세그먼트에 쓴다. 지운 글도 한동안 자리를 차지한다.",
-    "뒤에서 작은 세그먼트를 모아 큰 것으로 합치는 **병합(Merge)**이 돌면서 지움 표시된 글을 버린다.[^merge]"
+    "segment는 한번 만들면 바꾸지 않는다(**immutable**). 가격을 고치면 옛 문서에 **삭제 표시**를 하고 새 문서를 다른 segment에 쓴다. 지운 문서도 한동안 디스크를 차지한다.",
+    "백그라운드에서 작은 segment를 모아 큰 것으로 합치는 **merge**가 돌면서 삭제 표시된 문서를 버린다.[^merge]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "바꾸지 않으니 잠글 필요가 없고 캐시하기 좋다. 대신 값이 자주 바뀌는 칸(조회 수, 재고)을 매번 고치면 병합 일이 크게 늘어난다. 칸 하나만 고쳐도 문서 전체를 다시 색인한다.[^update]"
+    "text": "immutable이라 lock이 필요 없고 캐시하기 좋다. 대신 값이 자주 바뀌는 field(조회 수, 재고)를 매번 고치면 merge 부하가 크게 늘어난다. field 하나만 고쳐도 문서 전체를 다시 색인한다.[^update]"
    },
    "changes": [
-    "~ 세그먼트 1 → 옛 가격에 지움 표시",
-    "~ 세그먼트 2 → 새 가격"
+    "~ Segment 1 → 옛 가격 삭제 표시",
+    "~ Segment 2 → 새 가격"
    ],
    "show": [
     "shard",
@@ -631,7 +631,7 @@
     "tlog",
     {
      "id": "g1",
-     "pill": "옛 가격 · 지움",
+     "pill": "옛 가격 · deleted",
      "tone": "warn",
      "h": 44
     },
@@ -659,7 +659,7 @@
      "from": "g1",
      "to": "g2",
      "dashed": true,
-     "label": "병합"
+     "label": "merge"
     }
    ],
    "flows": [
@@ -693,50 +693,50 @@
    ]
   },
   {
-   "short": "매핑",
+   "short": "Mapping",
    "chapter": "problem",
-   "title": "한번 정한 칸의 종류는 못 바꾼다",
+   "title": "Mapping: 한번 정한 field type은 못 바꾼다",
    "body": [
-    "**매핑(Mapping)**은 칸마다 어떤 종류로 저장할지 적은 표다. 적지 않으면 Elasticsearch가 처음 들어온 값을 보고 짐작한다. 짐작이 틀리면 나중에 고칠 수 없다.[^mapping]",
-    "고치려면 새 매핑으로 인덱스를 하나 더 만들고, 글을 옮기고, **별칭(Alias)**을 한 번에 새 인덱스로 돌린다. 앱은 별칭만 부르고 있어서 멈추지 않는다."
+    "**mapping**은 field마다 어떤 type으로 색인할지 정한 schema다. 적지 않으면 Elasticsearch가 처음 들어온 값을 보고 추측한다(**dynamic mapping**). 추측이 틀려도 나중에 고칠 수 없다.[^mapping]",
+    "고치려면 새 mapping으로 인덱스를 하나 더 만들고, `_reindex`로 문서를 옮기고, **alias**를 한 번에 새 인덱스로 돌린다. 애플리케이션은 alias만 부르고 있어서 downtime이 없다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "아무 칸이나 받아 주면 칸 수가 끝없이 는다. 한 인덱스의 칸은 기본 1,000개까지다.[^mapping-limit] 운영에서는 매핑을 직접 적는다."
+    "text": "아무 field나 받아 주면 field 수가 끝없이 는다(**mapping explosion**). 한 인덱스의 field는 기본 1,000개까지다.[^mapping-limit] 운영에서는 mapping을 직접 적는다."
    },
    "changes": [
     "+ products_v2",
-    "~ 별칭 v1 → v2"
+    "~ alias v1 → v2"
    ],
    "view": {
     "type": "code",
     "files": [
      {
-      "name": "매핑 — 칸마다 종류를 적는다",
+      "name": "mapping",
       "tone": "info",
       "code": "\"mappings\": { \"properties\": {\n  \"name\":   { \"type\": \"text\" },\n  \"status\": { \"type\": \"keyword\" },\n  \"price\":  { \"type\": \"integer\" }\n}}",
       "notes": [
        {
         "line": 2,
         "tone": "info",
-        "text": "**text**: 단어로 쪼갠다. 본문 검색용이고 정렬에는 쓰지 않는다."
+        "text": "**text**: analyzer로 쪼갠다. full-text search용이고 정렬에는 쓰지 않는다."
        },
        {
         "line": 3,
         "tone": "ok",
-        "text": "**keyword**: 통째로 둔다. 필터, 정렬, 집계용이다."
+        "text": "**keyword**: 통째로 둔다. filter, 정렬, aggregation용이다."
        }
       ]
      },
      {
-      "name": "종류를 바꾸는 순서",
+      "name": "reindex와 alias swap",
       "tone": "ok",
-      "code": "PUT  /products_v2          # 새 매핑으로 만든다\nPOST /_reindex             # v1의 글을 v2로 옮긴다\nPOST /_aliases             # products: v1 → v2",
+      "code": "PUT  /products_v2          # 새 mapping으로 만든다\nPOST /_reindex             # v1의 문서를 v2로 옮긴다\nPOST /_aliases             # products: v1 → v2",
       "notes": [
        {
         "line": 3,
         "tone": "ok",
-        "text": "빼고 더하기를 한 요청에 담는다. 앱은 `products`만 부르고 있어 멈추지 않는다."
+        "text": "remove와 add를 한 요청에 담으면 atomic하다. 애플리케이션은 `products`만 부르고 있어 downtime이 없다."
        }
       ]
      }
@@ -744,19 +744,19 @@
    }
   },
   {
-   "short": "나누고 모으기",
+   "short": "Scatter-Gather",
    "chapter": "technique",
-   "title": "검색 한 번이 모든 샤드로 간다",
+   "title": "Scatter-Gather: 검색은 모든 shard로 간다",
    "body": [
-    "어느 샤드에 맞는 글이 있는지 모르므로 검색은 **모든 샤드**에 간다. 샤드마다 자기 1등부터 10등까지의 번호와 점수를 보낸다.",
-    "요청받은 노드가 30개를 모아 전체 10등을 가리고, 그 10건의 내용만 다시 가져온다. 흩어서 묻고(Scatter), 모아서 합친다(Gather).[^node-roles]"
+    "어느 shard에 맞는 문서가 있는지 모르므로 검색은 **모든 shard**에 간다. shard마다 자기 top 10의 문서 ID와 score를 돌려준다(query phase).",
+    "요청을 받은 **coordinating node**가 30개를 모아 전체 top 10을 가리고, 그 10건의 내용만 다시 가져온다(fetch phase). 이렇게 나눠 묻고 모으는 방식이 **scatter-gather**다.[^node-roles]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "전체 속도는 **가장 느린 샤드**가 정한다. 샤드를 늘린다고 늘 빨라지지는 않는다."
+    "text": "전체 latency는 **가장 느린 shard**가 정한다. shard를 늘린다고 늘 빨라지지는 않는다."
    },
    "changes": [
-    "~ 샤드 3개에 동시에 질문"
+    "~ shard 3개에 동시에 query"
    ],
    "metrics": {
     "docs": {
@@ -830,16 +830,16 @@
    ]
   },
   {
-   "short": "깊은 페이지",
+   "short": "Deep Pagination",
    "chapter": "problem",
-   "title": "1,000쪽을 열면 3만 건을 줄 세운다",
+   "title": "Deep Pagination: 1,000쪽을 열면 3만 건을 정렬한다",
    "body": [
-    "한 쪽에 10개씩, 1,000쪽을 연다. 9,991등부터 10,000등이 필요하다. 샤드는 자기 글이 전체 몇 등인지 모르므로 **저마다 앞의 10,000건**을 보낸다.",
-    "뒤로 갈수록 일이 늘어난다. 그래서 `from + size`는 기본 10,000건에서 막혀 있고, 넘으면 오류가 난다.[^paginate]"
+    "한 쪽에 10개씩, 1,000쪽을 연다. 9,991등부터 10,000등이 필요하다. shard는 자기 문서가 전체 몇 등인지 모르므로 **저마다 top 10,000**을 보낸다.",
+    "뒤로 갈수록 비용이 늘어난다. 그래서 `from + size`는 기본 10,000건에서 막혀 있고, 넘으면 `Result window is too large` 오류가 난다.[^paginate]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "`index.max_result_window`를 올리면 오류는 사라지지만 메모리와 시간이 그만큼 든다. 한도는 고장이 아니라 안전장치다."
+    "text": "`index.max_result_window`를 올리면 오류는 사라지지만 메모리와 latency가 그만큼 든다. 한도는 고장이 아니라 안전장치다."
    },
    "changes": [
     "~ 모으는 문서 30 → 30,000"
@@ -859,7 +859,7 @@
     "inputs": [
      {
       "id": "page",
-      "label": "몇 쪽을 여나",
+      "label": "page",
       "values": [
        1,
        2,
@@ -877,7 +877,7 @@
      },
      {
       "id": "shards",
-      "label": "샤드 수",
+      "label": "primary shard 수",
       "min": 1,
       "max": 10,
       "value": 3,
@@ -886,7 +886,7 @@
     ],
     "outputs": [
      {
-      "label": "샤드 하나가 줄 세우는 글",
+      "label": "shard 하나가 정렬하는 문서",
       "expr": "page*10",
       "unit": "건",
       "max": 10000,
@@ -894,7 +894,7 @@
       "bad": 9999
      },
      {
-      "label": "노드가 모으는 글",
+      "label": "coordinating node가 모으는 문서",
       "expr": "page*10*shards",
       "unit": "건",
       "max": 100000,
@@ -902,7 +902,7 @@
       "bad": 29999
      },
      {
-      "label": "화면에 나가는 글",
+      "label": "응답에 담기는 문서",
       "expr": "10",
       "unit": "건",
       "max": 100000
@@ -921,23 +921,23 @@
      },
      {
       "tone": "ok",
-      "text": "앞쪽 페이지는 가볍다. 쪽수를 끝까지 올려 본다."
+      "text": "앞쪽 page는 가볍다. page를 끝까지 올려 본다."
      }
     ],
-    "note": "한 쪽에 10건일 때"
+    "note": "size가 10일 때"
    }
   },
   {
    "short": "search_after",
    "chapter": "solution",
-   "title": "몇 번째가 아니라 \"이것 다음\"을 묻는다",
+   "title": "search_after와 PIT: 몇 번째가 아니라 이 문서 다음",
    "body": [
-    "`search_after`는 지난 쪽의 **마지막 글의 정렬 값**을 보내고 그 뒤 10건을 달라고 한다. 몇 쪽째든 샤드마다 10건이면 된다.[^paginate]",
-    "넘기는 동안 글이 추가되면 순서가 밀린다. **PIT(Point In Time)**를 열면 그 순간의 모습으로 고정해 준다. 점수가 같은 글이 있으니 마지막 정렬 기준에 겹치지 않는 값을 둔다."
+    "`search_after`는 지난 page의 **마지막 문서의 sort 값**을 보내고 그 뒤 10건을 달라고 한다(keyset pagination). 몇 쪽째든 shard마다 10건이면 된다.[^paginate]",
+    "넘기는 동안 문서가 추가되면 순서가 밀린다. **PIT(Point In Time)**를 열면 그 순간의 상태로 고정해 준다. sort 값이 같은 문서를 가르는 tiebreaker(`_shard_doc`)도 자동으로 붙는다.[^paginate]"
    ],
    "callout": {
     "kind": "tip",
-    "text": "단점은 \"57쪽으로 바로 가기\"가 안 된다는 것이다. 더 보기 버튼과 전체 내보내기에 맞다."
+    "text": "단점은 \"57쪽으로 바로 가기\"가 안 된다는 것이다. infinite scroll과 전체 export에 맞다."
    },
    "changes": [
     "~ 모으는 문서 30,000 → 30"
@@ -961,17 +961,17 @@
     ],
     "rows": [
      [
-      "묻는 말",
+      "요청",
       "9,991번째부터 10건",
-      "이 글 **다음** 10건"
+      "이 문서 **다음** 10건"
      ],
      [
-      "1쪽에서 샤드의 일",
+      "1쪽에서 shard가 정렬",
       "10건",
       "10건"
      ],
      [
-      "1,000쪽에서 샤드의 일",
+      "1,000쪽에서 shard가 정렬",
       {
        "t": "10,000건",
        "tone": "bad"
@@ -993,20 +993,20 @@
       }
      ],
      [
-      "넘기는 중에 글이 늘면",
+      "넘기는 중에 문서가 늘면",
       {
-       "t": "밀리거나 겹친다",
+       "t": "누락되거나 중복된다",
        "tone": "warn"
       },
       {
-       "t": "그 순간의 모습으로 고정",
+       "t": "PIT 시점으로 고정",
        "tone": "ok"
       }
      ],
      [
       "맞는 화면",
       "앞쪽 몇 쪽만 보는 목록",
-      "더 보기, 전체 내보내기"
+      "infinite scroll, 전체 export"
      ]
     ]
    }
@@ -1014,17 +1014,17 @@
   {
    "short": "트레이드오프",
    "chapter": "tradeoff",
-   "title": "검색은 맡기되 원본은 맡기지 않는다",
+   "title": "검색은 맡기되 source of truth는 맡기지 않는다",
    "body": [
-    "문서 하나의 변경은 안전하지만, 여러 문서를 묶어 전부 되돌리는 **트랜잭션이 없다**.[^acid] 재고를 줄이고 주문을 만드는 일을 여기서 하면 안 된다. 원본은 DB에 두고, 언제든 처음부터 다시 만들 수 있게 해 둔다.",
-    "저장소가 둘이면 **어긋난다**. DB에는 있는데 검색에 없는 상품이 생긴다. 옮기다 실패한 것을 다시 보내고, 밤마다 개수를 맞춰 보는 장치가 필요하다. 서버와 메모리도 더 든다."
+    "문서 하나의 변경은 atomic하지만, 여러 문서를 묶어 rollback하는 **트랜잭션이 없다**.[^acid] 재고를 줄이고 주문을 만드는 일을 여기서 하면 안 된다. 원본(source of truth)은 DB에 두고, 언제든 처음부터 reindex할 수 있게 해 둔다.",
+    "저장소가 둘이면 **데이터 불일치(inconsistency)**가 생긴다. DB에는 있는데 검색에 없는 상품이 생긴다. 실패한 동기화를 retry하고, 매일 밤 건수를 비교하는 reconciliation이 필요하다. 서버와 메모리도 더 든다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "상품이 몇만 개고 단순한 검색이면 PostgreSQL의 전문 검색으로 충분할 수 있다. (추론) 저장소를 하나 더 돌보는 값보다 얻는 것이 클 때 쓴다."
+    "text": "상품이 몇만 개고 단순한 검색이면 [PostgreSQL](postgresql.md)의 full-text search로 충분할 수 있다. (추론) 저장소를 하나 더 운영하는 비용보다 얻는 것이 클 때 쓴다."
    },
    "changes": [
-    "+ 원본 DB와 맞춰 보기"
+    "+ reconciliation"
    ],
    "show": [
     "app",
@@ -1048,7 +1048,7 @@
      "from": "db",
      "to": "es",
      "dashed": true,
-     "label": "복사하다 2건 실패"
+     "label": "동기화 2건 실패"
     }
    ],
    "flows": [
@@ -1082,13 +1082,13 @@
   {
    "short": "정리",
    "chapter": "summary",
-   "title": "나눠 담고, 조금 늦고, 다시 만들 수 있게",
+   "title": "Shard, Refresh, Mapping, Pagination",
    "body": [
-    "- **왜**: 단어로 찾고 어울리는 순서로 보여주려고 쓴다.\n- **나눈다**: 샤드는 양을, 복제본은 사고와 검색량을 맡는다.\n- **늦다**: 저장한 글은 기본 1초 뒤에 보인다.\n- **못 바꾼다**: 매핑은 직접 적고, 바꿀 때는 새 인덱스와 별칭을 쓴다.\n- **깊이 넘기지 않는다**: 10,000건 뒤는 `search_after`로 간다.\n- **원본이 아니다**: DB에서 언제든 다시 만들 수 있어야 한다."
+    "- **용도**: full-text search와 relevance 순 정렬.\n- **Shard와 Replica**: primary shard는 데이터양을, replica는 장애와 검색량을 맡는다.\n- **Refresh**: 색인한 문서는 기본 1초 뒤에 검색된다.\n- **Mapping**: 직접 적고, 바꿀 때는 reindex와 alias swap을 쓴다.\n- **Deep Pagination**: 10,000건 뒤는 `search_after`와 PIT로 간다.\n- **Source of truth가 아니다**: DB에서 언제든 다시 만들 수 있어야 한다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "면접에서 \"왜 DB로 안 했나요?\"가 꼭 나온다. DB로 하면 무엇이 안 되는지와, 저장소가 둘이 되어 생긴 숙제를 함께 말한다."
+    "text": "면접에서 \"왜 DB로 안 했나요?\"가 꼭 나온다. DB로 하면 무엇이 안 되는지와, 저장소가 둘이 되어 생긴 동기화 비용을 함께 말한다."
    },
    "changes": [
     "~ 검색 3,000ms → 40ms"
@@ -1097,7 +1097,7 @@
     "app",
     {
      "id": "node",
-     "sub": "나누고 모은다"
+     "sub": "scatter · gather"
     },
     {
      "id": "s0"

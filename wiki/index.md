@@ -49,7 +49,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 # 데이터베이스
 
 * [Redis](entities/redis.md) - 여러 서버가 함께 쓰는 in-memory data store. Data Type과 TTL, Lost Update와 atomic command, Persistence, Eviction, Replication까지.
-* [Elasticsearch](entities/elasticsearch.md) - 글을 단어로 쪼개 찾는 검색 엔진 Elasticsearch의 샤드와 매핑, 저장한 글이 1초 뒤에 보이는 이유, 깊은 페이지가 느린 이유.
+* [Elasticsearch](entities/elasticsearch.md) - 검색 엔진 Elasticsearch의 Inverted Index, shard와 mapping, 색인한 문서가 1초 뒤에 검색되는 이유(refresh), deep pagination이 느린 이유.
 * [PostgreSQL](entities/postgresql.md) - 실행 계획으로 느린 쿼리를 읽고, MVCC와 dead tuple, VACUUM, 긴 트랜잭션이 DB를 느리게 만드는 원리부터 백업과 관측까지.
 * [MySQL](entities/mysql.md) - InnoDB의 Clustered Index, REPEATABLE READ와 Gap Lock이 만드는 deadlock, utf8mb4와 collation, Online DDL, 복제, 8.0 이후의 버전 정책.
 * [SQL Server](entities/sql-server.md) - SELECT가 UPDATE에 막히는 SQL Server의 기본 Lock 동작과 RCSI, NOLOCK의 함정, 인덱스를 못 타게 하는 Implicit Conversion과 Parameter Sniffing.
