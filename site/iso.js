@@ -247,6 +247,7 @@ export function createStage(svg) {
       const hw = Math.max(r * TW, lw);
       const extra = e.type === 'zone' ? 24 : (e.type === 'device' ? 46 : e.type === 'crowd' ? 24 : 0) + (e.pill || typeof e.load === 'number' ? 44 : 6);
       x0 = Math.min(x0, sx - hw); x1 = Math.max(x1, sx + hw);
+      if (e.type === 'zone' && e.label) x0 = Math.min(x0, sx - r * TW - 6 - textW(e.label, 12)); // 이름표는 왼쪽 모서리 바깥에 있다
       y0 = Math.min(y0, sy - r * TH - h - extra); y1 = Math.max(y1, sy + r * TH + (e.type === 'zone' ? 6 : e.sub ? 44 : e.label ? 28 : 10));
     }
     if (!isFinite(x0)) return [-300, -200, 600, 400];

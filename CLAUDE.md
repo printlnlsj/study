@@ -135,7 +135,7 @@ sources:
 - 좌표는 격자 단위. x는 오른쪽 아래, y는 왼쪽 아래로 간다. 개체 사이는 1.6칸 이상 띄운다.
 - `type`: `block`(서버), `db`(원통), `crowd`(사용자 무리), `device`(노트북), `zone`(점선 영역), `card`(메모 카드: `title`, `lines`).
 - `color`: indigo, teal, coral, amber, violet, sky, slate, pink.
-- 개체 옵션: `label`, `sub`, `pill`(위쪽 딱지), `tone`(ok/warn/bad/info), `load`(0~100, 85 이상이면 빨갛게 빛남), `w`, `d`, `h`.
+- 개체 옵션: `label`, `sub`, `pill`(위쪽 딱지), `tone`(ok/warn/bad/info), `load`(0~100, 85 이상이면 빨갛게 빛남), `w`, `d`(격자 칸), `h`(픽셀, 보통 20~40).
 - `chapter`: background, problem, solution, technique, tradeoff, summary. 레슨마다 tradeoff 1개 이상, 마지막은 summary.
 - `callout.kind`: warn, insight, tip.
 - `flows.kind`: request, response, fail, cache, write, static. `end: "fail"`이면 끝에서 터지고 돌아오지 않는다. `backKind`로 돌아오는 점의 색을 바꾼다.
