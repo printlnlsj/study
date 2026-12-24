@@ -182,57 +182,6 @@
    "label": "static Map",
    "sub": "넣기만 함"
   },
-  "box": {
-   "type": "zone",
-   "color": "slate",
-   "x": 7,
-   "y": 0,
-   "w": 7.4,
-   "d": 5.8,
-   "label": "한도 2,048MB"
-  },
-  "hp": {
-   "type": "db",
-   "color": "coral",
-   "x": 5.2,
-   "y": 0,
-   "label": "힙",
-   "sub": "-Xmx 2,048MB"
-  },
-  "meta": {
-   "type": "block",
-   "color": "violet",
-   "x": 8.8,
-   "y": -1.8,
-   "h": 24,
-   "label": "메타스페이스",
-   "sub": "클래스 정보"
-  },
-  "stk": {
-   "type": "block",
-   "color": "sky",
-   "x": 8.8,
-   "y": 1.8,
-   "h": 24,
-   "label": "스레드 스택들"
-  },
-  "os": {
-   "type": "block",
-   "color": "slate",
-   "x": 0,
-   "y": 0,
-   "label": "운영체제"
-  },
-  "pool": {
-   "type": "block",
-   "color": "sky",
-   "x": 3.6,
-   "y": 0,
-   "w": 1.4,
-   "d": 1.4,
-   "label": "스레드 200개",
-   "sub": "요청당 하나"
-  },
   "vt": {
    "type": "block",
    "color": "teal",
@@ -244,126 +193,12 @@
    "label": "가상 스레드",
    "sub": "요청마다 새로"
   },
-  "os8": {
-   "type": "block",
-   "color": "sky",
-   "x": 7.4,
-   "y": -2.4,
-   "label": "실제 스레드",
-   "sub": "코어 수만큼"
-  },
   "db": {
    "type": "db",
    "color": "slate",
    "x": 7.6,
    "y": 0,
    "label": "데이터베이스"
-  },
-  "bean": {
-   "type": "block",
-   "color": "coral",
-   "x": 7.4,
-   "y": 0,
-   "label": "OrderService",
-   "sub": "객체는 하나뿐"
-  },
-  "pay": {
-   "type": "block",
-   "color": "indigo",
-   "x": 0,
-   "y": 0,
-   "label": "결제"
-  },
-  "sw": {
-   "type": "block",
-   "color": "amber",
-   "x": 3.6,
-   "y": 0,
-   "h": 24,
-   "label": "switch",
-   "sub": "종류로 나눔"
-  },
-  "k1": {
-   "type": "block",
-   "color": "teal",
-   "x": 7.4,
-   "y": -2.6,
-   "h": 26,
-   "label": "Card",
-   "sub": "record"
-  },
-  "k2": {
-   "type": "block",
-   "color": "teal",
-   "x": 7.4,
-   "y": 0,
-   "h": 26,
-   "label": "Transfer",
-   "sub": "record"
-  },
-  "k3": {
-   "type": "block",
-   "color": "teal",
-   "x": 7.4,
-   "y": 2.6,
-   "h": 26,
-   "label": "Point",
-   "sub": "record"
-  },
-  "v17": {
-   "type": "block",
-   "color": "slate",
-   "x": 2.4,
-   "y": 2.6,
-   "h": 28,
-   "label": "Java 17",
-   "sub": "2021년 9월"
-  },
-  "v21": {
-   "type": "block",
-   "color": "sky",
-   "x": 5.4,
-   "y": 1.2,
-   "h": 50,
-   "label": "Java 21",
-   "sub": "2023년 9월"
-  },
-  "v25": {
-   "type": "block",
-   "color": "teal",
-   "x": 8.4,
-   "y": -0.2,
-   "h": 74,
-   "label": "Java 25",
-   "sub": "2025년 9월"
-  },
-  "race": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.2,
-   "title": "재고 1개, 주문 2개",
-   "lines": [
-    "스레드 1: 읽음 1 → 0으로 저장",
-    "스레드 2: 읽음 1 → 0으로 저장",
-    {
-     "t": "둘 다 성공 — 하나는 없는 상품",
-     "tone": "bad"
-    }
-   ]
-  },
-  "rec": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.2,
-   "title": "record 한 줄",
-   "lines": [
-    "record Card(String no, int amount) {}",
-    "생성자, equals, toString이 따라옴",
-    {
-     "t": "만든 뒤에는 바꿀 수 없음",
-     "tone": "ok"
-    }
-   ]
   }
  },
  "steps": [
@@ -770,55 +605,62 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "box",
-    {
-     "id": "os",
-     "pill": "강제 종료",
-     "tone": "bad"
-    },
-    {
-     "id": "hp",
-     "pill": "2,048MB",
-     "tone": "bad"
-    },
-    {
-     "id": "meta",
-     "pill": "+ 150MB",
-     "tone": "warn"
-    },
-    {
-     "id": "stk",
-     "pill": "+ 200MB",
-     "tone": "warn"
-    }
-   ],
-   "links": [
-    "os>hp",
-    {
-     "from": "hp",
-     "to": "meta",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "hp",
-     "to": "stk",
-     "bend": "y",
-     "dashed": true
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "os",
-      "hp"
-     ],
-     "kind": "fail",
-     "rate": 0.8,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "heap",
+      "label": "힙 (-Xmx)",
+      "min": 512,
+      "max": 2048,
+      "step": 128,
+      "value": 2048,
+      "unit": "MB"
+     },
+     {
+      "id": "th",
+      "label": "스레드 수",
+      "min": 20,
+      "max": 400,
+      "step": 20,
+      "value": 200,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "힙 밖: 클래스 정보 150 + 스레드마다 1MB (예시)",
+      "expr": "150 + th",
+      "unit": "MB",
+      "max": 2600
+     },
+     {
+      "label": "프로세스 전체 (컨테이너 한도 2,048MB)",
+      "expr": "heap + 150 + th",
+      "unit": "MB",
+      "max": 2600,
+      "warn": 1800,
+      "bad": 2048
+     }
+    ],
+    "say": [
+     {
+      "if": "heap + 150 + th > 2048",
+      "tone": "bad",
+      "text": "**강제 종료될 수 있다.** 힙이 다 차지 않아도 합계가 한도를 넘는다. 자바 로그에는 아무것도 없다."
+     },
+     {
+      "if": "heap + 150 + th > 1800",
+      "tone": "warn",
+      "text": "여유가 거의 없다. 스레드가 조금만 늘어도 넘는다."
+     },
+     {
+      "tone": "ok",
+      "text": "힙 밖의 몫까지 남겨 두었다."
+     }
+    ],
+    "note": "힙이 꽉 찼을 때를 가정했다. 숫자는 감을 잡기 위한 예시이고, 실제 값은 재어 본다."
+   }
   },
   {
    "short": "기다리는 스레드",
@@ -846,46 +688,68 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "users",
-     "pill": "201번째 대기",
-     "tone": "bad"
-    },
-    {
-     "id": "pool",
-     "pill": "모두 기다리는 중",
-     "tone": "bad"
-    },
-    {
-     "id": "db",
-     "pill": "1초",
-     "tone": "warn"
-    }
-   ],
-   "links": [
-    "users>pool",
-    "pool>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "pool"
-     ],
-     "kind": "fail",
-     "rate": 1.2,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "pool",
-      "db"
-     ],
-     "kind": "request",
-     "rate": 0.5
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "rps",
+      "label": "1초에 오는 요청",
+      "min": 20,
+      "max": 600,
+      "step": 20,
+      "value": 100,
+      "unit": "개"
+     },
+     {
+      "id": "ms",
+      "label": "DB가 답하는 시간",
+      "values": [
+       20,
+       50,
+       100,
+       200,
+       500,
+       1000,
+       2000
+      ],
+      "value": 200,
+      "unit": "ms"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "동시에 필요한 스레드 = 요청 수 × 걸리는 시간",
+      "expr": "rps*ms/1000",
+      "unit": "개",
+      "max": 400,
+      "warn": 150,
+      "bad": 200
+     },
+     {
+      "label": "1초마다 새로 줄 서는 요청",
+      "expr": "max(0, rps - 200000/ms)",
+      "unit": "개",
+      "max": "rps",
+      "bad": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "rps*ms/1000 > 200",
+      "tone": "bad",
+      "text": "스레드 200개로 모자란다. 줄이 계속 길어진다. **요청이 늘지 않아도 DB만 느려지면** 이렇게 된다."
+     },
+     {
+      "if": "rps*ms/1000 > 150",
+      "tone": "warn",
+      "text": "거의 다 찼다. DB가 조금만 느려져도 넘친다."
+     },
+     {
+      "tone": "ok",
+      "text": "여유가 있다. 요청 수는 그대로 두고 DB 시간만 늘려 본다."
+     }
+    ]
+   }
   },
   {
    "short": "가상 스레드",
@@ -909,73 +773,139 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "users",
-    {
-     "id": "vt",
-     "pill": "5,000개",
-     "tone": "ok"
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "",
+    "ticks": [
+     0,
+     10
+    ],
+    "labels": {
+     "0": "시작",
+     "10": "시간 →"
     },
-    {
-     "id": "os8",
-     "pill": "8개",
-     "tone": "info"
-    },
-    {
-     "id": "db",
-     "pill": "연결 수가 새 한도",
-     "tone": "warn",
-     "x": 7.6,
-     "y": 2.6
-    }
-   ],
-   "links": [
-    "users>vt",
-    {
-     "from": "vt",
-     "to": "os8",
-     "bend": "y",
-     "label": "올라탐"
-    },
-    {
-     "from": "vt",
-     "to": "db",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "vt"
-     ],
-     "kind": "request",
-     "rate": 2.2
-    },
-    {
-     "route": [
-      "vt",
-      "os8"
-     ],
-     "kind": "static",
-     "rate": 1.4
-    },
-    {
-     "route": [
-      "vt",
-      "db"
-     ],
-     "kind": "request",
-     "rate": 1.4
-    }
-   ]
+    "panels": [
+     {
+      "title": "보통 스레드 — 기다리는 동안에도 자리를 차지한다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "실제 스레드 1",
+        "bars": [
+         [
+          0,
+          1,
+          "요청 1",
+          "info"
+         ],
+         [
+          1,
+          7,
+          "DB를 기다림",
+          "warn"
+         ],
+         [
+          7,
+          8,
+          "요청 1",
+          "info"
+         ],
+         [
+          8,
+          9,
+          "요청 2",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "가상 스레드 — 기다릴 때 내려온다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "실제 스레드 1",
+        "bars": [
+         [
+          0,
+          1,
+          "요청 1",
+          "info"
+         ],
+         [
+          1,
+          2,
+          "요청 2",
+          "ok"
+         ],
+         [
+          2,
+          3,
+          "요청 3",
+          "warn"
+         ],
+         [
+          3,
+          4,
+          "요청 4",
+          "neutral"
+         ],
+         [
+          7,
+          8,
+          "요청 1",
+          "info"
+         ],
+         [
+          8,
+          9,
+          "요청 2",
+          "ok"
+         ],
+         [
+          9,
+          10,
+          "요청 3",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "요청 1",
+        "bars": [
+         [
+          0,
+          1,
+          "",
+          "info"
+         ],
+         [
+          1,
+          7,
+          "DB를 기다림 (자리는 비움)",
+          "neutral"
+         ],
+         [
+          7,
+          8,
+          "",
+          "info"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "함께 쓰는 필드",
    "chapter": "problem",
    "title": "하나뿐인 객체에 손님별 값을 적었다",
    "body": [
-    "스프링이 만드는 서비스 객체는 보통 **하나**고 모든 스레드가 함께 쓴다. 여기에 `private int stock` 같은 바뀌는 필드를 두면 동시에 읽고 고친다. `stock--`은 읽기, 빼기, 쓰기 세 동작이라 사이에 남이 끼어든다.[^interfere]",
+    "스프링이 만드는 서비스 객체는 보통 **하나**고 모든 스레드가 함께 쓴다. 여기에 바뀌는 필드를 두면 다른 손님의 값과 섞인다. `total += 1`도 읽기, 더하기, 쓰기 세 동작이라 사이에 남이 끼어든다.[^interfere]",
     "혼자 시험할 때는 절대 안 나오고, 손님이 몰릴 때만 나온다."
    ],
    "callout": {
@@ -984,62 +914,42 @@
    },
    "changes": [
     "+ OrderService",
-    "~ 재고 1개를 둘에게 팖"
+    "~ 다른 손님의 금액이 섞임"
    ],
-   "show": [
-    "users",
-    {
-     "id": "t1",
-     "pill": "재고 1을 봄",
-     "tone": "warn"
-    },
-    {
-     "id": "t2",
-     "pill": "재고 1을 봄",
-     "tone": "warn"
-    },
-    {
-     "id": "bean",
-     "pill": "stock = 0",
-     "tone": "bad"
-    },
-    "race"
-   ],
-   "links": [
-    {
-     "from": "users",
-     "to": "t1",
-     "bend": "y"
-    },
-    {
-     "from": "users",
-     "to": "t2",
-     "bend": "y"
-    },
-    "t1>bean",
-    "t2>bean"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "t1",
-      "bean"
-     ],
-     "kind": "write",
-     "rate": 1
-    },
-    {
-     "route": [
-      "users",
-      "t2",
-      "bean"
-     ],
-     "kind": "fail",
-     "rate": 1,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "위험하다 — 모두가 같은 필드를 쓴다",
+      "tone": "bad",
+      "code": "@Service\npublic class OrderService {\n    private int total;\n\n    public int order(List<Item> items) {\n        total = 0;\n        for (Item i : items) total += i.price();\n        return total;\n    }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "`OrderService` 객체는 하나다. 이 칸도 하나다."
+       },
+       {
+        "line": 6,
+        "tone": "bad",
+        "text": "내가 더하는 중에 다른 손님의 요청이 0으로 되돌린다."
+       }
+      ]
+     },
+     {
+      "name": "안전하다 — 지역 변수는 스레드마다 따로다",
+      "tone": "ok",
+      "code": "public int order(List<Item> items) {\n    int total = 0;\n    for (Item i : items) total += i.price();\n    return total;\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "내 스택에 있으니 남이 못 본다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "요즘 자바 문법",
@@ -1057,58 +967,33 @@
     "+ 레코드 3개",
     "+ switch"
    ],
-   "show": [
-    "pay",
-    "sw",
-    "k1",
-    "k2",
-    "k3",
-    "rec"
-   ],
-   "links": [
-    "pay>sw",
-    {
-     "from": "sw",
-     "to": "k1",
-     "bend": "y"
-    },
-    "sw>k2",
-    {
-     "from": "sw",
-     "to": "k3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "pay",
-      "sw",
-      "k1"
-     ],
-     "kind": "request",
-     "rate": 0.8,
-     "back": false
-    },
-    {
-     "route": [
-      "sw",
-      "k2"
-     ],
-     "kind": "request",
-     "rate": 0.8,
-     "back": false
-    },
-    {
-     "route": [
-      "sw",
-      "k3"
-     ],
-     "kind": "request",
-     "rate": 0.8,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Payment.java",
+      "tone": "info",
+      "code": "sealed interface Payment permits Card, Transfer, Point {}\nrecord Card(String no, int amount) implements Payment {}\nrecord Transfer(String bank, int amount) implements Payment {}\nrecord Point(int amount) implements Payment {}\n\nString describe(Payment p) {\n    return switch (p) {\n        case Card c     -> \"카드 \" + c.amount();\n        case Transfer t -> t.bank() + \" 이체\";\n        case Point pt   -> \"포인트\";\n    };\n}",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "`sealed`: 결제는 이 셋뿐이라고 못 박는다."
+       },
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`record`: 생성자, `equals`, `toString`이 따라온다. 만든 뒤에는 못 바꾼다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "`default`가 없다. 넷째 결제를 더하면 여기서 **컴파일 오류**가 나 빠뜨린 곳을 알려 준다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -1125,39 +1010,96 @@
    "changes": [
     "+ LTS 세 버전"
    ],
-   "show": [
-    {
-     "id": "v17",
-     "pill": "레코드 · sealed",
-     "tone": "neutral"
-    },
-    {
-     "id": "v21",
-     "pill": "가상 스레드",
-     "tone": "info"
-    },
-    {
-     "id": "v25",
-     "pill": "붙잡힘 해소",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "v17>v21",
-    "v21>v25"
-   ],
-   "flows": [
-    {
-     "route": [
-      "v17",
-      "v21",
-      "v25"
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Java 17",
+     "Java 21",
+     "Java 25"
+    ],
+    "rows": [
+     [
+      "나온 때",
+      "2021년 9월",
+      "2023년 9월",
+      "2025년 9월"
      ],
-     "kind": "static",
-     "rate": 0.7,
-     "back": false
-    }
-   ]
+     [
+      "레코드, `sealed`",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`switch` 패턴 매칭",
+      {
+       "t": "미리 보기",
+       "tone": "warn"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "가상 스레드",
+      {
+       "t": "없다",
+       "tone": "bad"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`synchronized` 안에서 기다릴 때",
+      "해당 없음",
+      {
+       "t": "실제 스레드까지 붙잡힘",
+       "tone": "bad"
+      },
+      {
+       "t": "거의 안 붙잡힘",
+       "tone": "ok"
+      }
+     ],
+     [
+      "Spring Boot 4",
+      {
+       "t": "된다 (최소)",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ]
+    ],
+    "pick": 3
+   }
   },
   {
    "short": "정리",

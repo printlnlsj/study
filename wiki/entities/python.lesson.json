@@ -29,10 +29,6 @@
   {
    "kind": "cache",
    "label": "스레드로 넘긴 일"
-  },
-  {
-   "kind": "fail",
-   "label": "막힘"
   }
  ],
  "goals": [
@@ -90,39 +86,6 @@
    "label": "NumPy · pandas",
    "sub": "C로 된 안쪽"
   },
-  "t1": {
-   "type": "block",
-   "color": "sky",
-   "x": 2,
-   "y": -2,
-   "h": 34,
-   "label": "스레드 1"
-  },
-  "t2": {
-   "type": "block",
-   "color": "sky",
-   "x": 2,
-   "y": 2,
-   "h": 34,
-   "label": "스레드 2"
-  },
-  "gil": {
-   "type": "block",
-   "color": "coral",
-   "x": 5.6,
-   "y": 0,
-   "h": 20,
-   "label": "GIL",
-   "sub": "하나뿐인 열쇠"
-  },
-  "cpu": {
-   "type": "block",
-   "color": "slate",
-   "x": 9,
-   "y": 0,
-   "label": "CPU",
-   "sub": "코어는 여럿"
-  },
   "users": {
    "type": "crowd",
    "x": 0,
@@ -167,14 +130,6 @@
    "label": "일꾼 스레드",
    "sub": "to_thread"
   },
-  "old": {
-   "type": "db",
-   "color": "slate",
-   "x": 9.4,
-   "y": 3,
-   "label": "옛 라이브러리",
-   "sub": "기다리는 함수"
-  },
   "p1": {
    "type": "block",
    "color": "violet",
@@ -199,57 +154,6 @@
    "label": "프로세스 3",
    "sub": "GIL 따로"
   },
-  "ta": {
-   "type": "block",
-   "color": "teal",
-   "x": 5.4,
-   "y": -2,
-   "h": 28,
-   "label": "민지의 요청"
-  },
-  "tb": {
-   "type": "block",
-   "color": "pink",
-   "x": 5.4,
-   "y": 2,
-   "h": 28,
-   "label": "준호의 요청"
-  },
-  "ca": {
-   "type": "db",
-   "color": "teal",
-   "x": 9.2,
-   "y": -2,
-   "h": 28,
-   "label": "민지의 문맥",
-   "sub": "ContextVar"
-  },
-  "cb": {
-   "type": "db",
-   "color": "pink",
-   "x": 9.2,
-   "y": 2,
-   "h": 28,
-   "label": "준호의 문맥",
-   "sub": "ContextVar"
-  },
-  "gate": {
-   "type": "block",
-   "color": "amber",
-   "x": 3.8,
-   "y": 0,
-   "h": 24,
-   "label": "pydantic",
-   "sub": "입구에서 확인"
-  },
-  "fn": {
-   "type": "block",
-   "color": "indigo",
-   "x": 7.6,
-   "y": 0,
-   "label": "order(amount: int)",
-   "sub": "타입 힌트"
-  },
   "boss": {
    "type": "block",
    "color": "slate",
@@ -258,62 +162,6 @@
    "h": 24,
    "label": "Gunicorn",
    "sub": "일꾼 관리"
-  },
-  "block": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "async 함수 안의 이 한 줄",
-   "lines": [
-    {
-     "t": "time.sleep(3)",
-     "tone": "bad"
-    },
-    {
-     "t": "requests.get(…)",
-     "tone": "bad"
-    },
-    "돌려줄 때까지 루프를 놓지 않음"
-   ]
-  },
-  "choose": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "일의 종류로 고른다",
-   "lines": [
-    "기다리는 일, await 가능 → asyncio",
-    "기다리는 일, await 불가 → 스레드",
-    "계산하는 일 → 프로세스"
-   ]
-  },
-  "many": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "셋을 함께 보낼 때 정할 것",
-   "lines": [
-    "하나가 실패하면 나머지는?",
-    "한꺼번에 몇 개까지?",
-    "얼마나 기다리다 포기할까?"
-   ]
-  },
-  "hint": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "order(\"5000\")을 부르면",
-   "lines": [
-    "타입 힌트만 — 그냥 실행됨",
-    {
-     "t": "\"5000\" * 2 → \"50005000\"",
-     "tone": "bad"
-    },
-    {
-     "t": "pydantic — 숫자 5000으로 바꾸거나 거절",
-     "tone": "ok"
-    }
-   ]
   }
  },
  "steps": [
@@ -391,53 +239,111 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "t1",
-     "pill": "실행",
-     "tone": "ok"
-    },
-    {
-     "id": "t2",
-     "pill": "열쇠 대기",
-     "tone": "bad"
-    },
-    {
-     "id": "gil",
-     "pill": "한 번에 하나",
-     "tone": "warn"
-    },
-    {
-     "id": "cpu",
-     "pill": "코어 1개만 바쁨",
-     "tone": "warn"
-    }
-   ],
-   "links": [
-    "t1>gil",
-    "t2>gil",
-    "gil>cpu"
-   ],
-   "flows": [
-    {
-     "route": [
-      "t1",
-      "gil",
-      "cpu"
-     ],
-     "kind": "write",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "t2",
-      "gil"
-     ],
-     "kind": "fail",
-     "rate": 0.8,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 8,
+    "unit": "초",
+    "ticks": [
+     0,
+     4,
+     8
+    ],
+    "title": "4초짜리 계산 두 개를 스레드 둘에 (예시)",
+    "panels": [
+     {
+      "title": "기대 — 둘이 나란히 4초",
+      "tone": "neutral",
+      "lanes": [
+       {
+        "label": "스레드 1",
+        "bars": [
+         [
+          0,
+          4,
+          "계산",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "스레드 2",
+        "bars": [
+         [
+          0,
+          4,
+          "계산",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "실제 — 열쇠를 번갈아 쥐어 8초",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "스레드 1",
+        "bars": [
+         [
+          0,
+          1,
+          "계산",
+          "info"
+         ],
+         [
+          2,
+          3,
+          "계산",
+          "info"
+         ],
+         [
+          4,
+          5,
+          "계산",
+          "info"
+         ],
+         [
+          6,
+          7,
+          "계산",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "스레드 2",
+        "bars": [
+         [
+          1,
+          2,
+          "계산",
+          "ok"
+         ],
+         [
+          3,
+          4,
+          "계산",
+          "ok"
+         ],
+         [
+          5,
+          6,
+          "계산",
+          "ok"
+         ],
+         [
+          7,
+          8,
+          "계산",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "기다릴 때는 놓는다",
@@ -460,56 +366,95 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "t1",
-     "pill": "API 대기 중",
-     "tone": "info"
-    },
-    {
-     "id": "t2",
-     "pill": "열쇠 받음",
-     "tone": "ok"
-    },
-    "gil",
-    {
-     "id": "cpu",
-     "label": "외부 API",
-     "type": "db",
-     "color": "amber",
-     "sub": ""
-    }
-   ],
-   "links": [
-    "t1>gil",
-    "t2>gil",
-    {
-     "from": "gil",
-     "to": "cpu",
-     "dashed": true,
-     "label": "기다릴 때 놓음"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "t1",
-      "gil",
-      "cpu"
-     ],
-     "kind": "request",
-     "rate": 1
-    },
-    {
-     "route": [
-      "t2",
-      "gil",
-      "cpu"
-     ],
-     "kind": "request",
-     "rate": 1
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 8,
+    "unit": "초",
+    "ticks": [
+     0,
+     3,
+     6,
+     8
+    ],
+    "title": "색칠한 짧은 부분만 열쇠가 필요하다 (예시)",
+    "panels": [
+     {
+      "title": "하나씩 부르면 6초",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "스레드 1",
+        "bars": [
+         [
+          0,
+          0.4,
+          "",
+          "info"
+         ],
+         [
+          0.4,
+          3,
+          "API 1을 기다림",
+          "neutral"
+         ],
+         [
+          3,
+          3.4,
+          "",
+          "ok"
+         ],
+         [
+          3.4,
+          6,
+          "API 2를 기다림",
+          "neutral"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "스레드 둘이면 약 3초",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "스레드 1",
+        "bars": [
+         [
+          0,
+          0.4,
+          "",
+          "info"
+         ],
+         [
+          0.4,
+          3,
+          "API 1을 기다림 (열쇠를 놓음)",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "스레드 2",
+        "bars": [
+         [
+          0.4,
+          0.8,
+          "",
+          "ok"
+         ],
+         [
+          0.8,
+          3.4,
+          "API 2를 기다림",
+          "neutral"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "이벤트 루프",
@@ -581,9 +526,9 @@
    ]
   },
   {
-   "short": "멈춘 루프",
+   "short": "루프를 막으면",
    "chapter": "problem",
-   "title": "한 요청이 3초 멈추자 모두가 3초 멈췄다",
+   "title": "async를 붙였으니 괜찮을까?",
    "body": [
     "누군가 `async def` 안에서 `requests.get()`을 불렀다. `await`가 없는, **돌려줄 때까지 붙잡는** 함수다. 스레드가 하나뿐이라 루프 전체가 멈춘다.",
     "다른 사용자의 요청도, 상태 확인 요청도 답을 못 받는다. 서버가 죽은 줄 알고 재시작되기도 한다. CPU는 놀고 있어서 원인을 찾기 어렵다."
@@ -601,60 +546,26 @@
      "tone": "bad"
     }
    },
-   "show": [
-    {
-     "id": "users",
-     "pill": "모두 대기",
-     "tone": "bad"
-    },
-    {
-     "id": "loop",
-     "pill": "붙잡힘",
-     "tone": "bad",
-     "state": "bad"
-    },
-    {
-     "id": "e1",
-     "pill": "3초",
-     "tone": "bad"
-    },
-    "e2",
-    "e3",
-    "block"
-   ],
-   "links": [
-    "users>loop",
-    {
-     "from": "loop",
-     "to": "e1",
-     "bend": "y"
-    },
-    "loop>e2",
-    {
-     "from": "loop",
-     "to": "e3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "loop"
-     ],
-     "kind": "fail",
-     "rate": 1.4,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "loop",
-      "e1"
-     ],
-     "kind": "request",
-     "rate": 0.4
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "세 사람이 동시에 요청했다. 마지막 사람은 언제 답을 받을까?",
+    "code": "@app.get(\"/report\")\nasync def report():\n    time.sleep(3)      # 오래 걸리는 옛 라이브러리라고 하자\n    return \"완료\"",
+    "options": [
+     {
+      "t": "약 3초. `async`니까 셋이 나란히 돈다",
+      "why": "`async def`라고 적는 것만으로는 나란히 돌지 않는다. `await`가 있어야 다른 요청으로 넘어간다."
+     },
+     {
+      "t": "약 9초. 한 명씩 차례로 처리한다",
+      "why": "`time.sleep`은 `await`가 없는, **붙잡는** 함수다. 3초 동안 루프가 멈추고, 그동안 아무 요청도 받지 못한다.",
+      "ok": true
+     },
+     {
+      "t": "오류가 난다",
+      "why": "문법은 맞아서 오류도 경고도 없다. 그래서 찾기 어렵다."
+     }
+    ]
+   }
   },
   {
    "short": "스레드로 넘기기",
@@ -678,58 +589,47 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "users",
-    {
-     "id": "loop",
-     "pill": "다른 요청도 받음",
-     "tone": "ok"
-    },
-    {
-     "id": "e1",
-     "y": -2
-    },
-    "pool",
-    {
-     "id": "old",
-     "pill": "3초",
-     "tone": "warn"
-    }
-   ],
-   "links": [
-    "users>loop",
-    {
-     "from": "loop",
-     "to": "e1",
-     "bend": "y"
-    },
-    {
-     "from": "loop",
-     "to": "pool",
-     "bend": "y"
-    },
-    "pool>old"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "loop",
-      "e1"
-     ],
-     "kind": "request",
-     "rate": 1.4
-    },
-    {
-     "route": [
-      "loop",
-      "pool",
-      "old"
-     ],
-     "kind": "cache",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "막힌다",
+      "tone": "bad",
+      "code": "async def report():\n    data = requests.get(url)            # 붙잡는 함수\n    return data.json()",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "답이 올 때까지 서버 전체가 멈춘다."
+       }
+      ]
+     },
+     {
+      "name": "방법 1 — await가 되는 라이브러리",
+      "tone": "ok",
+      "code": "async def report():\n    async with httpx.AsyncClient() as client:\n        data = await client.get(url)\n    return data.json()",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "기다리는 동안 루프는 다른 요청을 받는다. 가장 좋다."
+       }
+      ]
+     },
+     {
+      "name": "방법 2 — 옆 스레드로 넘긴다",
+      "tone": "info",
+      "code": "async def report():\n    data = await asyncio.to_thread(requests.get, url)\n    return data.json()",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "옛 라이브러리를 그대로 쓸 때. 괄호 없이 함수를 넘긴다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "프로세스로 나누기",
@@ -753,67 +653,85 @@
      "tone": "warn"
     }
    },
-   "show": [
-    "users",
-    {
-     "id": "loop",
-     "sub": "나눠 보냄"
-    },
-    {
-     "id": "p1",
-     "load": 80
-    },
-    {
-     "id": "p2",
-     "load": 80
-    },
-    {
-     "id": "p3",
-     "load": 80
-    },
-    "choose"
-   ],
-   "links": [
-    "users>loop",
-    {
-     "from": "loop",
-     "to": "p1",
-     "bend": "y"
-    },
-    "loop>p2",
-    {
-     "from": "loop",
-     "to": "p3",
-     "bend": "y"
+   "view": {
+    "type": "decide",
+    "start": "kind",
+    "nodes": {
+     "kind": {
+      "q": "그 일은 무엇을 하느라 오래 걸리나?",
+      "options": [
+       [
+        "답을 **기다린다** (DB, API, 파일)",
+        "await"
+       ],
+       [
+        "**계산한다** (분석, 변환, 압축)",
+        "lib"
+       ]
+      ]
+     },
+     "await": {
+      "q": "쓰는 라이브러리에 `await`가 되나?",
+      "options": [
+       [
+        "된다",
+        "aio"
+       ],
+       [
+        "안 된다",
+        "th"
+       ]
+      ]
+     },
+     "lib": {
+      "q": "NumPy, pandas 같은 부품이 대신 할 수 있나?",
+      "options": [
+       [
+        "할 수 있다",
+        "np"
+       ],
+       [
+        "순수한 파이썬 계산이다",
+        "size"
+       ]
+      ]
+     },
+     "size": {
+      "q": "일 하나의 크기는?",
+      "options": [
+       [
+        "파일 하나처럼 크다",
+        "proc"
+       ],
+       [
+        "아주 작은 일이 많다",
+        "batch"
+       ]
+      ]
+     },
+     "aio": {
+      "result": "asyncio",
+      "why": "스레드 하나로 수백, 수천 개를 함께 기다린다."
+     },
+     "th": {
+      "result": "스레드 (`asyncio.to_thread`)",
+      "why": "기다리는 동안 GIL을 놓으므로 스레드로 충분하다."
+     },
+     "np": {
+      "result": "부품에 맡긴다",
+      "why": "열 전체에 한 번에 시킨다. 나누기 전에 이것부터 한다. 대개 가장 크게 빨라진다."
+     },
+     "proc": {
+      "result": "프로세스 (`ProcessPoolExecutor`)",
+      "why": "프로세스마다 GIL이 따로라 코어를 함께 쓴다. 메모리가 따로 들고, 주고받는 값을 포장해야 한다."
+     },
+     "batch": {
+      "result": "묶어서 프로세스로",
+      "why": "하나씩 보내면 포장하는 시간이 계산보다 길다. 수백 개씩 묶어 보낸다.",
+      "tone": "warn"
+     }
     }
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "loop",
-      "p1"
-     ],
-     "kind": "write",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "loop",
-      "p2"
-     ],
-     "kind": "write",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "loop",
-      "p3"
-     ],
-     "kind": "write",
-     "rate": 0.9
-    }
-   ]
+   }
   },
   {
    "short": "함께 보내기",
@@ -837,72 +755,45 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "users",
-    {
-     "id": "loop",
-     "pill": "동시에 5개까지",
-     "tone": "info"
-    },
-    {
-     "id": "e1",
-     "pill": "성공",
-     "tone": "ok"
-    },
-    {
-     "id": "e2",
-     "pill": "시간 초과",
-     "tone": "bad"
-    },
-    {
-     "id": "e3",
-     "pill": "성공",
-     "tone": "ok"
-    },
-    "many"
-   ],
-   "links": [
-    "users>loop",
-    {
-     "from": "loop",
-     "to": "e1",
-     "bend": "y"
-    },
-    "loop>e2",
-    {
-     "from": "loop",
-     "to": "e3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "loop",
-      "e1"
-     ],
-     "kind": "request",
-     "rate": 1
-    },
-    {
-     "route": [
-      "loop",
-      "e2"
-     ],
-     "kind": "fail",
-     "rate": 0.8,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "loop",
-      "e3"
-     ],
-     "kind": "request",
-     "rate": 1
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "하나가 실패해도 나머지를 쓴다",
+      "tone": "info",
+      "code": "limit = asyncio.Semaphore(5)\n\nasync def ask(q):\n    async with limit, asyncio.timeout(10):\n        return await llm(q)\n\nresults = await asyncio.gather(*map(ask, qs), return_exceptions=True)\ngood = [r for r in results if not isinstance(r, Exception)]",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "한꺼번에 다섯 개까지."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "10초가 지나면 포기한다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "오류도 결과 목록에 담아 온다. 성공한 것은 살린다."
+       }
+      ]
+     },
+     {
+      "name": "하나라도 실패하면 모두 멈춘다",
+      "tone": "warn",
+      "code": "async with asyncio.TaskGroup() as tg:\n    a = tg.create_task(ask(q1))\n    b = tg.create_task(ask(q2))",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "하나가 실패하면 나머지를 취소한다. 전부 있어야 뜻이 있을 때 쓴다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "요청마다 다른 값",
@@ -919,61 +810,56 @@
    "changes": [
     "~ 전역 변수 → 요청별 문맥"
    ],
-   "show": [
-    "users",
-    {
-     "id": "loop",
-     "x": 2.8
-    },
-    "ta",
-    "tb",
-    {
-     "id": "ca",
-     "pill": "민지",
-     "tone": "ok"
-    },
-    {
-     "id": "cb",
-     "pill": "준호",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "users>loop",
-    {
-     "from": "loop",
-     "to": "ta",
-     "bend": "y"
-    },
-    {
-     "from": "loop",
-     "to": "tb",
-     "bend": "y"
-    },
-    "ta>ca",
-    "tb>cb"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "loop",
-      "ta",
-      "ca"
-     ],
-     "kind": "request",
-     "rate": 1
-    },
-    {
-     "route": [
-      "loop",
-      "tb",
-      "cb"
-     ],
-     "kind": "request",
-     "rate": 1
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "민지의 요청",
+     "전역 변수",
+     "준호의 요청"
+    ],
+    "messages": [
+     {
+      "from": "민지의 요청",
+      "to": "전역 변수",
+      "text": "사용자 = 민지"
+     },
+     {
+      "at": "민지의 요청",
+      "text": "`await`로 DB를 기다림",
+      "tone": "neutral"
+     },
+     {
+      "from": "준호의 요청",
+      "to": "전역 변수",
+      "text": "사용자 = **준호**",
+      "tone": "bad"
+     },
+     {
+      "from": "전역 변수",
+      "to": "민지의 요청",
+      "text": "사용자는? → **준호**",
+      "tone": "bad"
+     },
+     {
+      "at": "민지의 요청",
+      "text": "준호의 주문을 보여 준다",
+      "tone": "bad"
+     },
+     {
+      "gap": "ContextVar로 바꾸면"
+     },
+     {
+      "at": "민지의 요청",
+      "text": "내 문맥: 민지",
+      "tone": "ok"
+     },
+     {
+      "at": "준호의 요청",
+      "text": "내 문맥: 준호",
+      "tone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "타입 힌트",
@@ -990,44 +876,43 @@
    "changes": [
     "+ pydantic"
    ],
-   "show": [
-    "users",
-    {
-     "id": "gate",
-     "pill": "\"5000\" → 5000",
-     "tone": "ok"
-    },
-    {
-     "id": "fn",
-     "pill": "int만 들어옴",
-     "tone": "ok"
-    },
-    "hint"
-   ],
-   "links": [
-    "users>gate",
-    "gate>fn"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "gate",
-      "fn"
-     ],
-     "kind": "request",
-     "rate": 1
-    },
-    {
-     "route": [
-      "users",
-      "gate"
-     ],
-     "kind": "fail",
-     "rate": 0.5,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "타입 힌트만",
+      "tone": "bad",
+      "code": "def double(amount: int) -> int:\n    return amount * 2\n\nprint(double(\"5000\"))",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "`int`라고 적었는데 글자를 넣었다. 그래도 실행된다."
+       }
+      ],
+      "out": "50005000",
+      "outTone": "bad"
+     },
+     {
+      "name": "입구에서 pydantic으로",
+      "tone": "ok",
+      "code": "class Order(BaseModel):\n    amount: int\n\nprint(Order(amount=\"5000\").amount * 2)\nOrder(amount=\"오천 원\")",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "글자 `\"5000\"`을 숫자로 바꿔 준다."
+       },
+       {
+        "line": 5,
+        "tone": "info",
+        "text": "못 바꾸면 거절한다."
+       }
+      ],
+      "out": "10000\nValidationError: 1 validation error for Order …"
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",

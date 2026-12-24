@@ -179,31 +179,6 @@
    "label": "세그먼트 2",
    "sub": "검색됨"
   },
-  "old": {
-   "type": "db",
-   "color": "slate",
-   "x": 7.2,
-   "y": 2,
-   "label": "products_v1",
-   "sub": "옛 매핑"
-  },
-  "neo": {
-   "type": "db",
-   "color": "coral",
-   "x": 7.2,
-   "y": -2,
-   "label": "products_v2",
-   "sub": "새 매핑"
-  },
-  "alias": {
-   "type": "block",
-   "color": "amber",
-   "x": 3.4,
-   "y": 0,
-   "h": 16,
-   "label": "별칭 products",
-   "sub": "앱은 이 이름만 안다"
-  },
   "like": {
    "type": "card",
    "x": 5,
@@ -231,48 +206,6 @@
     "방수 → 상품 8, 40",
     {
      "t": "\"방수 운동화\" → 상품 8이 맨 위",
-     "tone": "ok"
-    }
-   ]
-  },
-  "map": {
-   "type": "card",
-   "x": 8,
-   "y": -5,
-   "title": "같은 글자, 두 가지 저장",
-   "lines": [
-    "text — 단어로 쪼갬 → 본문 검색",
-    "keyword — 통째로 → 필터·정렬·집계",
-    {
-     "t": "상태값을 text로 두면 → 정렬 오류",
-     "tone": "bad"
-    }
-   ]
-  },
-  "deep": {
-   "type": "card",
-   "x": 7.6,
-   "y": -6,
-   "title": "from 9,990 · size 10",
-   "lines": [
-    "샤드마다 앞의 10,000건을 줄 세움",
-    {
-     "t": "3 × 10,000 = 30,000건을 모음",
-     "tone": "bad"
-    },
-    "그중 10건만 돌려줌"
-   ]
-  },
-  "after": {
-   "type": "card",
-   "x": 7.6,
-   "y": -6,
-   "title": "search_after",
-   "lines": [
-    "지난 쪽 마지막 상품의 정렬 값을 보냄",
-    "샤드마다 그 뒤의 10건만",
-    {
-     "t": "3 × 10 = 30건을 모음",
      "tone": "ok"
     }
    ]
@@ -595,64 +528,81 @@
    "changes": [
     "+ 세그먼트 2 (새 상품)"
    ],
-   "show": [
-    "shard",
-    "app",
-    {
-     "id": "node",
-     "sub": ""
-    },
-    {
-     "id": "buf",
-     "pill": "비워짐",
-     "tone": "neutral"
-    },
-    "tlog",
-    "g1",
-    {
-     "id": "g2",
-     "pill": "새 상품",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "app>node",
-    {
-     "from": "node",
-     "to": "buf",
-     "bend": "y"
-    },
-    {
-     "from": "node",
-     "to": "tlog",
-     "bend": "y"
-    },
-    {
-     "from": "buf",
-     "to": "g2",
-     "label": "1초마다"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "node",
-      "buf"
-     ],
-     "kind": "write",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "buf",
-      "g2"
-     ],
-     "kind": "static",
-     "rate": 0.8,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 3,
+    "unit": "초",
+    "ticks": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "title": "상품 하나를 저장한 뒤",
+    "panels": [
+     {
+      "lanes": [
+       {
+        "label": "저장",
+        "bars": [
+         [
+          0,
+          0.35,
+          "저장",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "메모리 버퍼",
+        "bars": [
+         [
+          0.35,
+          1,
+          "여기 있다",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "검색 결과",
+        "bars": [
+         [
+          0.35,
+          1,
+          "0건",
+          "bad"
+         ],
+         [
+          1,
+          3,
+          "새 상품이 보인다",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "번호로 읽기",
+        "bars": [
+         [
+          0.35,
+          3,
+          "저장 직후부터 나온다",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1,
+        "1초: 새로 고침(Refresh). 버퍼가 세그먼트가 되어 검색된다",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "수정과 삭제",
@@ -758,57 +708,40 @@
     "+ products_v2",
     "~ 별칭 v1 → v2"
    ],
-   "show": [
-    "app",
-    "alias",
-    "old",
-    {
-     "id": "neo",
-     "pill": "지금 여기",
-     "tone": "ok"
-    },
-    "map"
-   ],
-   "links": [
-    "app>alias",
-    {
-     "from": "alias",
-     "to": "neo",
-     "bend": "y"
-    },
-    {
-     "from": "alias",
-     "to": "old",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "old",
-     "to": "neo",
-     "dashed": true,
-     "label": "reindex"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "alias",
-      "neo"
-     ],
-     "kind": "request",
-     "rate": 1.1
-    },
-    {
-     "route": [
-      "old",
-      "neo"
-     ],
-     "kind": "static",
-     "rate": 0.7,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "매핑 — 칸마다 종류를 적는다",
+      "tone": "info",
+      "code": "\"mappings\": { \"properties\": {\n  \"name\":   { \"type\": \"text\" },\n  \"status\": { \"type\": \"keyword\" },\n  \"price\":  { \"type\": \"integer\" }\n}}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "**text**: 단어로 쪼갠다. 본문 검색용이고 정렬에는 쓰지 않는다."
+       },
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "**keyword**: 통째로 둔다. 필터, 정렬, 집계용이다."
+       }
+      ]
+     },
+     {
+      "name": "종류를 바꾸는 순서",
+      "tone": "ok",
+      "code": "PUT  /products_v2          # 새 매핑으로 만든다\nPOST /_reindex             # v1의 글을 v2로 옮긴다\nPOST /_aliases             # products: v1 → v2",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "빼고 더하기를 한 요청에 담는다. 앱은 `products`만 부르고 있어 멈추지 않는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "나누고 모으기",
@@ -921,73 +854,78 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "app",
-    {
-     "id": "node",
-     "load": 95
-    },
-    {
-     "id": "s0",
-     "pill": "10,000건",
-     "tone": "bad"
-    },
-    {
-     "id": "s1",
-     "pill": "10,000건",
-     "tone": "bad"
-    },
-    {
-     "id": "s2",
-     "pill": "10,000건",
-     "tone": "bad"
-    },
-    "deep"
-   ],
-   "links": [
-    "app>node",
-    {
-     "from": "node",
-     "to": "s0",
-     "bend": "y"
-    },
-    "node>s1",
-    {
-     "from": "node",
-     "to": "s2",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "node",
-      "s0"
-     ],
-     "kind": "fail",
-     "rate": 0.7,
-     "backKind": "fail"
-    },
-    {
-     "route": [
-      "node",
-      "s1"
-     ],
-     "kind": "fail",
-     "rate": 0.7,
-     "backKind": "fail"
-    },
-    {
-     "route": [
-      "node",
-      "s2"
-     ],
-     "kind": "fail",
-     "rate": 0.7,
-     "backKind": "fail"
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "page",
+      "label": "몇 쪽을 여나",
+      "values": [
+       1,
+       2,
+       5,
+       10,
+       50,
+       100,
+       500,
+       1000,
+       1001,
+       5000
+      ],
+      "value": 1,
+      "unit": "쪽"
+     },
+     {
+      "id": "shards",
+      "label": "샤드 수",
+      "min": 1,
+      "max": 10,
+      "value": 3,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "샤드 하나가 줄 세우는 글",
+      "expr": "page*10",
+      "unit": "건",
+      "max": 10000,
+      "warn": 1000,
+      "bad": 9999
+     },
+     {
+      "label": "노드가 모으는 글",
+      "expr": "page*10*shards",
+      "unit": "건",
+      "max": 100000,
+      "warn": 3000,
+      "bad": 29999
+     },
+     {
+      "label": "화면에 나가는 글",
+      "expr": "10",
+      "unit": "건",
+      "max": 100000
+     }
+    ],
+    "say": [
+     {
+      "if": "page*10 > 10000",
+      "tone": "bad",
+      "text": "**오류.** `from + size`가 기본 한도 10,000건을 넘었다."
+     },
+     {
+      "if": "page >= 100",
+      "tone": "warn",
+      "text": "10건을 보여주려고 수천, 수만 건을 옮긴다."
+     },
+     {
+      "tone": "ok",
+      "text": "앞쪽 페이지는 가볍다. 쪽수를 끝까지 올려 본다."
+     }
+    ],
+    "note": "한 쪽에 10건일 때"
+   }
   },
   {
    "short": "search_after",
@@ -1014,71 +952,64 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "app",
-    {
-     "id": "node",
-     "pill": "30건 → 10건",
-     "tone": "ok"
-    },
-    {
-     "id": "s0",
-     "pill": "다음 10건",
-     "tone": "ok"
-    },
-    {
-     "id": "s1",
-     "pill": "다음 10건",
-     "tone": "ok"
-    },
-    {
-     "id": "s2",
-     "pill": "다음 10건",
-     "tone": "ok"
-    },
-    "after"
-   ],
-   "links": [
-    "app>node",
-    {
-     "from": "node",
-     "to": "s0",
-     "bend": "y"
-    },
-    "node>s1",
-    {
-     "from": "node",
-     "to": "s2",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "node",
-      "s0"
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "`from` + `size`",
+     "`search_after` + PIT"
+    ],
+    "rows": [
+     [
+      "묻는 말",
+      "9,991번째부터 10건",
+      "이 글 **다음** 10건"
      ],
-     "kind": "request",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "node",
-      "s1"
+     [
+      "1쪽에서 샤드의 일",
+      "10건",
+      "10건"
      ],
-     "kind": "request",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "node",
-      "s2"
+     [
+      "1,000쪽에서 샤드의 일",
+      {
+       "t": "10,000건",
+       "tone": "bad"
+      },
+      {
+       "t": "10건",
+       "tone": "ok"
+      }
      ],
-     "kind": "request",
-     "rate": 1.2
-    }
-   ]
+     [
+      "57쪽으로 바로 가기",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "넘기는 중에 글이 늘면",
+      {
+       "t": "밀리거나 겹친다",
+       "tone": "warn"
+      },
+      {
+       "t": "그 순간의 모습으로 고정",
+       "tone": "ok"
+      }
+     ],
+     [
+      "맞는 화면",
+      "앞쪽 몇 쪽만 보는 목록",
+      "더 보기, 전체 내보내기"
+     ]
+    ]
+   }
   },
   {
    "short": "트레이드오프",

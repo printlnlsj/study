@@ -29,10 +29,6 @@
   {
    "kind": "static",
    "label": "자료 준비 · 기록"
-  },
-  {
-   "kind": "fail",
-   "label": "실패"
   }
  ],
  "goals": [
@@ -147,20 +143,6 @@
     "실패하면 다시 부르는 코드도 직접"
    ]
   },
-  "two": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "같은 질문, 다른 모양 (예시)",
-   "lines": [
-    "A사: 규칙을 messages 안에 넣음",
-    "B사: 규칙을 system 칸에 따로 넣음",
-    {
-     "t": "if 회사 == \"A\" … else …",
-     "tone": "bad"
-    }
-   ]
-  },
   "msg": {
    "type": "card",
    "x": 8.2,
@@ -171,34 +153,6 @@
     "Human — 사용자의 말",
     "AI — 모델의 답, 쓴 토큰 수",
     "Tool — 도구가 돌려준 결과"
-   ]
-  },
-  "schema": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "받고 싶은 모양",
-   "lines": [
-    "상품: 글자",
-    "최대가격: 숫자",
-    {
-     "t": "→ { 상품: \"등산화\", 최대가격: 100000 }",
-     "tone": "ok"
-    }
-   ]
-  },
-  "call": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "모델이 돌려준 것",
-   "lines": [
-    "글이 아니라 부탁",
-    {
-     "t": "tool_calls: 주문조회(번호=1024)",
-     "tone": "info"
-    },
-    "실행은 우리 코드가 한다"
    ]
   },
   "loop": {
@@ -214,57 +168,6 @@
      "t": "4. 부탁이 없으면 끝",
      "tone": "ok"
     }
-   ]
-  },
-  "mad": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "끝나지 않는 바퀴",
-   "lines": [
-    "주문조회(1024) → 없음",
-    "주문조회(1024) → 없음",
-    {
-     "t": "주문조회(1024) → 없음 …",
-     "tone": "bad"
-    }
-   ]
-  },
-  "mw": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "바퀴 사이에 끼우는 검사",
-   "lines": [
-    "모델 호출 횟수 제한",
-    "긴 대화 요약",
-    "환불 전에 사람에게 확인",
-    "개인정보 가리기"
-   ]
-  },
-  "trace": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "기록에서 본 것 (예시)",
-   "lines": [
-    "1. 모델 1.2초 · 입력 3,800토큰",
-    "2. 주문조회 0.1초",
-    {
-     "t": "3. 모델 6.4초 · 입력 9,200토큰",
-     "tone": "bad"
-    }
-   ]
-  },
-  "pick": {
-   "type": "card",
-   "x": 8.2,
-   "y": -6,
-   "title": "무엇으로 만들까",
-   "lines": [
-    "제공사 SDK — 호출 한두 번이면",
-    "LangChain — 도구 쓰는 보통의 에이전트",
-    "LangGraph — 순서를 직접 그려야 하면"
    ]
   }
  },
@@ -340,46 +243,40 @@
      "tone": "bad"
     }
    },
-   "show": [
-    {
-     "id": "app",
-     "pill": "if가 늘어남",
-     "tone": "bad"
-    },
-    "a",
-    "b",
-    "two"
-   ],
-   "links": [
-    {
-     "from": "app",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "app",
-     "to": "b",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "a"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "app",
-      "b"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "A사에 보내는 글",
+      "tone": "info",
+      "code": "{\n  \"model\": \"a-large\",\n  \"messages\": [\n    { \"role\": \"system\", \"content\": \"친절하게 답한다\" },\n    { \"role\": \"user\",   \"content\": \"등산화 추천해줘\" }\n  ]\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "규칙을 메시지 목록 **안에** 넣는다."
+       }
+      ]
+     },
+     {
+      "name": "B사에 보내는 글",
+      "tone": "warn",
+      "code": "{\n  \"model\": \"b-pro\",\n  \"max_tokens\": 1024,\n  \"system\": \"친절하게 답한다\",\n  \"messages\": [\n    { \"role\": \"user\", \"content\": \"등산화 추천해줘\" }\n  ]\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "출력 한도를 꼭 적어야 한다."
+       },
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "규칙은 **따로** 있는 칸에 넣는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "공통 모양",
@@ -459,41 +356,34 @@
    "changes": [
     "~ 답 → 칸이 채워진 값"
    ],
-   "show": [
-    {
-     "id": "app",
-     "pill": "값으로 받음",
-     "tone": "ok"
-    },
-    "lc",
-    "a",
-    "b",
-    "schema"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "lc",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "lc",
-     "to": "b",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lc",
-      "a"
-     ],
-     "kind": "request",
-     "rate": 1.1
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "받고 싶은 모양을 코드로 적는다",
+      "tone": "ok",
+      "code": "class Condition(BaseModel):\n    product: str = Field(description=\"상품 종류\")\n    max_price: int | None = Field(description=\"최대 가격, 없으면 비움\")\n\nfinder = model.with_structured_output(Condition)\ncond = finder.invoke(\"10만 원 이하 등산화\")\nprint(cond)",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "설명은 모델이 읽는다. 짧고 분명하게 적는다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "없을 수 있는 칸은 비울 수 있게 둔다. 안 그러면 지어낸다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "이제 글이 아니라 `Condition` 객체가 온다."
+       }
+      ],
+      "out": "product='등산화' max_price=100000"
+     }
+    ]
+   }
   },
   {
    "short": "도구",
@@ -516,49 +406,55 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "app",
-    {
-     "id": "lc",
-     "pill": "부탁을 받아 실행",
-     "tone": "info"
-    },
-    "a",
-    "tool",
-    "call"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "lc",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "lc",
-     "to": "tool",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lc",
-      "a"
-     ],
-     "kind": "request",
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "lc",
-      "tool"
-     ],
-     "kind": "write",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "앱 (LangChain)",
+     "모델",
+     "주문 조회"
+    ],
+    "messages": [
+     {
+      "from": "앱 (LangChain)",
+      "to": "모델",
+      "text": "\"1024번 어디쯤이야?\" + 쓸 수 있는 도구 목록"
+     },
+     {
+      "from": "모델",
+      "to": "앱 (LangChain)",
+      "text": "`주문조회(번호=1024)`를 불러 달라",
+      "tone": "info"
+     },
+     {
+      "at": "앱 (LangChain)",
+      "text": "이 사람의 주문이 맞나?",
+      "tone": "warn"
+     },
+     {
+      "from": "앱 (LangChain)",
+      "to": "주문 조회",
+      "text": "실행",
+      "tone": "ok"
+     },
+     {
+      "from": "주문 조회",
+      "to": "앱 (LangChain)",
+      "text": "배송 중, 내일 도착",
+      "tone": "ok"
+     },
+     {
+      "from": "앱 (LangChain)",
+      "to": "모델",
+      "text": "지금까지의 대화 + 도구 결과"
+     },
+     {
+      "from": "모델",
+      "to": "앱 (LangChain)",
+      "text": "\"내일 도착할 예정이에요\"",
+      "tone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "에이전트",
@@ -643,55 +539,68 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "app",
-    {
-     "id": "lc",
-     "pill": "40바퀴째",
-     "tone": "bad",
-     "sub": "반복을 맡음"
-    },
-    {
-     "id": "a",
-     "load": 96
-    },
-    {
-     "id": "tool",
-     "pill": "없음",
-     "tone": "bad"
-    },
-    "mad"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "lc",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "lc",
-     "to": "tool",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "lc",
-      "a",
-      "lc",
-      "tool",
-      "lc",
-      "a",
-      "lc",
-      "tool"
-     ],
-     "kind": "fail",
-     "rate": 1.8,
-     "backKind": "fail"
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "바퀴 수",
+      "min": 1,
+      "max": 40,
+      "value": 3,
+      "unit": "바퀴"
+     },
+     {
+      "id": "add",
+      "label": "한 바퀴마다 대화에 붙는 양",
+      "values": [
+       100,
+       200,
+       300,
+       500,
+       1000,
+       2000
+      ],
+      "value": 300,
+      "unit": "토큰"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "마지막 바퀴의 입력",
+      "expr": "1000 + add*(n-1)",
+      "unit": "토큰",
+      "max": 80000,
+      "warn": 8000,
+      "bad": 20000
+     },
+     {
+      "label": "지금까지 보낸 입력의 합",
+      "expr": "1000*n + add*n*(n-1)/2",
+      "unit": "토큰",
+      "max": 400000,
+      "warn": 20000,
+      "bad": 100000
+     }
+    ],
+    "say": [
+     {
+      "if": "n >= 20",
+      "tone": "bad",
+      "text": "앞의 대화를 **매번 처음부터 다시** 보내기 때문에 합계는 바퀴 수보다 훨씬 빨리 늘어난다."
+     },
+     {
+      "if": "n >= 8",
+      "tone": "warn",
+      "text": "바퀴를 두 배로 늘리면 합계는 두 배보다 더 늘어난다."
+     },
+     {
+      "tone": "ok",
+      "text": "몇 바퀴에서 끝나면 부담이 작다. 바퀴 수를 올려 본다."
+     }
+    ],
+    "note": "첫 바퀴의 입력을 1,000토큰으로 놓은 예시다. 프롬프트 캐시는 계산에 넣지 않았다."
+   }
   },
   {
    "short": "미들웨어",
@@ -715,48 +624,38 @@
      "tone": "warn"
     }
    },
-   "show": [
-    "app",
-    {
-     "id": "lc",
-     "pill": "최대 5번",
-     "tone": "ok",
-     "sub": "미들웨어 포함"
-    },
-    "a",
-    {
-     "id": "tool",
-     "pill": "실행 전 확인",
-     "tone": "ok"
-    },
-    "mw"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "lc",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "lc",
-     "to": "tool",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lc",
-      "a",
-      "lc",
-      "tool"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "안전장치를 목록으로 끼운다",
+      "tone": "ok",
+      "code": "agent = create_agent(\n    model,\n    tools=[find_order, refund],\n    middleware=[\n        ModelCallLimitMiddleware(run_limit=5),\n        HumanInTheLoopMiddleware(interrupt_on={\"refund\": True}),\n        PIIMiddleware(\"email\", strategy=\"redact\"),\n    ],\n    checkpointer=PostgresSaver(pool),\n)",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "한 번의 질문에 모델을 다섯 번까지만 부른다."
+       },
+       {
+        "line": 6,
+        "tone": "warn",
+        "text": "환불 도구는 사람이 확인해야 실행된다."
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "이메일 주소를 가린다."
+       },
+       {
+        "line": 9,
+        "tone": "info",
+        "text": "사람을 기다리려면 멈춘 자리를 저장할 곳이 필요하다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "자료 찾기 부품",
@@ -843,55 +742,67 @@
    },
    "changes": [
     "+ 실행 기록",
-    "~ 느린 곳 → 셋째 호출"
+    "~ 느린 곳 → 두 번째 호출"
    ],
-   "show": [
-    "app",
-    {
-     "id": "lc",
-     "sub": "콜백"
-    },
-    {
-     "id": "a",
-     "pill": "6.4초",
-     "tone": "bad"
-    },
-    "log",
-    "trace"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "lc",
-     "to": "a",
-     "bend": "y"
-    },
-    {
-     "from": "lc",
-     "to": "log",
-     "dashed": true
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lc",
-      "a"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "lc",
-      "log"
-     ],
-     "kind": "static",
-     "rate": 1,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 8,
+    "unit": "초",
+    "ticks": [
+     0,
+     2,
+     4,
+     6,
+     8
+    ],
+    "panels": [
+     {
+      "title": "질문 하나의 기록 (예시)",
+      "lanes": [
+       {
+        "label": "모델 1",
+        "bars": [
+         [
+          0,
+          1.2,
+          "1.2초",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "주문 조회",
+        "bars": [
+         [
+          1.2,
+          1.35,
+          "",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "모델 2",
+        "bars": [
+         [
+          1.35,
+          7.75,
+          "6.4초",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1.35,
+        "주문 조회가 상품 설명 전체를 돌려줬다. 입력이 3,800토큰에서 9,200토큰으로 커졌다",
+        "bad"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -908,69 +819,71 @@
    "changes": [
     "~ 앱 → 업무 규칙을 바깥에"
    ],
-   "show": [
-    "app",
-    {
-     "id": "lc",
-     "pill": "보통의 에이전트",
-     "tone": "ok"
-    },
-    {
-     "id": "a",
-     "pill": "호출 한두 번",
-     "tone": "info",
-     "label": "제공사 SDK"
-    },
-    {
-     "id": "b",
-     "pill": "직접 그린 순서",
-     "tone": "info",
-     "label": "LangGraph",
-     "color": "amber"
-    },
-    "pick"
-   ],
-   "links": [
-    "app>lc",
-    {
-     "from": "app",
-     "to": "a",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "app",
-     "to": "b",
-     "bend": "y",
-     "dashed": true
+   "view": {
+    "type": "decide",
+    "start": "tool",
+    "nodes": {
+     "tool": {
+      "q": "모델이 도구를 써야 하나?",
+      "options": [
+       [
+        "아니다. 글을 넣고 글이나 값을 받는다",
+        "many"
+       ],
+       [
+        "그렇다",
+        "flow"
+       ]
+      ]
+     },
+     "many": {
+      "q": "여러 회사의 모델을 바꿔 가며 쓰나?",
+      "options": [
+       [
+        "한 회사만 쓴다",
+        "sdk"
+       ],
+       [
+        "바꿔 가며 쓴다",
+        "model"
+       ]
+      ]
+     },
+     "flow": {
+      "q": "일하는 순서를 우리가 정해야 하나?",
+      "options": [
+       [
+        "모델이 알아서 정해도 된다",
+        "agent"
+       ],
+       [
+        "정해진 순서와 갈림길이 있다",
+        "graph"
+       ],
+       [
+        "중간에 멈춰 며칠 기다리기도 한다",
+        "graph"
+       ]
+      ]
+     },
+     "sdk": {
+      "result": "제공사 SDK",
+      "why": "한 겹을 더 얹을 이유가 없다. 가장 단순하고 새 기능도 가장 먼저 쓴다."
+     },
+     "model": {
+      "result": "LangChain의 모델 부분만",
+      "why": "`init_chat_model`과 구조화 출력만 쓴다. 에이전트까지 쓸 필요는 없다."
+     },
+     "agent": {
+      "result": "LangChain `create_agent`",
+      "why": "도구 실행과 되풀이를 맡기고, 횟수 제한만 꼭 건다."
+     },
+     "graph": {
+      "result": "LangGraph",
+      "why": "갈림길, 저장, 멈춤을 직접 그린다. 안에서 LangChain의 부품을 써도 된다."
+     }
     }
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lc"
-     ],
-     "kind": "request",
-     "rate": 1
-    },
-    {
-     "route": [
-      "app",
-      "a"
-     ],
-     "kind": "request",
-     "rate": 0.5
-    },
-    {
-     "route": [
-      "app",
-      "b"
-     ],
-     "kind": "request",
-     "rate": 0.5
-    }
-   ]
+   }
   },
   {
    "short": "정리",

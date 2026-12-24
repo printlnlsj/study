@@ -59,17 +59,6 @@
    "y": 0,
    "label": "사용자"
   },
-  "mono": {
-   "type": "block",
-   "color": "slate",
-   "x": 4,
-   "y": 0,
-   "w": 1.6,
-   "d": 1.6,
-   "h": 66,
-   "label": "챗봇 함수",
-   "sub": "한 덩어리"
-  },
   "judge": {
    "type": "block",
    "color": "indigo",
@@ -134,27 +123,6 @@
    "label": "체크포인트",
    "sub": "단계마다 저장"
   },
-  "human": {
-   "type": "device",
-   "x": 6.6,
-   "y": 4,
-   "label": "상담원"
-  },
-  "ifs": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "함수 하나에 든 것",
-   "lines": [
-    "if 주문 질문이면 …",
-    "  if 번호가 없으면 다시 묻고 …",
-    "elif 상품 질문이면 …",
-    {
-     "t": "    while 결과가 별로면 …",
-     "tone": "bad"
-    }
-   ]
-  },
   "st1": {
    "type": "card",
    "x": 7.6,
@@ -176,34 +144,6 @@
     "종류가 \"상품\" → 상품 검색",
     "종류가 \"주문\" → 주문 조회",
     "그 밖 → 바로 답변 쓰기"
-   ]
-  },
-  "clash": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "문서 칸에 둘이 동시에 씀",
-   "lines": [
-    "상품 검색: 문서 = [상품 8]",
-    "후기 검색: 문서 = [후기 3]",
-    {
-     "t": "InvalidUpdateError",
-     "tone": "bad"
-    }
-   ]
-  },
-  "red": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "문서 칸의 합치는 규칙",
-   "lines": [
-    "기본: 나중 값으로 덮어씀",
-    "리듀서 operator.add: 이어 붙임",
-    {
-     "t": "문서 = [상품 8, 후기 3]",
-     "tone": "ok"
-    }
    ]
   },
   "loop": {
@@ -233,52 +173,6 @@
      "tone": "ok"
     }
    ]
-  },
-  "twice": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "환불 노드",
-   "lines": [
-    "1. 환불 요청을 보냄 — 성공",
-    {
-     "t": "2. 저장하기 전에 꺼짐",
-     "tone": "bad"
-    },
-    {
-     "t": "3. 이어서 → 1번부터 다시",
-     "tone": "bad"
-    }
-   ]
-  },
-  "wait": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "interrupt에서 멈춤",
-   "lines": [
-    "\"52,000원을 환불할까요?\"",
-    "상태를 저장하고 서버는 쉼",
-    {
-     "t": "승인 → 같은 thread_id로 이어서",
-     "tone": "ok"
-    }
-   ]
-  },
-  "pick": {
-   "type": "card",
-   "x": 7.6,
-   "y": -5.4,
-   "title": "그래프로 그릴 만한가",
-   "lines": [
-    "갈림길과 되돌아가기가 있다",
-    "중간에 사람을 기다린다",
-    "몇 분 넘게 걸려 꺼질 수 있다",
-    {
-     "t": "하나도 아니면 → 평범한 함수",
-     "tone": "info"
-    }
-   ]
   }
  },
  "steps": [
@@ -303,28 +197,33 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "user",
-    {
-     "id": "mono",
-     "pill": "if 7개 · while 2개",
-     "tone": "bad"
-    },
-    "ifs"
-   ],
-   "links": [
-    "user>mono"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "mono"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "chatbot.py",
+      "tone": "bad",
+      "code": "def answer(question, history):\n    kind = llm_classify(question)\n    if kind == \"주문\":\n        no = find_order_no(question)\n        if not no:\n            return \"주문 번호를 알려 주세요\"\n        ...\n    elif kind == \"상품\":\n        docs, tries = [], 0\n        while not docs and tries < 3:\n            docs = search(rewrite(question, tries))\n            tries += 1\n        ...\n    # 아래로 300줄 더",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "warn",
+        "text": "여기서 되묻는다. 다음 질문이 왔을 때 **무엇을 기다리던 중인지** 아는 곳이 없다."
+       },
+       {
+        "line": 10,
+        "tone": "warn",
+        "text": "되풀이가 갈림길 안에 숨어 있다."
+       },
+       {
+        "line": 12,
+        "tone": "bad",
+        "text": "`docs`와 `tries`는 메모리에만 있다. 꺼지면 사라진다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "상태·노드·엣지",
@@ -436,9 +335,9 @@
    ]
   },
   {
-   "short": "나란히 쓰다 충돌",
+   "short": "나란히 실행",
    "chapter": "problem",
-   "title": "동시에 돌리자 오류가 났다",
+   "title": "두 노드가 같은 칸에 동시에 쓰면?",
    "body": [
     "상품 검색과 후기 검색은 서로 기다릴 필요가 없다. 판단 노드에서 두 노드로 선을 그으면 **동시에** 돈다. 이렇게 함께 도는 한 묶음을 **슈퍼스텝(Superstep)**이라고 한다.",
     "그런데 둘 다 상태의 \"문서\" 칸에 쓴다. 누구 것을 남길지 정해져 있지 않으니 `InvalidUpdateError`가 난다.[^conflict]"
@@ -451,60 +350,26 @@
     "+ 후기 검색",
     "~ 두 노드가 동시에 실행"
    ],
-   "show": [
-    "user",
-    "judge",
-    {
-     "id": "search",
-     "pill": "문서에 씀",
-     "tone": "bad"
-    },
-    {
-     "id": "review",
-     "pill": "문서에 씀",
-     "tone": "bad"
-    },
-    "answer",
-    "clash"
-   ],
-   "links": [
-    "user>judge",
-    {
-     "from": "judge",
-     "to": "search",
-     "bend": "y"
-    },
-    {
-     "from": "judge",
-     "to": "review",
-     "bend": "y"
-    },
-    "search>answer",
-    "review>answer"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "judge",
-      "search",
-      "answer"
-     ],
-     "kind": "fail",
-     "rate": 0.8,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "judge",
-      "review",
-      "answer"
-     ],
-     "kind": "fail",
-     "rate": 0.8,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "두 노드가 동시에 끝났다. 상태의 `docs`에는 무엇이 남을까?",
+    "code": "class State(TypedDict):\n    question: str\n    docs: list\n\ndef search(s): return {\"docs\": [\"상품 8\"]}\ndef review(s): return {\"docs\": [\"후기 3\"]}\n\ngraph.add_edge(\"judge\", \"search\")\ngraph.add_edge(\"judge\", \"review\")   # 둘이 함께 돈다",
+    "options": [
+     {
+      "t": "나중에 끝난 쪽의 값",
+      "why": "덮어쓰기는 노드가 **차례로** 돌 때의 이야기다. 같은 묶음에서는 누가 나중인지 정해져 있지 않다."
+     },
+     {
+      "t": "두 결과를 합친 `[상품 8, 후기 3]`",
+      "why": "원하는 결과지만 저절로 되지는 않는다. 합치는 규칙을 직접 적어야 한다."
+     },
+     {
+      "t": "아무것도. 오류가 난다",
+      "why": "`InvalidUpdateError`다. 누구 것을 남길지 모르니 멈춘다. 조용히 하나를 버리는 것보다 낫다.",
+      "ok": true
+     }
+    ]
+   }
   },
   {
    "short": "리듀서",
@@ -521,62 +386,33 @@
    "changes": [
     "~ 문서 → 두 결과를 합침"
    ],
-   "show": [
-    "user",
-    "judge",
-    {
-     "id": "search",
-     "pill": "+ 상품 8",
-     "tone": "ok"
-    },
-    {
-     "id": "review",
-     "pill": "+ 후기 3",
-     "tone": "ok"
-    },
-    {
-     "id": "answer",
-     "pill": "문서 2개",
-     "tone": "ok"
-    },
-    "red"
-   ],
-   "links": [
-    "user>judge",
-    {
-     "from": "judge",
-     "to": "search",
-     "bend": "y"
-    },
-    {
-     "from": "judge",
-     "to": "review",
-     "bend": "y"
-    },
-    "search>answer",
-    "review>answer"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "judge",
-      "search",
-      "answer"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "judge",
-      "review",
-      "answer"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "합치는 규칙을 타입 옆에 적는다",
+      "tone": "ok",
+      "code": "class State(TypedDict):\n    question: str\n    docs: Annotated[list, operator.add]\n    messages: Annotated[list, add_messages]\n    tries: int",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "이어 붙인다. `[상품 8]` + `[후기 3]` = `[상품 8, 후기 3]`"
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "대화용. 새 메시지는 붙이고 같은 번호는 고친다."
+       },
+       {
+        "line": 5,
+        "tone": "neutral",
+        "text": "규칙이 없으면 새 값으로 덮어쓴다. 횟수에는 이것이 맞다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "되돌아가기",
@@ -850,59 +686,61 @@
     "+ 환불",
     "~ 환불 → 두 번 실행"
    ],
-   "show": [
-    "user",
-    "judge",
-    {
-     "id": "refund",
-     "pill": "두 번 실행",
-     "tone": "bad"
-    },
-    "answer",
-    {
-     "id": "ckpt",
-     "pill": "환불 앞까지",
-     "tone": "warn"
-    },
-    "twice"
-   ],
-   "links": [
-    "user>judge",
-    "judge>refund",
-    "refund>answer",
-    {
-     "from": "judge",
-     "to": "ckpt",
-     "dashed": true
-    },
-    {
-     "from": "ckpt",
-     "to": "refund",
-     "dashed": true,
-     "label": "이어서"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "judge",
-      "refund"
-     ],
-     "kind": "fail",
-     "rate": 0.7,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "ckpt",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 0.8,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "그래프",
+     "체크포인트",
+     "결제사"
+    ],
+    "messages": [
+     {
+      "from": "그래프",
+      "to": "체크포인트",
+      "text": "환불 노드 **앞**까지 저장",
+      "tone": "ok"
+     },
+     {
+      "from": "그래프",
+      "to": "결제사",
+      "text": "52,000원 환불"
+     },
+     {
+      "from": "결제사",
+      "to": "그래프",
+      "text": "완료",
+      "tone": "ok"
+     },
+     {
+      "at": "그래프",
+      "text": "저장하기 직전에 꺼짐",
+      "tone": "bad"
+     },
+     {
+      "gap": "다시 켜서 이어서 실행"
+     },
+     {
+      "from": "체크포인트",
+      "to": "그래프",
+      "text": "환불 노드부터"
+     },
+     {
+      "from": "그래프",
+      "to": "결제사",
+      "text": "52,000원 환불 — **두 번째**",
+      "tone": "bad"
+     },
+     {
+      "gap": "저장해 둔 번호를 멱등 키로 함께 보내면"
+     },
+     {
+      "from": "결제사",
+      "to": "그래프",
+      "text": "이미 처리한 번호다. 처음 결과를 돌려준다",
+      "tone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "사람에게 묻기",
@@ -920,65 +758,38 @@
     "+ 상담원",
     "~ 환불 → 승인 뒤 실행"
    ],
-   "show": [
-    "user",
-    "judge",
-    {
-     "id": "refund",
-     "pill": "승인 대기",
-     "tone": "warn"
-    },
-    "answer",
-    "ckpt",
-    {
-     "id": "human",
-     "pill": "승인",
-     "tone": "ok"
-    },
-    "wait"
-   ],
-   "links": [
-    "user>judge",
-    "judge>refund",
-    "refund>answer",
-    {
-     "from": "judge",
-     "to": "ckpt",
-     "dashed": true
-    },
-    "human>refund"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "judge",
-      "refund"
-     ],
-     "kind": "request",
-     "rate": 0.6,
-     "back": false
-    },
-    {
-     "route": [
-      "judge",
-      "ckpt"
-     ],
-     "kind": "write",
-     "rate": 0.6,
-     "back": false
-    },
-    {
-     "route": [
-      "human",
-      "refund",
-      "answer"
-     ],
-     "kind": "cache",
-     "rate": 0.8,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "순서가 중요하다",
+      "tone": "warn",
+      "code": "def refund_node(state):\n    order = find_order(state[\"order_no\"])\n    ok = interrupt(f\"{order.price}원을 환불할까요?\")\n    if ok:\n        pay.refund(order, key=state[\"refund_key\"])\n    return {\"refunded\": ok}\n\n# 며칠 뒤, 상담원이 승인하면\ngraph.invoke(Command(resume=True), config={\"configurable\": {\"thread_id\": \"상담-7\"}})",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "이어서 실행하면 이 줄도 **다시** 돈다. 읽기만 하니 괜찮다."
+       },
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "여기서 멈춘다. 상태는 저장되고 아무것도 돌지 않는다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "돈이 나가는 일은 `interrupt` 뒤에. 멱등 키도 함께 보낸다."
+       },
+       {
+        "line": 9,
+        "tone": "info",
+        "text": "같은 `thread_id`로 불러야 멈춘 자리를 찾는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -995,68 +806,64 @@
    "changes": [
     "~ 체크포인트 → 보관 기간 필요"
    ],
-   "show": [
-    "user",
-    "judge",
-    "search",
-    "order",
-    "answer",
-    {
-     "id": "ckpt",
-     "load": 88
-    },
-    "pick"
-   ],
-   "links": [
-    "user>judge",
-    {
-     "from": "judge",
-     "to": "search",
-     "bend": "y"
-    },
-    {
-     "from": "judge",
-     "to": "order",
-     "bend": "y"
-    },
-    "search>answer",
-    "order>answer",
-    {
-     "from": "judge",
-     "to": "ckpt",
-     "dashed": true
+   "view": {
+    "type": "decide",
+    "start": "branch",
+    "nodes": {
+     "branch": {
+      "q": "갈림길이나 되돌아가는 길이 있나?",
+      "options": [
+       [
+        "있다",
+        "long"
+       ],
+       [
+        "없다. 차례로 부르면 끝난다",
+        "wait"
+       ]
+      ]
+     },
+     "long": {
+      "q": "모델이 도구를 골라 되풀이하는 **보통의** 모양인가?",
+      "options": [
+       [
+        "그렇다",
+        "agent"
+       ],
+       [
+        "정해진 순서와 섞여 있다",
+        "graph"
+       ]
+      ]
+     },
+     "wait": {
+      "q": "중간에 사람을 기다리거나, 꺼지면 이어서 해야 하나?",
+      "options": [
+       [
+        "그렇다",
+        "graph"
+       ],
+       [
+        "아니다",
+        "fn"
+       ]
+      ]
+     },
+     "agent": {
+      "result": "LangChain `create_agent`",
+      "why": "그 안도 LangGraph다. 모자라면 그때 직접 그린다."
+     },
+     "graph": {
+      "result": "LangGraph로 그린다",
+      "why": "흐름이 눈에 보이고, 저장과 멈춤을 얻는다. 체크포인트의 보관 기간도 함께 정한다."
+     },
+     "fn": {
+      "result": "평범한 함수",
+      "why": "그래프는 읽을 것만 늘린다. 함수 세 개를 차례로 부르면 된다.",
+      "tone": "info"
+     }
     }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "judge",
-      "search",
-      "answer"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "judge",
-      "order",
-      "answer"
-     ],
-     "kind": "request",
-     "rate": 0.5
-    },
-    {
-     "route": [
-      "judge",
-      "ckpt"
-     ],
-     "kind": "write",
-     "rate": 1.4,
-     "back": false
-    }
-   ]
+   }
   },
   {
    "short": "정리",
