@@ -79,6 +79,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [OpenAI API](entities/openai-api.md) - 기억이 없는 모델을 HTTP로 부르면서 대화, 비용, Streaming, Function Calling, Structured Outputs, 429를 앱이 책임지는 방법.
 * [MCP](entities/mcp.md) - AI 앱(Host)과 바깥 도구를 잇는 공개 규격. Tools·Resources·Prompts, stdio와 Streamable HTTP, Tool Poisoning과 OAuth 2.1까지.
 * [임베딩 모델](entities/embedding-models.md) - 글을 벡터로 바꾸는 모델. Prompt·max_seq_length·Re-indexing에서 조용히 나는 사고와 Reranker, Quantization, 모델 고르기까지.
+* [한국어 형태소 분석과 BM25](entities/korean-morphology.md) - 한국어 키워드 검색이 0건이 되는 이유와 고치는 방법. 형태소 분석과 Viterbi, 사용자 사전과 decompound, BM25의 TF·IDF·문서 길이, KoNLPy·Kiwi·nori 비교, 평가까지.
 * [PyMuPDF와 문서 parsing](entities/pymupdf.md) - PDF에서 텍스트와 table을 꺼내 RAG에 넘기는 방법. 좌표만 있는 PDF, 다단과 reading order, table 추출, OCR, chunking, hidden text, AGPL 라이선스까지.
 * [pandas와 NumPy](entities/pandas-numpy.md) - Python에서 table과 배열을 다루는 라이브러리. ndarray와 vectorization, broadcasting, index alignment, Copy-on-Write, merge 검증, dtype과 메모리까지.
 * [scikit-learn과 XGBoost](entities/scikit-learn.md) - table 데이터로 분류, 예측, 군집을 하는 Python 머신러닝 도구. data leakage와 Pipeline, metric과 threshold, cross-validation, gradient boosting, 저장과 운영까지.

@@ -104,7 +104,7 @@
 - [x] OpenAI API
 - [x] MCP
 - [x] 임베딩 모델 (Sentence Transformers, Hugging Face)
-- [ ] 한국어 형태소 분석과 BM25 (KoNLPy)
+- [x] 한국어 형태소 분석과 BM25 (KoNLPy)
 - [ ] PyMuPDF
 - [x] pandas와 NumPy
 - [ ] scikit-learn (XGBoost)
