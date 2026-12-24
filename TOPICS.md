@@ -60,7 +60,7 @@
 - [x] Spring Boot
 - [x] Spring Security
 - [x] JPA와 Hibernate (Querydsl)
-- [ ] MyBatis
+- [x] MyBatis
 - [ ] Spring Batch
 - [x] WebClient와 WebFlux
 - [ ] Spring Cache와 Caffeine
