@@ -16,7 +16,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # 데이터 저장과 처리
 
-* [중복 저장 막기](concepts/duplicate-save.md) - 두 번 클릭과 동시 요청으로 같은 데이터가 두 번 저장되는 것을 화면, 서버, 데이터베이스의 층으로 막는 방법.
+* [중복 저장 막기](concepts/duplicate-save.md) - Double Submit과 race condition으로 같은 데이터가 두 번 저장되는 것을 in-flight flag, Unique Index, Idempotency Key로 막는 방법과 UPSERT, Lock, Outbox, 중복 정리까지.
 * [데이터 이관](concepts/data-migration.md) - 옛 시스템의 데이터를 새 데이터베이스로 옮기면서 조용히 빠지는 데이터를 찾아내고, 여러 번 돌려도 안전하게 만드는 방법.
 * [배치 처리](concepts/batch-processing.md) - 파일 수천 개를 밤새 처리하면서 하나의 실패를 가두고, 다시 돌려도 안전하고, 조용한 실패를 찾아내는 방법.
 
