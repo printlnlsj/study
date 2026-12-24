@@ -126,7 +126,7 @@ PRIMARY KEY 순서로 row를 저장하는 InnoDB 위에서 도는 오픈 소스 
 - **InnoDB**: MySQL의 기본 storage engine. 트랜잭션, row lock, 복구를 맡는다.
 - **Clustered Index**: PRIMARY KEY 순서로 정렬된 B-tree. 끝에 row 전체가 들어 있다.
 - **Secondary Index**: 나머지 인덱스. 끝에 PRIMARY KEY 값이 들어 있다.
-- **Covering Index**: 필요한 column이 모두 있어 Clustered Index로 가지 않아도 되는 인덱스.
+- **Covering Index**: 필요한 컬럼이 모두 있어 Clustered Index로 가지 않아도 되는 인덱스.
 - **Undo log**: row의 옛 버전. rollback과 snapshot 조회에 쓴다.
 - **Gap Lock / Next-Key Lock**: 인덱스의 빈 구간을 잠그는 lock / row와 그 앞 구간을 함께 잠그는 lock.
 - **Metadata Lock**: table 구조를 지키는 lock. 트랜잭션이 끝날 때까지 잡고 있다.
@@ -188,13 +188,13 @@ SET sql_mode = '';
 INSERT INTO n VALUES (3000000000);  -- 경고만 나오고 2147483647이 들어간다
 ```
 
-옛 서비스에서 `sql_mode`를 비워 둔 곳이 있다. 업그레이드 전에 확인한다. 또 문자열과 숫자를 비교하면 문자열을 숫자로 바꾼다. `'abc' = 0`은 참이고, `VARCHAR` column에 `code = 1`로 조회하면 인덱스를 못 쓴다. 값의 자료형을 column에 맞춘다.
+옛 서비스에서 `sql_mode`를 비워 둔 곳이 있다. 업그레이드 전에 확인한다. 또 문자열과 숫자를 비교하면 문자열을 숫자로 바꾼다. `'abc' = 0`은 참이고, `VARCHAR` 컬럼에 `code = 1`로 조회하면 인덱스를 못 쓴다. 값의 자료형을 컬럼에 맞춘다.
 
 ## 인덱스와 EXPLAIN
 
 Clustered Index, Covering Index, 무작위 PRIMARY KEY의 비용은 단계에서 다뤘다. PRIMARY KEY가 없으면 InnoDB는 `NOT NULL`인 첫 `UNIQUE`를 쓰고, 그것도 없으면 숨은 row ID를 만든다.[^my-idx] 항상 직접 정한다.
 
-`EXPLAIN`에서 볼 column은 넷이다.[^my-explain]
+`EXPLAIN`에서 볼 컬럼은 넷이다.[^my-explain]
 
 | column | 좋은 값 | 의심할 값 |
 |---|---|---|
@@ -210,7 +210,7 @@ Clustered Index, Covering Index, 무작위 PRIMARY KEY의 비용은 단계에서
    (cost=5.6 rows=16) (actual time=0.0355..0.0366 rows=16 loops=1)
 ```
 
-- **Composite Index**는 왼쪽 column부터 쓴다. `(a, b)`는 `a`로 찾을 때와 `a, b`로 찾을 때 쓰이고 `b`만으로는 대개 쓰이지 않는다.[^my-multi]
+- **Composite Index**는 왼쪽 컬럼부터 쓴다. `(a, b)`는 `a`로 찾을 때와 `a, b`로 찾을 때 쓰이고 `b`만으로는 대개 쓰이지 않는다.[^my-multi]
 - `FOREIGN KEY`를 만들면 참조하는 쪽 인덱스도 자동으로 생긴다. PostgreSQL과 다르다.
 - **Invisible Index**: 지우기 전에 `ALTER TABLE t ALTER INDEX i INVISIBLE`로 optimizer에게만 숨겨 본다. 문제가 생기면 바로 되돌린다.
 - Partial Index는 없다. 함수 결과에는 Functional Index `((lower(email)))`를 쓴다. 괄호가 두 겹이다.
@@ -249,14 +249,14 @@ character set은 글자를 바이트로 적는 방법이고 collation은 비교�
 | `ci` / `cs` | 대소문자를 구분하지 않음 / 구분 |
 | `bin` | 코드 값 그대로 비교 |
 
-- 로그인 id, 쿠폰 코드, 토큰처럼 **정확히 같아야 하는 값**은 column에 `COLLATE utf8mb4_0900_as_cs`나 `utf8mb4_bin`을 준다.
+- 로그인 id, 쿠폰 코드, 토큰처럼 **정확히 같아야 하는 값**은 컬럼에 `COLLATE utf8mb4_0900_as_cs`나 `utf8mb4_bin`을 준다.
 - `0900` collation은 끝의 공백도 구분한다(NO PAD). 옛 collation은 무시한다(PAD SPACE).[^my-coll]
 - `LENGTH('한')`은 3(바이트), `CHAR_LENGTH('한')`은 1(글자)이다.
 
 바꿀 때는 두 문장을 구분한다.
 
 ```sql
-ALTER TABLE users DEFAULT CHARACTER SET utf8mb4;       -- 앞으로 추가할 column만
+ALTER TABLE users DEFAULT CHARACTER SET utf8mb4;       -- 앞으로 추가할 컬럼만
 ALTER TABLE users CONVERT TO CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;                          -- 있는 데이터까지
 ```
@@ -269,7 +269,7 @@ ALTER TABLE users CONVERT TO CHARACTER SET utf8mb4
 |---|---|---|
 | `INSERT ... ON DUPLICATE KEY UPDATE` | 고친다 | `UNIQUE`가 여럿이면 어느 것과 부딪혔는지 모른다 |
 | `INSERT IGNORE` | 건너뛴다 | 중복 말고 **다른 오류도 경고로 바꾼다** |
-| `REPLACE` | 지우고 새로 넣는다 | 빠진 column이 기본값이 되고, `ON DELETE CASCADE`가 돈다 |
+| `REPLACE` | 지우고 새로 넣는다 | 빠진 컬럼이 기본값이 되고, `ON DELETE CASCADE`가 돈다 |
 
 `ON DUPLICATE KEY UPDATE`의 affected rows는 새로 넣으면 1, 고치면 2, 값이 그대로면 0이다.[^my-upsert] "몇 건 저장됐나"를 이 수로 세면 틀린다.
 
@@ -315,7 +315,7 @@ ALTER TABLE orders ADD COLUMN memo VARCHAR(100), ALGORITHM=INSTANT;
 
 ## JSON, Full-Text Search, Partitioning
 
-**JSON**: 이진 형식으로 저장하고 `->>`로 꺼낸다. JSON column에는 바로 인덱스를 걸 수 없어서 **generated column**으로 뽑아 건다.
+**JSON**: 이진 형식으로 저장하고 `->>`로 꺼낸다. JSON 컬럼에는 바로 인덱스를 걸 수 없어서 **generated column**으로 뽑아 건다.
 
 ```sql
 CREATE TABLE products (
@@ -326,7 +326,7 @@ CREATE TABLE products (
 SELECT id FROM products WHERE color = 'black';
 ```
 
-배열 안의 값을 찾으려면 Multi-Valued Index를 쓴다. JSON 조건이 많아지면 column으로 빼는 것이 먼저다.
+배열 안의 값을 찾으려면 Multi-Valued Index를 쓴다. JSON 조건이 많아지면 컬럼으로 빼는 것이 먼저다.
 
 **Full-Text Search**: 한국어는 기본 parser로 잘 안 된다. 조사가 붙은 채로 한 단어가 되기 때문이다. 글자를 두 개씩 자르는 **ngram parser**를 쓴다.[^my-ngram]
 
@@ -344,7 +344,7 @@ WHERE MATCH(title) AGAINST('인덱스' IN BOOLEAN MODE);   -- '인덱스를 정�
 | 쓰는 이유 | 오래된 데이터를 `ALTER TABLE ... DROP PARTITION`으로 한 번에 지운다 |
 | 제약 | `PRIMARY KEY`와 모든 `UNIQUE`에 partition key가 들어가야 한다 (`ERROR 1503`) |
 | 제약 | `FOREIGN KEY`를 쓸 수 없다 |
-| 확인 | `EXPLAIN`의 `partitions` column에 읽는 partition만 나오는지 |
+| 확인 | `EXPLAIN`의 `partitions` 컬럼에 읽는 partition만 나오는지 |
 
 ## Replication과 고가용성
 
@@ -457,7 +457,7 @@ LTS와 Innovation 두 갈래로 나온다. 8.4가 첫 LTS다.[^my-rel]
 
 1. `mysql_native_password`가 기본으로 꺼져 있다. 이 방식의 계정은 접속할 수 없다.
 2. `MASTER`, `SLAVE`가 들어간 복제 문장이 없어졌다.
-3. `UNIQUE`가 아닌 column을 가리키는 `FOREIGN KEY`를 새로 만들 수 없다.
+3. `UNIQUE`가 아닌 컬럼을 가리키는 `FOREIGN KEY`를 새로 만들 수 없다.
 4. InnoDB 기본값이 많이 바뀌었다. `innodb_io_capacity`는 200에서 10,000, `innodb_adaptive_hash_index`는 ON에서 OFF다.
 
 순서는 이렇다. MySQL Shell의 Upgrade Checker로 검사한다. 백업으로 만든 시험 서버를 올려 실제 쿼리를 돌린다. replica부터 올리고 승격한다. 올린 데이터 파일을 옛 버전으로 **그대로 열 수는 없다**. 올리기 직전의 백업을 남겨 둔다.
@@ -477,7 +477,7 @@ LTS와 Innovation 두 갈래로 나온다. 8.4가 첫 LTS다.[^my-rel]
 
 InnoDB의 table은 PRIMARY KEY 순서로 정렬된 B-tree이고, 끝에 row 전체가 있다. 이것이 Clustered Index다. 다른 인덱스는 Secondary Index이고 끝에 PRIMARY KEY 값이 있다.[^my-idx]
 
-그래서 Secondary Index로 찾으면 Clustered Index를 한 번 더 내려간다. 필요한 column이 모두 Secondary Index에 있으면 이 과정이 없어지는데, 그것이 Covering Index다. PRIMARY KEY를 짧게 두는 이유도 모든 Secondary Index에 복사되기 때문이다.
+그래서 Secondary Index로 찾으면 Clustered Index를 한 번 더 내려간다. 필요한 컬럼이 모두 Secondary Index에 있으면 이 과정이 없어지는데, 그것이 Covering Index다. PRIMARY KEY를 짧게 두는 이유도 모든 Secondary Index에 복사되기 때문이다.
 
 ## Gap Lock은 무엇이고 어떤 문제를 만드나요?
 
@@ -501,7 +501,7 @@ Gap Lock끼리는 충돌하지 않는다. 그래서 두 트랜잭션이 없는 �
 
 먼저 어떤 방법으로 도는지 확인한다. `ALGORITHM=INSTANT`나 `ALGORITHM=INPLACE, LOCK=NONE`을 적으면 안 될 때 오류로 멈춘다.[^my-ddl] `lock_wait_timeout`을 몇 초로 줄여 Metadata Lock 대기가 뒤의 조회를 막지 않게 한다.
 
-자료형 변경처럼 COPY가 필요하면 새 column을 추가해 옮기거나 `gh-ost` 같은 도구를 쓴다. replica가 얼마나 밀리는지도 함께 본다.
+자료형 변경처럼 COPY가 필요하면 새 컬럼을 추가해 옮기거나 `gh-ost` 같은 도구를 쓴다. replica가 얼마나 밀리는지도 함께 본다.
 
 ## utf8과 utf8mb4는 무엇이 다른가요?
 

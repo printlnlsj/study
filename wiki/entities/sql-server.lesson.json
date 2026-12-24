@@ -608,12 +608,12 @@
    "chapter": "problem",
    "title": "CONVERT_IMPLICIT: 타입이 달라 인덱스를 못 탄다",
    "body": [
-    "Blocking을 없앴는데도 회원번호 조회가 느리다. `member_no`에는 인덱스가 있다. 그런데 이 column은 `varchar`이고, JDBC 드라이버는 문자열 파라미터를 기본으로 **`nvarchar`**로 보낸다.[^jdbcprops]",
+    "Blocking을 없앴는데도 회원번호 조회가 느리다. `member_no`에는 인덱스가 있다. 그런데 이 컬럼은 `varchar`이고, JDBC 드라이버는 문자열 파라미터를 기본으로 **`nvarchar`**로 보낸다.[^jdbcprops]",
     "타입이 다르면 우선순위가 낮은 쪽을 바꾼다. `varchar`가 낮아서,[^precedence] 파라미터가 아니라 **column 쪽**에 `CONVERT_IMPLICIT`가 씌워진다. 결과는 인덱스를 끝까지 훑는 Index Scan이거나, 범위로 넓게 찾은 뒤 다시 거르는 느린 Seek이다. 어느 쪽이 될지는 collation에 따라 다르다(추론).[^sqlcat][^collation]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "`nvarchar` column이 섞인 DB에서 이 옵션만 끄면 code page에 없는 글자를 잃는다. 그런 값은 `setNString`으로 보낸다.[^jdbcprops]"
+    "text": "`nvarchar` 컬럼이 섞인 DB에서 이 옵션만 끄면 code page에 없는 글자를 잃는다. 그런 값은 `setNString`으로 보낸다.[^jdbcprops]"
    },
    "changes": [
     "~ 회원번호 조회 → CONVERT_IMPLICIT"
@@ -647,7 +647,7 @@
        {
         "line": 2,
         "tone": "ok",
-        "text": "파라미터가 `varchar`로 가서 column에 변환이 안 붙는다. 바로 Index Seek이 된다."
+        "text": "파라미터가 `varchar`로 가서 컬럼에 변환이 안 붙는다. 바로 Index Seek이 된다."
        }
       ]
      }
@@ -815,14 +815,14 @@
         "c2"
        ],
        [
-        "Scan이고 조건 column에 인덱스가 없다",
+        "Scan이고 조건 컬럼에 인덱스가 없다",
         "c3"
        ]
       ]
      },
      "c1": {
-      "result": "파라미터 타입을 column과 맞춘다",
-      "why": "`sendStringParametersAsUnicode=false`로 두거나 column을 `nvarchar`로 바꾼다.",
+      "result": "파라미터 타입을 컬럼과 맞춘다",
+      "why": "`sendStringParametersAsUnicode=false`로 두거나 컬럼을 `nvarchar`로 바꾼다.",
       "tone": "ok"
      },
      "c2": {
@@ -832,7 +832,7 @@
      },
      "c3": {
       "result": "인덱스를 만든다",
-      "why": "`=` 조건 column을 key로, 더 필요한 column은 `INCLUDE`로 넣는다.",
+      "why": "`=` 조건 컬럼을 key로, 더 필요한 컬럼은 `INCLUDE`로 넣는다.",
       "tone": "ok"
      }
     }
@@ -955,7 +955,7 @@
    "chapter": "summary",
    "title": "Lock을 먼저 보고, 다음에 실행 계획을 본다",
    "body": [
-    "- **Blocking**: 기본 `READ COMMITTED`는 읽기도 Lock을 잡아서 쓰기에 막힌다.\n- **RCSI**: 읽기가 row version을 보게 한다. 쓰기끼리는 여전히 막는다.\n- **NOLOCK**: dirty read뿐 아니라 빠진 row, 두 번 읽은 row까지 나온다.\n- **Lock Escalation**: 큰 수정은 5,000개보다 작게 나눠 커밋한다.\n- **Implicit Conversion**: JDBC의 `nvarchar` 파라미터와 `varchar` column을 맞춘다.\n- **Parameter Sniffing**: 값마다 row 수가 크게 다르면 계획 하나로는 모자란다."
+    "- **Blocking**: 기본 `READ COMMITTED`는 읽기도 Lock을 잡아서 쓰기에 막힌다.\n- **RCSI**: 읽기가 row version을 보게 한다. 쓰기끼리는 여전히 막는다.\n- **NOLOCK**: dirty read뿐 아니라 빠진 row, 두 번 읽은 row까지 나온다.\n- **Lock Escalation**: 큰 수정은 5,000개보다 작게 나눠 커밋한다.\n- **Implicit Conversion**: JDBC의 `nvarchar` 파라미터와 `varchar` 컬럼을 맞춘다.\n- **Parameter Sniffing**: 값마다 row 수가 크게 다르면 계획 하나로는 모자란다."
    ],
    "callout": {
     "kind": "tip",

@@ -559,7 +559,7 @@ cloud 쪽 신뢰 조건에 저장소와 branch나 environment를 **반드시** �
 | Canary | 일부 사용자에게 먼저 | 비율을 0으로 | 지표를 볼 준비가 필요하다 |
 
 - **test한 Image를 그대로 배포한다.** 배포할 때 다시 build하면 test한 것과 다른 것이 나갈 수 있다.
-- 두 버전이 함께 도는 동안 DB schema는 양쪽에 맞아야 한다. [Flyway](flyway.md)에서 column을 더하고, 옮기고, 지우는 순서를 나눈다.
+- 두 버전이 함께 도는 동안 DB schema는 양쪽에 맞아야 한다. [Flyway](flyway.md)에서 컬럼을 더하고, 옮기고, 지우는 순서를 나눈다.
 - 서버가 Registry를 지켜보다 스스로 가져가는 방식을 **GitOps**(Argo CD, Flux)라고 한다. CI가 운영 서버의 권한을 갖지 않아도 된다.
 
 ## 실패 디버깅

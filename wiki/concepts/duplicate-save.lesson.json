@@ -438,7 +438,7 @@
    "chapter": "solution",
    "title": "세 번째 layer: Unique Index가 마지막에 막는다",
    "body": [
-    "주문번호 column에 **Unique Index**를 만든다. 같은 값을 가진 row가 둘 있을 수 없게 데이터베이스가 직접 지킨다.[^pg-unique]",
+    "주문번호 컬럼에 **Unique Index**를 만든다. 같은 값을 가진 row가 둘 있을 수 없게 데이터베이스가 직접 지킨다.[^pg-unique]",
     "A가 `INSERT`하고 아직 커밋하지 않았을 때 B가 같은 값을 넣으면, B는 A의 트랜잭션이 끝날 때까지 **기다린다**. A가 커밋하면 B는 unique violation 오류를 받고, A가 rollback하면 B가 들어간다.[^pg-check]"
    ],
    "callout": {

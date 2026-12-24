@@ -164,7 +164,7 @@
    "title": "Clustered Index까지 가지 않으면 더 싸다",
    "body": [
     "주문 100만 row에서 회원 한 명을 찾는 데 인덱스 없이는 111ms, `idx_member`를 만든 뒤에는 0.04ms였다.",
-    "필요한 column이 모두 Secondary Index에 있으면 Clustered Index로 가지 않는다. 이것을 **Covering Index**라고 하고, `EXPLAIN`의 `Extra`에 `Using index`로 나온다. `id`는 모든 Secondary Index에 들어 있으므로 따로 넣지 않아도 된다."
+    "필요한 컬럼이 모두 Secondary Index에 있으면 Clustered Index로 가지 않는다. 이것을 **Covering Index**라고 하고, `EXPLAIN`의 `Extra`에 `Using index`로 나온다. `id`는 모든 Secondary Index에 들어 있으므로 따로 넣지 않아도 된다."
    ],
    "callout": {
     "kind": "tip",
@@ -215,7 +215,7 @@
    ],
    "callout": {
     "kind": "tip",
-    "text": "밖에 보이는 id로 UUID가 필요하면 PRIMARY KEY는 `BIGINT AUTO_INCREMENT`로 두고 UUID는 `UNIQUE` column으로 뺀다. 꼭 PRIMARY KEY로 써야 하면 시각 순서인 UUIDv7을 `BINARY(16)`에 넣는다."
+    "text": "밖에 보이는 id로 UUID가 필요하면 PRIMARY KEY는 `BIGINT AUTO_INCREMENT`로 두고 UUID는 `UNIQUE` 컬럼으로 뺀다. 꼭 PRIMARY KEY로 써야 하면 시각 순서인 UUIDv7을 `BINARY(16)`에 넣는다."
    },
    "view": {
     "type": "table",
@@ -446,7 +446,7 @@
    ],
    "callout": {
     "kind": "warn",
-    "text": "collation이 다른 column끼리 JOIN하면 `Illegal mix of collations` 오류가 난다. 5.7에서 온 table(`utf8mb4_general_ci`)과 새 table이 섞일 때 흔하다."
+    "text": "collation이 다른 컬럼끼리 JOIN하면 `Illegal mix of collations` 오류가 난다. 5.7에서 온 table(`utf8mb4_general_ci`)과 새 table이 섞일 때 흔하다."
    },
    "view": {
     "type": "table",

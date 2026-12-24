@@ -316,9 +316,9 @@ END
 
 **Clustered Index**는 table 그 자체다. 모든 row가 key 순서로 여기 들어 있다. `PRIMARY KEY`를 만들면 기본으로 clustered가 된다. 없으면 정렬되지 않은 **Heap**이 되고, 공식 문서는 거의 모든 table에 clustered를 두라고 한다.[^ixguide]
 
-**Nonclustered Index**는 일부 column만 따로 정렬한 사본이다. 각 항목에 clustered key가 함께 들어간다. 그래서 clustered key는 **짧고, 유일하고, 안 바뀌고, 계속 커지는 값**이 좋다. `bigint IDENTITY`가 맞고, 무작위 `uniqueidentifier`는 16바이트에 순서도 뒤죽박죽이라 불리하다.
+**Nonclustered Index**는 일부 컬럼만 따로 정렬한 사본이다. 각 항목에 clustered key가 함께 들어간다. 그래서 clustered key는 **짧고, 유일하고, 안 바뀌고, 계속 커지는 값**이 좋다. `bigint IDENTITY`가 맞고, 무작위 `uniqueidentifier`는 16바이트에 순서도 뒤죽박죽이라 불리하다.
 
-**Key Lookup**은 nonclustered index에서 찾은 뒤, 모자란 column을 가지러 clustered index에 row마다 다시 가는 동작이다. `INCLUDE`로 column을 덧붙이면 인덱스만 읽고 끝난다. 이런 인덱스를 **Covering Index**라고 한다.[^include]
+**Key Lookup**은 nonclustered index에서 찾은 뒤, 모자란 컬럼을 가지러 clustered index에 row마다 다시 가는 동작이다. `INCLUDE`로 컬럼을 덧붙이면 인덱스만 읽고 끝난다. 이런 인덱스를 **Covering Index**라고 한다.[^include]
 
 ```sql
 CREATE NONCLUSTERED INDEX ix_orders_member
@@ -329,11 +329,11 @@ WHERE deleted_at IS NULL;
 
 | 인덱스 | 언제 쓰나 | 조심할 것 |
 |---|---|---|
-| `INCLUDE` | 조회 column이 몇 개 더 필요할 때 | column이 늘수록 쓰기가 느려진다 |
+| `INCLUDE` | 조회 컬럼이 몇 개 더 필요할 때 | 컬럼이 늘수록 쓰기가 느려진다 |
 | Filtered (`WHERE`) | 일부 row만 자주 찾을 때 | 쿼리 조건이 그 안에 들어야 쓰인다 |
 | Columnstore | 많은 row를 합산하는 분석 | 한 row씩 찾고 고치는 일에는 안 맞는다 |
 
-순서는 `=`로 찾는 column을 앞에, 범위와 정렬 column을 뒤에 둔다. Columnstore는 column별로 압축해 저장하는 방식으로, 분석 쿼리에서 최대 10배까지 빨라질 수 있다고 한다.[^columnstore]
+순서는 `=`로 찾는 컬럼을 앞에, 범위와 정렬 컬럼을 뒤에 둔다. Columnstore는 컬럼별로 압축해 저장하는 방식으로, 분석 쿼리에서 최대 10배까지 빨라질 수 있다고 한다.[^columnstore]
 
 ## 실행 계획과 Query Store
 
@@ -347,7 +347,7 @@ SELECT id, amount FROM orders WHERE member_no = 'M0001234';
 | 보이는 것 | 뜻 | 할 일 |
 |---|---|---|
 | Index Seek | 필요한 곳만 찾아 읽는다 | 읽은 row 수까지 확인한다 |
-| Index Scan, Table Scan | 처음부터 끝까지 읽는다 | 조건 column에 인덱스가 있는지, 형 변환이 끼었는지 본다 |
+| Index Scan, Table Scan | 처음부터 끝까지 읽는다 | 조건 컬럼에 인덱스가 있는지, 형 변환이 끼었는지 본다 |
 | Key Lookup이 많다 | row마다 table로 다시 간다 | `INCLUDE`를 생각한다 |
 | 예상 row와 실제 row가 크게 다르다 | 통계가 낡았거나 Parameter Sniffing | `UPDATE STATISTICS`, 아래 방법 |
 | `CONVERT_IMPLICIT` | 타입이 안 맞는다 | 파라미터 타입을 맞춘다 |
@@ -405,9 +405,9 @@ UPDATE q SET status = 'RUNNING' OUTPUT inserted.id;
 | code page 밖 글자, 이모지 | 못 담는다 | 담는다 | 담는다 |
 | 언제부터 | 처음부터 | 처음부터 | 2019 |
 
-`varchar(10)`에 한글은 10자가 아니라 5자가 들어간다.[^varchar] 한글이 들어가는 column은 `nvarchar`가 기본 선택이다. 주문번호처럼 영문과 숫자만 있는 코드는 `varchar`가 절반 크기다.
+`varchar(10)`에 한글은 10자가 아니라 5자가 들어간다.[^varchar] 한글이 들어가는 컬럼은 `nvarchar`가 기본 선택이다. 주문번호처럼 영문과 숫자만 있는 코드는 `varchar`가 절반 크기다.
 
-문자열 상수 앞에는 `N`을 붙인다. `N'똠방각하 🎉'`에서 `N`을 빼면 먼저 DB의 code page로 바뀌면서 없는 글자가 깨진다.[^nvarchar] collation이 다른 두 column을 비교하면 오류가 나므로 `COLLATE DATABASE_DEFAULT`를 붙인다. `tempdb`의 collation이 다른 서버로 옮긴 뒤 자주 만난다.
+문자열 상수 앞에는 `N`을 붙인다. `N'똠방각하 🎉'`에서 `N`을 빼면 먼저 DB의 code page로 바뀌면서 없는 글자가 깨진다.[^nvarchar] collation이 다른 두 컬럼을 비교하면 오류가 나므로 `COLLATE DATABASE_DEFAULT`를 붙인다. `tempdb`의 collation이 다른 서버로 옮긴 뒤 자주 만난다.
 
 날짜는 `datetime2`를 쓴다. 옛 `datetime`은 .000, .003, .007초 단위로 반올림해서 자바가 보낸 시각과 어긋나고, 공식 문서도 새로 쓰지 말라고 한다.[^datetime] 돈은 `decimal(18,2)`로 둔다.
 
@@ -429,7 +429,7 @@ spring:
 |---|---|---|
 | `encrypt` | `true` (10.2부터) | 드라이버만 올렸는데 접속이 안 되는 첫째 원인 |
 | `trustServerCertificate` | `false` | `true`면 인증서를 검증하지 않는다. 개발용만 |
-| `sendStringParametersAsUnicode` | `true` | `varchar` column의 인덱스를 못 타게 한다 |
+| `sendStringParametersAsUnicode` | `true` | `varchar` 컬럼의 인덱스를 못 타게 한다 |
 | `lockTimeout` | -1 (무제한) | Blocking이 커넥션 풀을 말린다. 단위 ms |
 | `socketTimeout` | 0 (무제한) | 네트워크가 끊겨도 계속 기다린다. 단위 ms |
 | `useBulkCopyForBatchInsert` | `false` | 켜면 batch INSERT를 bulk copy로 보낸다 |
@@ -437,7 +437,7 @@ spring:
 
 모두 공식 문서의 기본값이다.[^jdbcprops] 옛 서버에 붙을 때 "PKIX path building failed"가 나오면 서버 인증서를 자바가 믿지 못한다는 뜻이다. 운영에서는 `trustServerCertificate=true`로 덮지 말고, 인증서를 truststore에 넣고 `trustStore`를 지정한다.
 
-`sendStringParametersAsUnicode=false`는 `varchar`만 쓰는 옛 DB에 잘 맞는다. `nvarchar` column이 섞여 있으면 그 값은 `setNString`으로 보내야 한다. 그냥 `setString`으로 보내면 code page에 없는 글자를 잃는다. 커넥션 풀과 트랜잭션 설정은 [Spring Boot](spring-boot.md)에서 다룬다.
+`sendStringParametersAsUnicode=false`는 `varchar`만 쓰는 옛 DB에 잘 맞는다. `nvarchar` 컬럼이 섞여 있으면 그 값은 `setNString`으로 보내야 한다. 그냥 `setString`으로 보내면 code page에 없는 글자를 잃는다. 커넥션 풀과 트랜잭션 설정은 [Spring Boot](spring-boot.md)에서 다룬다.
 
 ## 옛 시스템의 원본 DB로 쓸 때: 변경분 가져오기
 
@@ -458,7 +458,7 @@ WHERE rv > @last AND rv < MIN_ACTIVE_ROWVERSION()
 ORDER BY rv;
 ```
 
-**CDC**는 로그를 읽어 변경 전후를 별도 table에 쌓는다.[^cdc] 수집이 멈추면 로그가 잘리지 않아 디스크가 찬다. 그래서 켤 때 감시도 함께 붙인다. 원본에 table이나 column을 추가할 권한이 없는 경우가 많으니, 읽기 전용 계정과 허용된 방법부터 확인한다. 옮기는 순서와 검증은 [데이터 마이그레이션](../concepts/data-migration.md)에서 다룬다.
+**CDC**는 로그를 읽어 변경 전후를 별도 table에 쌓는다.[^cdc] 수집이 멈추면 로그가 잘리지 않아 디스크가 찬다. 그래서 켤 때 감시도 함께 붙인다. 원본에 table이나 컬럼을 추가할 권한이 없는 경우가 많으니, 읽기 전용 계정과 허용된 방법부터 확인한다. 옮기는 순서와 검증은 [데이터 마이그레이션](../concepts/data-migration.md)에서 다룬다.
 
 ## 보안: Login, User, RLS, TDE
 
@@ -557,9 +557,9 @@ rollback될 값을 읽는 dirty read만이 아니다. 읽는 도중에 page spli
 
 ## 인덱스가 있는데 Index Scan이 나옵니다. 어디부터 보나요?
 
-실행 계획에서 `CONVERT_IMPLICIT`를 찾는다. JDBC 드라이버는 기본으로 문자열을 `nvarchar`로 보낸다. column이 `varchar`면 우선순위가 높은 `nvarchar`로 **column 쪽을** 바꿔 비교하므로 인덱스를 제대로 못 쓴다.[^precedence][^sqlcat]
+실행 계획에서 `CONVERT_IMPLICIT`를 찾는다. JDBC 드라이버는 기본으로 문자열을 `nvarchar`로 보낸다. 컬럼이 `varchar`면 우선순위가 높은 `nvarchar`로 **column 쪽을** 바꿔 비교하므로 인덱스를 제대로 못 쓴다.[^precedence][^sqlcat]
 
-`varchar`만 쓰는 DB면 `sendStringParametersAsUnicode=false`를 준다. 그다음으로 column에 함수를 씌웠는지, 돌려받을 row가 너무 많아 scan이 나은 상황인지 본다.
+`varchar`만 쓰는 DB면 `sendStringParametersAsUnicode=false`를 준다. 그다음으로 컬럼에 함수를 씌웠는지, 돌려받을 row가 너무 많아 scan이 나은 상황인지 본다.
 
 ## 같은 쿼리가 어떤 회원만 느립니다. 왜 그런가요?
 

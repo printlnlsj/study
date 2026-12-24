@@ -157,9 +157,9 @@ CREATE TABLE order_items (order_id int REFERENCES orders, product text, price in
 
 처리 순서는 `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`다.[^pg-select] SQL Server 문서도 같은 순서를 적어 둔다.[^ms-select]
 
-- **`ORDER BY`가 없으면 순서도 없다.** 지금까지 id 순서로 나왔더라도 우연이다. 목록과 페이지네이션에는 유일한 column까지 넣어 순서를 고정한다.
+- **`ORDER BY`가 없으면 순서도 없다.** 지금까지 id 순서로 나왔더라도 우연이다. 목록과 페이지네이션에는 유일한 컬럼까지 넣어 순서를 고정한다.
 - **조건문은 `CASE`다.** 값을 바꾸거나 조건부 집계를 할 때 쓴다. `COALESCE(a, b)`는 `NULL`이 아닌 첫 값을 준다.
-- **조건 column에 함수를 씌우지 않는다.** `WHERE lower(email) = ...`는 `email`의 보통 인덱스를 쓰지 못한다. 범위 조건이나 표현식 인덱스로 바꾼다.
+- **조건 컬럼에 함수를 씌우지 않는다.** `WHERE lower(email) = ...`는 `email`의 보통 인덱스를 쓰지 못한다. 범위 조건이나 표현식 인덱스로 바꾼다.
 
 페이지네이션은 두 가지다.
 
@@ -195,7 +195,7 @@ LEFT JOIN orders o ON o.member_id = m.id
                   AND o.month = '11';      -- 4 rows: 다온, 라온은 id가 NULL
 ```
 
-1:N JOIN이 두 방향이면 row가 곱해진다(fan-out). 있는지만 확인하려면 JOIN 대신 `EXISTS`를 쓴다. `EXISTS`는 row를 늘리지 않는다. `NATURAL JOIN`은 이름이 같은 column을 모두 조건으로 쓴다. column이 추가되면 조용히 결과가 바뀌므로 쓰지 않는다.
+1:N JOIN이 두 방향이면 row가 곱해진다(fan-out). 있는지만 확인하려면 JOIN 대신 `EXISTS`를 쓴다. `EXISTS`는 row를 늘리지 않는다. `NATURAL JOIN`은 이름이 같은 컬럼을 모두 조건으로 쓴다. 컬럼이 추가되면 조용히 결과가 바뀌므로 쓰지 않는다.
 
 ## 집계: GROUP BY와 HAVING
 
@@ -220,9 +220,9 @@ GROUP BY m.id, m.name ORDER BY m.id;
 
 - row가 하나도 없으면 `sum`은 0이 아니라 `NULL`이다. 화면에 0이 필요하면 `COALESCE(sum(x), 0)`을 쓴다.
 - 집계 전 조건은 `WHERE`, 집계 후 조건은 `HAVING`이다. `WHERE`로 거를 수 있는 것을 `HAVING`에 쓰면 버릴 row까지 집계한다.
-- `SELECT`에는 `GROUP BY`에 있는 column이나 집계 함수만 쓴다. 어기면 PostgreSQL은 `must appear in the GROUP BY clause or be used in an aggregate function` 오류를 낸다.
+- `SELECT`에는 `GROUP BY`에 있는 컬럼이나 집계 함수만 쓴다. 어기면 PostgreSQL은 `must appear in the GROUP BY clause or be used in an aggregate function` 오류를 낸다.
 - 조건부 집계는 표준인 `count(*) FILTER (WHERE month = '11')`로 쓴다. 지원하지 않는 DB에서는 `count(CASE WHEN month = '11' THEN 1 END)`가 같은 답을 준다.
-- 소계와 총계는 `GROUP BY ROLLUP (month, status)`로 한 번에 낸다. 소계 row는 묶인 column이 `NULL`로 나온다.
+- 소계와 총계는 `GROUP BY ROLLUP (month, status)`로 한 번에 낸다. 소계 row는 묶인 컬럼이 `NULL`로 나온다.
 
 ## 서브쿼리와 CTE
 
@@ -364,9 +364,9 @@ ERROR:  new row for relation "stock" violates check constraint "stock_qty_check"
 
 | 단계 | 규칙 | 어긴 예 |
 |---|---|---|
-| 1NF | 한 column에 값 하나 | `products = '키보드,마우스'` |
-| 2NF | 복합 key의 일부에만 달린 column을 뗀다 | 주문 상품 table의 상품명 |
-| 3NF | key가 아닌 column에 달린 column을 뗀다 | 주문 table의 회원 등급 |
+| 1NF | 한 컬럼에 값 하나 | `products = '키보드,마우스'` |
+| 2NF | 복합 key의 일부에만 달린 컬럼을 뗀다 | 주문 상품 table의 상품명 |
+| 3NF | key가 아닌 컬럼에 달린 컬럼을 뗀다 | 주문 table의 회원 등급 |
 
 어기면 상품명을 바꿀 때 여러 row를 고쳐야 하고, 하나를 놓치면 서로 다른 답이 남는다. 반대로 **주문 당시 가격**은 복사해 두는 것이 맞다. 상품 가격이 바뀌어도 지난 주문은 그대로여야 하는 다른 사실이기 때문이다. 읽기 성능을 위해 일부러 중복을 두는 **역정규화(Denormalization)**는 느린 것을 확인한 뒤에 한다.
 
@@ -385,7 +385,7 @@ SELECT * FROM order_totals WHERE total >= 30000;
 |---|---|---|
 | 저장하는 것 | SQL 문장 | 계산한 결과 |
 | 값의 시점 | 항상 지금 | 마지막 refresh 때 |
-| 쓰는 곳 | 복잡한 JOIN 숨기기, 일부 column만 공개 | 무거운 통계 |
+| 쓰는 곳 | 복잡한 JOIN 숨기기, 일부 컬럼만 공개 | 무거운 통계 |
 
 Materialized View는 원본이 바뀌어도 스스로 따라가지 않는다. PostgreSQL에서는 `REFRESH MATERIALIZED VIEW`로 갱신한다.[^pg-mview] 권한도 확인한다. PostgreSQL의 View는 기본으로 View 소유자의 권한으로 원본을 읽고, `security_invoker`를 켜야 부른 사람의 권한으로 읽는다.[^pg-view] View 위에 View를 여러 겹 쌓으면 무엇이 느린지 찾기 어렵다.
 
@@ -507,7 +507,7 @@ group마다 1 row면 되면 `GROUP BY`, 원래 row를 남긴 채 합계나 순�
 
 값은 모두 bind parameter로 넘긴다. 문장과 값이 따로 전달되어 값이 문법으로 해석되지 않는다.
 
-정렬 column처럼 bind할 수 없는 자리는 허용 목록에서 고른다.[^owasp-cs] 애플리케이션 계정의 권한을 줄여 피해 범위를 좁힌다. ORM의 raw query와 MyBatis의 `${}`는 따로 검색해 확인한다.
+정렬 컬럼처럼 bind할 수 없는 자리는 허용 목록에서 고른다.[^owasp-cs] 애플리케이션 계정의 권한을 줄여 피해 범위를 좁힌다. ORM의 raw query와 MyBatis의 `${}`는 따로 검색해 확인한다.
 
 # 최신 동향
 

@@ -220,7 +220,7 @@ SQL의 `FROM`과 `JOIN` 자리에 `MATCH` pattern이 온다. 나머지는 SQL과
 | `OPTIONAL MATCH` | 없어도 row를 남기고 `null`로 채운다(`LEFT JOIN`) |
 | `WHERE` | 거른다 |
 | `WITH` | 중간 결과를 다음 절로 넘긴다. 집계 뒤에 거를 때 쓴다 |
-| `RETURN` | 결과. 집계 함수가 있으면 나머지 column으로 자동 `GROUP BY` |
+| `RETURN` | 결과. 집계 함수가 있으면 나머지 컬럼으로 자동 `GROUP BY` |
 | `CREATE` / `MERGE` | 만든다 / 없을 때만 만든다 |
 | `SET` / `DETACH DELETE` | 값을 바꾼다 / relationship까지 함께 지운다 |
 | `UNWIND` | list를 row로 편다 |

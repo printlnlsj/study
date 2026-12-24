@@ -196,7 +196,7 @@ UPDATE products SET attrs = jsonb_set(attrs, '{keys}', '104')
 WHERE name = '무선 키보드';
 ```
 
-`->`는 `jsonb`를, `->>`는 `text`를 돌려준다. 자주 거르거나 JOIN하는 값은 `jsonb`에 두지 않고 column으로 뺀다. `jsonb`는 일부만 고쳐도 값 전체를 새로 쓴다.
+`->`는 `jsonb`를, `->>`는 `text`를 돌려준다. 자주 거르거나 JOIN하는 값은 `jsonb`에 두지 않고 컬럼으로 뺀다. `jsonb`는 일부만 고쳐도 값 전체를 새로 쓴다.
 
 한 row가 약 2kB를 넘으면 큰 값은 압축되거나 별도 table로 빠진다. 이것이 **TOAST**다.[^pg-toast] `SELECT *`가 느린 이유가 여기에 있을 때가 많다.
 
@@ -221,9 +221,9 @@ CREATE INDEX ON members (lower(email));                              -- Expressi
 CREATE INDEX ON orders (member_id) INCLUDE (total);                  -- Covering
 ```
 
-**Composite Index**는 column 순서가 전부다. `(member_id, created_at)`은 `member_id = 42 ORDER BY created_at DESC LIMIT 5`를 정렬 없이 끝낸다. `=` 조건을 앞에, 범위와 정렬을 뒤에 둔다. `created_at`만으로 찾을 때는 17까지 거의 쓸모가 없었고, 18부터는 앞 column의 값 종류가 적으면 **skip scan**으로 쓰기도 한다.[^pg-multi]
+**Composite Index**는 column 순서가 전부다. `(member_id, created_at)`은 `member_id = 42 ORDER BY created_at DESC LIMIT 5`를 정렬 없이 끝낸다. `=` 조건을 앞에, 범위와 정렬을 뒤에 둔다. `created_at`만으로 찾을 때는 17까지 거의 쓸모가 없었고, 18부터는 앞 컬럼의 값 종류가 적으면 **skip scan**으로 쓰기도 한다.[^pg-multi]
 
-**Index Only Scan**은 필요한 column이 모두 인덱스에 있어 heap을 읽지 않는다. 실행 계획의 `Heap Fetches`가 0에 가까워야 이득이고, 그러려면 VACUUM이 제때 돌아야 한다.
+**Index Only Scan**은 필요한 컬럼이 모두 인덱스에 있어 heap을 읽지 않는다. 실행 계획의 `Heap Fetches`가 0에 가까워야 이득이고, 그러려면 VACUUM이 제때 돌아야 한다.
 
 `pg_dump`로 옮기거나 큰 table을 채울 때는 데이터를 먼저 넣고 인덱스를 나중에 만든다.
 
@@ -265,7 +265,7 @@ Freeze가 필요한 이유는 트랜잭션 번호(XID)가 32bit라서다. 약 20
 
 18 이하에서 멈추지 않고 줄이려면 외부 확장 `pg_repack`을 쓴다.
 
-자주 바뀌는 table은 `fillfactor`를 80~90으로 낮춰 page에 빈자리를 남긴다. 그러면 HOT update가 잘 일어난다.[^pg-hot] 실습에서는 1,000 row를 고칠 때 전부 HOT이었다가, 그 column에 인덱스를 만들자 0이 됐다.
+자주 바뀌는 table은 `fillfactor`를 80~90으로 낮춰 page에 빈자리를 남긴다. 그러면 HOT update가 잘 일어난다.[^pg-hot] 실습에서는 1,000 row를 고칠 때 전부 HOT이었다가, 그 컬럼에 인덱스를 만들자 0이 됐다.
 
 ## UPSERT, RETURNING, COPY
 
@@ -490,7 +490,7 @@ FROM pg_stat_statements ORDER BY total_exec_time DESC LIMIT 10;
 
 ## 인덱스를 만들었는데 쓰이지 않습니다. 왜 그런가요?
 
-네 가지를 차례로 본다. 조건에 맞는 row가 너무 많아 Seq Scan이 더 싸다. column에 함수를 씌웠거나 자료형이 다르다. Composite Index의 앞 column이 조건에 없다. 통계가 낡아 추정이 틀렸다.
+네 가지를 차례로 본다. 조건에 맞는 row가 너무 많아 Seq Scan이 더 싸다. 컬럼에 함수를 씌웠거나 자료형이 다르다. Composite Index의 앞 컬럼이 조건에 없다. 통계가 낡아 추정이 틀렸다.
 
 첫 번째는 고장이 아니다. 드문 값만 찾는다면 Partial Index를 만든다.
 
@@ -506,7 +506,7 @@ VACUUM은 가장 오래된 트랜잭션이 볼 수 있는 tuple을 지우지 못
 
 `pg_stat_activity`에서 `xact_start`가 오래된 연결을 찾아 끝낸다. `idle_in_transaction_session_timeout`을 걸고, 트랜잭션 안에서 외부 API를 부르지 않는다.
 
-## 운영 중인 큰 table에 column과 인덱스를 추가하려면요?
+## 운영 중인 큰 table에 컬럼과 인덱스를 추가하려면요?
 
 `SET lock_timeout = '2s'`를 먼저 건다. 못 잡으면 포기하고 다시 시도해야 뒤의 조회가 막히지 않는다. 상수 `DEFAULT`가 붙은 `ADD COLUMN`은 table을 다시 쓰지 않아 빠르다.[^pg-alter]
 

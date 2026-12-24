@@ -129,7 +129,7 @@ Google Cloud의 serverless 데이터 웨어하우스로, 서버를 고르지 않
 
 # 핵심 용어
 
-- **Columnar Storage**: 값을 row가 아니라 column끼리 모아 저장하는 방식. 고른 column만 읽는다.
+- **Columnar Storage**: 값을 row가 아니라 컬럼끼리 모아 저장하는 방식. 고른 컬럼만 읽는다.
 - **Slot**: 쿼리를 실행하는 가상의 계산 단위. 쿼리 하나를 여러 slot이 나눠 처리한다.
 - **On-demand Pricing**: 쿼리가 처리한 바이트(TiB)로 내는 요금제. 기본값이다.
 - **Partitioning**: table을 날짜나 정수 구간으로 나눠 저장하는 것. 필요한 partition만 읽는다.
@@ -214,9 +214,9 @@ CLUSTER BY user_id, event
 OPTIONS (partition_expiration_days = 400, require_partition_filter = TRUE);
 ```
 
-- **먼저 날짜로 partition, 다음에 자주 거르는 column으로 cluster**가 기본형이다.
+- **먼저 날짜로 partition, 다음에 자주 거르는 컬럼으로 cluster**가 기본형이다.
 - partition 하나가 평균 10GB보다 작으면 partition을 잘게 나눌수록 metadata만 늘어난다. 그럴 때는 월 단위로 하거나 clustering만 쓴다.[^partitioned]
-- cluster column은 앞에서부터 효과가 있다. `user_id, event`로 정했는데 `event`로만 거르면 효과가 작다.[^clustered]
+- cluster 컬럼은 앞에서부터 효과가 있다. `user_id, event`로 정했는데 `event`로만 거르면 효과가 작다.[^clustered]
 - 이미 있는 table의 partition 기준은 바꿀 수 없다. `CREATE TABLE … AS SELECT`로 새로 만든다. 그래서 처음에 잘 정한다.
 
 ## 데이터 적재
@@ -315,7 +315,7 @@ FOR SYSTEM_TIME AS OF TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 HOUR);
 
 slot 요금은 slot 하나를 한 시간 쓴 값이고 약정 할인 전이다.[^pricing][^editions] **Reservation**에 slot을 담고, 프로젝트를 거기에 연결한다. autoscaling을 쓰면 필요할 때만 늘어난다. 기본은 최소 1분 단위로 청구되고, 2026년 6월에 정식이 된 fluid scaling을 켜면 최소 시간 없이 초 단위로 낸다.[^release]
 
-고르는 순서는 단순하다. **처음에는 on-demand**로 시작해 partition과 column부터 고친다. 그래도 매달 쿼리 요금이 크고 양이 꾸준하면 Edition으로 견적을 낸다. 배치와 대시보드를 다른 reservation에 두면 무거운 배치가 대시보드를 느리게 만들지 않는다.
+고르는 순서는 단순하다. **처음에는 on-demand**로 시작해 partition과 컬럼부터 고친다. 그래도 매달 쿼리 요금이 크고 양이 꾸준하면 Edition으로 견적을 낸다. 배치와 대시보드를 다른 reservation에 두면 무거운 배치가 대시보드를 느리게 만들지 않는다.
 
 ## 성능: 실행 계획, 결과 cache, Materialized View, BI Engine
 
@@ -364,7 +364,7 @@ FILTER USING (region = 'SEOUL');
 ```
 
 - **Row-Level Security**: 위처럼 사람마다 보이는 row를 다르게 한다. 정책을 하나라도 만들면 어디에도 안 걸린 사람은 0 row를 본다. 이런 table은 dry run이 0바이트로 나와서 비용 예측이 안 된다.[^rls][^costs]
-- **Column-Level Security**: 주민번호 같은 column에 policy tag를 붙이고, 권한이 없으면 막거나 가려서(data masking) 보여준다.[^cls]
+- **Column-Level Security**: 주민번호 같은 컬럼에 policy tag를 붙이고, 권한이 없으면 막거나 가려서(data masking) 보여준다.[^cls]
 - **Authorized View**: 원본 권한 없이 view만 보여주는 방법. 집계 결과만 공유할 때 가장 간단하다.
 
 역할을 나누는 생각 자체는 [RBAC](../concepts/rbac.md)에서 다룬다.
@@ -488,7 +488,7 @@ FROM VECTOR_SEARCH(
 
 ## BigQuery는 왜 빠른가요? MySQL과 무엇이 다른가요?
 
-세 가지를 말한다. 첫째, columnar storage라서 고른 column만 읽는다.[^storage] 둘째, 저장과 계산이 분리되어 있어 쿼리 하나에 많은 slot을 한꺼번에 붙인다. 셋째, partition과 block 정보를 보고 안 읽을 곳을 건너뛴다.
+세 가지를 말한다. 첫째, columnar storage라서 고른 컬럼만 읽는다.[^storage] 둘째, 저장과 계산이 분리되어 있어 쿼리 하나에 많은 slot을 한꺼번에 붙인다. 셋째, partition과 block 정보를 보고 안 읽을 곳을 건너뛴다.
 
 대신 row 하나를 찾거나 고치는 일은 느리고 비싸다. 최소 10MB가 청구되고 DML 동시 실행도 적다. 그래서 서비스 원본은 MySQL이나 PostgreSQL에 두고, 분석할 사본을 BigQuery에 둔다.
 
@@ -500,15 +500,15 @@ FROM VECTOR_SEARCH(
 
 ## LIMIT을 붙이면 비용이 줄어드나요?
 
-보통은 아니다. `LIMIT`은 결과를 자를 뿐이고, 고른 column은 이미 전부 읽었다.[^costs]
+보통은 아니다. `LIMIT`은 결과를 자를 뿐이고, 고른 컬럼은 이미 전부 읽었다.[^costs]
 
 예외가 하나 있다. **clustered table**에서는 필요한 만큼 block을 읽으면 멈추기 때문에 줄어들 수 있다. 그래도 얼마나 줄지는 실행해 봐야 안다. 내용을 훑어만 보려면 콘솔의 table preview를 쓴다. 무료다.
 
 ## Partitioning과 Clustering은 어떻게 고르나요?
 
-날짜처럼 늘 조건에 들어가는 column으로 partition을 나눈다. 실행 전에 비용을 알 수 있고, 오래된 partition을 통째로 지울 수 있다. 그 안에서 `user_id`처럼 값 종류가 많은 column으로 clustering한다.
+날짜처럼 늘 조건에 들어가는 컬럼으로 partition을 나눈다. 실행 전에 비용을 알 수 있고, 오래된 partition을 통째로 지울 수 있다. 그 안에서 `user_id`처럼 값 종류가 많은 컬럼으로 clustering한다.
 
-partition은 10,000개가 한도이고[^quotas] 너무 잘게 나누면 손해라서, 값 종류가 많은 column에는 clustering이 맞다. clustering column의 순서는 가장 자주 거르는 것을 앞에 둔다.
+partition은 10,000개가 한도이고[^quotas] 너무 잘게 나누면 손해라서, 값 종류가 많은 컬럼에는 clustering이 맞다. clustering 컬럼의 순서는 가장 자주 거르는 것을 앞에 둔다.
 
 ## 같은 배치를 두 번 돌려도 데이터가 안 늘어나게 하려면요?
 

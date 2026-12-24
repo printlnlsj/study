@@ -212,7 +212,7 @@
      },
      {
       "t": "Index Only Scan. 가장 빠르니까",
-      "why": "`SELECT *`는 인덱스에 없는 column도 필요하다. Index Only Scan은 필요한 column이 모두 인덱스에 있을 때만 된다."
+      "why": "`SELECT *`는 인덱스에 없는 컬럼도 필요하다. Index Only Scan은 필요한 컬럼이 모두 인덱스에 있을 때만 된다."
      }
     ]
    }
@@ -697,7 +697,7 @@
    "title": "인덱스는 쓰기로 값을 치른다",
    "body": [
     "인덱스가 많을수록 읽기는 빨라지지만 `INSERT`마다 모든 인덱스를 고쳐야 한다. 50만 row를 넣어 재 보니 인덱스 5개일 때 **7.7배** 느렸고, 인덱스가 table보다 컸다.",
-    "`UPDATE`에도 영향이 있다. 바뀐 column에 인덱스가 없고 page에 빈자리가 있으면 PostgreSQL은 인덱스를 건드리지 않는 **HOT(Heap-Only Tuple) update**를 한다.[^pg-hot] 자주 바뀌는 column에 인덱스를 걸면 이 이득을 잃는다."
+    "`UPDATE`에도 영향이 있다. 바뀐 컬럼에 인덱스가 없고 page에 빈자리가 있으면 PostgreSQL은 인덱스를 건드리지 않는 **HOT(Heap-Only Tuple) update**를 한다.[^pg-hot] 자주 바뀌는 컬럼에 인덱스를 걸면 이 이득을 잃는다."
    ],
    "callout": {
     "kind": "tip",

@@ -173,7 +173,7 @@ return (
 | 대소문자가 달라도 같은 email | `UNIQUE INDEX (lower(email))` |
 | 취소되지 않은 주문끼리만 | `UNIQUE INDEX (order_no) WHERE status <> 'CANCELED'` |
 
-**NULL을 조심한다.** 기본으로 NULL끼리는 같다고 보지 않아서 여러 개가 들어간다. PostgreSQL에서는 `NULLS NOT DISTINCT`로 바꿀 수 있다.[^pg-unique] 막아야 하는 column이면 `NOT NULL`을 함께 건다.
+**NULL을 조심한다.** 기본으로 NULL끼리는 같다고 보지 않아서 여러 개가 들어간다. PostgreSQL에서는 `NULLS NOT DISTINCT`로 바꿀 수 있다.[^pg-unique] 막아야 하는 컬럼이면 `NOT NULL`을 함께 건다.
 
 MySQL의 `CREATE INDEX`에는 `WHERE`가 없다. 대신 functional key part로, 조건에 맞을 때만 값이 생기게 한다.[^my-index]
 

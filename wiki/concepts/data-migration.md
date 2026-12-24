@@ -134,21 +134,21 @@ sources:
 | **Big Bang** | 멈추고 한 번에 | 사내 시스템, 몇 시간 멈춰도 된다 | 실패하면 전체 rollback |
 | **Trickle** | 미리 옮겨 두고 변경분만 계속 따라간다 | 데이터가 커서 하룻밤에 안 끝난다 | 동기화 도구를 운영해야 한다 |
 | **Strangler Fig**[^strangler] | 앞에 proxy를 두고 기능을 하나씩 새 시스템으로 | 오래된 시스템 전체 교체 | 끝나지 않고 둘 다 남는다 |
-| **Expand and Contract**[^parallel] | 새 구조를 더하고(expand), 옮기고(migrate), 옛 구조를 지운다(contract) | 같은 DB의 column이나 table 변경 | 배포가 세 번 이상 필요하다 |
+| **Expand and Contract**[^parallel] | 새 구조를 더하고(expand), 옮기고(migrate), 옛 구조를 지운다(contract) | 같은 DB의 컬럼이나 table 변경 | 배포가 세 번 이상 필요하다 |
 
-Expand and Contract로 `name` column을 `full_name`으로 바꾸는 순서다.
+Expand and Contract로 `name` 컬럼을 `full_name`으로 바꾸는 순서다.
 
 1. `full_name`을 NULL 허용으로 추가한다. 옛 코드는 그대로 돈다.
-2. 두 column에 함께 쓰는 코드를 배포한다.
+2. 두 컬럼에 함께 쓰는 코드를 배포한다.
 3. 옛 row를 backfill한다.
 4. `full_name`을 읽는 코드를 배포한다.
-5. `name`에 쓰는 코드를 없애고, 며칠 뒤에 column을 지운다.
+5. `name`에 쓰는 코드를 없애고, 며칠 뒤에 컬럼을 지운다.
 
 `RENAME COLUMN` 한 줄이면 될 것 같지만, 배포하는 동안 옛 서버와 새 서버가 함께 떠 있어서 한쪽은 오류가 난다. 섞어 쓰는 것이 보통이다. 큰 table은 Trickle로, 마지막 전환은 짧은 Big Bang으로 한다.
 
 ## Schema Mapping
 
-코드를 쓰기 전에 **mapping 문서**부터 만든다. source의 column마다 "어디로, 어떤 규칙으로, 없으면 어떻게"를 적는다. 버리는 column도 이유와 함께 적는다.
+코드를 쓰기 전에 **mapping 문서**부터 만든다. source의 컬럼마다 "어디로, 어떤 규칙으로, 없으면 어떻게"를 적는다. 버리는 컬럼도 이유와 함께 적는다.
 
 | source | target | 규칙 | 값이 없거나 틀리면 |
 |---|---|---|---|
@@ -172,7 +172,7 @@ WHERE c.src IS NULL GROUP BY s.grade;
  09    |     1
 ```
 
-- **data profiling**을 먼저 한다. column마다 NULL 비율, 최솟값·최댓값, 서로 다른 값의 수를 센다. 문서에 없는 코드값은 거의 항상 나온다.
+- **data profiling**을 먼저 한다. 컬럼마다 NULL 비율, 최솟값·최댓값, 서로 다른 값의 수를 센다. 문서에 없는 코드값은 거의 항상 나온다.
 - PRIMARY KEY가 바뀌면 옛 key와 새 key를 잇는 table을 남긴다. foreign key를 바꿀 때와 나중에 문의가 올 때 쓴다.
 
 ## Encoding, Collation, 날짜, NULL
@@ -182,7 +182,7 @@ DB 종류가 바뀌면 "같은 값"의 뜻이 달라진다.
 | 갈래 | 흔한 사고 | 막는 방법 |
 |---|---|---|
 | **Character encoding** | 옛 DB의 CP949(EUC-KR 확장)를 UTF-8로 읽어 깨진다 | 원본 encoding을 정확히 지정한다[^pg-charset] |
-| **길이** | "가"가 2 byte에서 3 byte로 늘어 잘린다 | byte가 아니라 글자 수로 column을 잡는다 |
+| **길이** | "가"가 2 byte에서 3 byte로 늘어 잘린다 | byte가 아니라 글자 수로 컬럼을 잡는다 |
 | **Collation** | 대소문자를 구분하지 않던 key가 target에서는 둘이 된다. 반대면 Unique 위반 | 비교 규칙을 먼저 맞춘다 |
 | **Unicode Normalization** | NFC와 NFD | 4단계. 입구에서 NFC로 |
 | **빈 문자열** | Oracle은 길이 0인 문자열을 NULL로 다룬다[^ora-null] | 한쪽으로 정한다 |
