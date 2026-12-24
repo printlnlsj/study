@@ -90,7 +90,7 @@
 
 - [x] React (React Router, Axios)
 - [x] TanStack Query와 Zustand
-- [ ] MUI
+- [x] MUI와 Material React Table
 - [x] Vite
 - [ ] Vitest와 Testing Library
 - [ ] jQuery와 Tabulator
