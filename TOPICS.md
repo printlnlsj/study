@@ -110,7 +110,7 @@
 - [ ] scikit-learn (XGBoost)
 - [x] Streamlit과 Plotly
 - [x] OpenTelemetry와 LLM 추적
-- [ ] Apache Superset
+- [x] Apache Superset
 
 ### 인프라
 
