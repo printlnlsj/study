@@ -30,7 +30,7 @@ const R = {
   // 누가 누구에게 언제 보내는가
   sequence(v, inline) {
     const n = v.actors.length, at = id => v.actors.findIndex(a => cell(a).t === id);
-    return `<div class="v-seq" style="--n:${n}"><div class="sq-heads">${v.actors.map(a => `<div${tone(cell(a).tone)}>${esc(cell(a).t)}</div>`).join('')}</div>
+    return `<div class="v-seq" style="--n:${n}"><div class="sq-heads">${v.actors.map(a => `<div${tone(cell(a).tone)}>${esc(cell(a).t).replace(/([a-z])(?=[A-Z])/g, "$1<wbr>")}</div>`).join('')}</div>
       <ol>${v.messages.map((m, i) => {
       const d = `style="--i:${i}`;
       if (m.gap) return `<li class="gap" ${d}"><span>${inline(m.gap)}</span></li>`;
