@@ -1,0 +1,865 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "bug",
+   "label": "운영에서 발견한 타입 오류 (예시)",
+   "unit": "건"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": ".ts 소스"
+  },
+  {
+   "kind": "write",
+   "label": "타입 검사 결과"
+  },
+  {
+   "kind": "static",
+   "label": "타입이 지워진 .js"
+  },
+  {
+   "kind": "fail",
+   "label": "타입 오류"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Type Erasure 때문에 실행 중에는 아무 검사도 없다는 것을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "Structural Typing과 Excess Property Check의 차이를 말한다",
+   "step": 3
+  },
+  {
+   "text": "API 응답을 `as` 대신 `unknown`과 스키마 검증으로 받는다",
+   "step": 6
+  },
+  {
+   "text": "Discriminated Union과 `never`로 빠진 case를 컴파일 때 찾는다",
+   "step": 9
+  },
+  {
+   "text": "Transpile과 Type Check를 CI에서 따로 돌리는 이유를 말한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "src": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": ".ts 소스"
+  },
+  "tsc": {
+   "type": "block",
+   "color": "indigo",
+   "x": 4.2,
+   "y": -2,
+   "label": "tsc",
+   "sub": "Type Check"
+  },
+  "bundler": {
+   "type": "block",
+   "color": "teal",
+   "x": 4.2,
+   "y": 2,
+   "label": "Bundler",
+   "sub": "Transpile만 한다"
+  },
+  "ci": {
+   "type": "block",
+   "color": "violet",
+   "x": 8.2,
+   "y": -2,
+   "label": "CI",
+   "sub": "tsc --noEmit"
+  },
+  "run": {
+   "type": "block",
+   "color": "slate",
+   "x": 8.4,
+   "y": 2,
+   "label": "브라우저 · Node.js",
+   "sub": ".js만 본다"
+  },
+  "api": {
+   "type": "db",
+   "color": "amber",
+   "x": 12.4,
+   "y": 2,
+   "label": "API 서버",
+   "sub": "JSON"
+  }
+ },
+ "steps": [
+  {
+   "short": "TypeError",
+   "chapter": "background",
+   "title": "JavaScript는 실행해야 TypeError를 안다",
+   "body": [
+    "`total`을 `totl`로 잘못 적었다. JavaScript에서 없는 속성은 오류가 아니라 `undefined`다. 그 줄이 실제로 실행되고, 그 값을 쓰는 순간에야 `TypeError`가 난다. 잘 안 쓰는 화면이면 몇 주 뒤에 사용자가 발견한다.",
+    "**TypeScript**는 JavaScript에 타입 문법을 더한 언어다. 컴파일러 `tsc`가 코드를 **실행하지 않고** 읽어서 같은 실수를 바로 찾는다. 이것이 **Static Type Checking**이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "타입을 모두 적을 필요는 없다. `const total = 9000`이면 `tsc`가 숫자라고 알아낸다. 이것이 **Type Inference**다. 함수의 인자처럼 알아낼 수 없는 곳에만 적는다."
+   },
+   "changes": [
+    "+ tsc"
+   ],
+   "metrics": {
+    "bug": {
+     "v": 8,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "order.js — 실행해야 터진다",
+      "tone": "bad",
+      "code": "const order = { id: 1, total: 9000 };\nconsole.log(\"합계 \" + order.totl.toLocaleString() + \"원\");",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "`order.totl`은 `undefined`다. 여기까지는 오류가 아니다."
+       }
+      ],
+      "out": "TypeError: Cannot read properties of undefined (reading 'toLocaleString')",
+      "outTone": "bad"
+     },
+     {
+      "name": "order.ts — 저장하는 순간 안다",
+      "tone": "ok",
+      "code": "const order = { id: 1, total: 9000 };\nconsole.log(\"합계 \" + order.totl.toLocaleString() + \"원\");",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "같은 코드다. 타입을 하나도 적지 않았는데 찾았다."
+       }
+      ],
+      "out": "order.ts(2,27): error TS2551: Property 'totl' does not exist on type '{ id: number; total: number; }'. Did you mean 'total'?",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Type Erasure",
+   "chapter": "solution",
+   "title": "Type Erasure: 실행할 때 타입은 남지 않는다",
+   "body": [
+    "일은 둘로 나뉜다. `tsc`가 타입을 **검사**하고, 타입 문법을 **지운** `.js`가 만들어진다. 브라우저와 Node.js는 지워진 결과만 본다. 이것을 **Type Erasure**라고 한다. 타입 표기는 실행 결과를 바꾸지 않는다.[^basics]",
+    "Java는 실행 중에도 클래스 정보가 남아 잘못된 값을 `ClassCastException`으로 막는다. TypeScript에는 그런 문지기가 없다. `interface`는 실행 중에 존재하지 않아서 `instanceof`로 물을 수도 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`tsc`가 통과했다는 말은 \"**내가 적은 타입이 사실이라면** 코드가 맞다\"는 뜻이다. 서버가 보낸 값이 정말 그 모양인지는 모른다."
+   },
+   "changes": [
+    "+ 검사와 실행이 분리됨"
+   ],
+   "metrics": {
+    "bug": {
+     "v": 2,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    "src",
+    {
+     "id": "tsc",
+     "pill": "실행 전 검사",
+     "tone": "ok"
+    },
+    "bundler",
+    {
+     "id": "run",
+     "pill": "타입 없음",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "tsc",
+     "bend": "y"
+    },
+    {
+     "from": "src",
+     "to": "bundler",
+     "bend": "y"
+    },
+    "bundler>run"
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "tsc"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "backKind": "write"
+    },
+    {
+     "route": [
+      "src",
+      "bundler"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "bundler",
+      "run"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "타입 비교",
+   "chapter": "technique",
+   "title": "이름이 다른 두 타입을 바꿔 넣으면",
+   "body": [
+    "TypeScript는 **Structural Typing**을 쓴다. 타입의 이름이 아니라 **가진 속성**으로 맞는지 본다.[^compat] Java처럼 이름과 `implements`로 보는 방식은 Nominal Typing이라고 한다.",
+    "예외처럼 보이는 것이 **Excess Property Check**다. 객체를 그 자리에서 바로 적어 넘길 때만 모르는 속성을 오류로 잡는다.[^objects] 오타일 가능성이 높아서다. 변수에 담아 넘기면 속성이 더 있어도 통과한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`type MemberId = number`와 `type ProductId = number`도 서로 바꿔 넣을 수 있다. 막으려면 속성을 하나 덧붙이는 Branded Type을 쓴다."
+   },
+   "changes": [
+    "+ Structural Typing"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "컴파일 오류가 나는 줄은?",
+    "code": "interface Member { id: number; name: string }\ninterface Product { id: number; name: string }\nfunction greet(member: Member) { console.log(member.name + \"님\"); }\n\nconst keyboard: Product = { id: 7, name: \"키보드\" };\ngreet(keyboard);                              // A\nconst extra = { id: 8, name: \"민지\", age: 20 };\ngreet(extra);                                 // B\ngreet({ id: 9, name: \"준호\", age: 30 });      // C",
+    "options": [
+     {
+      "t": "A만. `Product`는 `Member`가 아니다",
+      "why": "이름이 아니라 속성을 본다. 둘 다 `id`와 `name`이 있어서 통과하고, 실행하면 \"키보드님\"이 찍힌다."
+     },
+     {
+      "t": "B와 C. 둘 다 `age`가 더 있다",
+      "why": "B는 변수에 담겨 있어 통과한다. 필요한 속성이 다 있으면 더 있어도 괜찮다."
+     },
+     {
+      "t": "C만",
+      "ok": true,
+      "why": "객체를 바로 적었을 때만 Excess Property Check가 돈다. `TS2353: ... 'age' does not exist in type 'Member'`가 난다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Narrowing",
+   "chapter": "technique",
+   "title": "Narrowing: 확인한 만큼 타입이 좁아진다",
+   "body": [
+    "값이 문자열일 수도 숫자일 수도 있으면 **Union Type**으로 적는다: `string | number | null`. 그대로는 양쪽에 다 있는 기능만 쓸 수 있다.",
+    "`if`로 확인하면 그 안에서 타입이 좁아진다. 이것이 **Narrowing**이다. `typeof`, `instanceof`, `in`, `=== null` 같은 평범한 JavaScript 검사를 `tsc`가 읽고 따라온다.[^narrow]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`value!`는 \"null이 아니라고 내가 보증한다\"는 뜻일 뿐 검사를 만들지 않는다. 지금 확인할 수 있으면 `if`를 쓴다."
+   },
+   "changes": [
+    "+ typeof 확인"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "확인하지 않았다",
+      "tone": "bad",
+      "code": "function price(value: string | number | null): string {\n  return value.toFixed(0);\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "`null`일 수도, 문자열일 수도 있다. 가능한 경우를 모두 따진다."
+       }
+      ],
+      "out": "error TS18047: 'value' is possibly 'null'.\nerror TS2339: Property 'toFixed' does not exist on type 'string | number'.",
+      "outTone": "bad"
+     },
+     {
+      "name": "확인하면서 좁힌다",
+      "tone": "ok",
+      "code": "function price(value: string | number | null): string {\n  if (value === null) return \"가격 없음\";\n  if (typeof value === \"string\") return value.trim();\n  return value.toFixed(0);\n}\nconsole.log(price(null), price(\" 9000 \"), price(9000.4));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "여기를 지나면 `null`이 빠진다."
+       },
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "남은 것은 `number`뿐이다."
+       }
+      ],
+      "out": "가격 없음 9000 9000",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Type Assertion",
+   "chapter": "problem",
+   "title": "Type Assertion으로 받은 API 응답이 터진다",
+   "body": [
+    "`res.json()`의 결과를 `as Order`로 받았다. `as`는 **Type Assertion**이다. 값을 바꾸거나 확인하지 않고 \"이 타입으로 쳐 달라\"고 `tsc`에게 말하는 것이다.",
+    "서버가 필드 이름을 `totalPrice`에서 `total_price`로 바꿔 배포했다. 프런트 코드는 그대로라 `tsc`는 계속 통과한다. 터지는 곳은 응답을 받은 줄이 아니라 한참 뒤 금액을 찍는 줄이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`JSON.parse`와 `res.json()`이 돌려주는 타입은 `any`다. `as`를 쓰지 않고 `const order: Order = await res.json()`이라고 적어도 똑같이 검사 없이 통과한다."
+   },
+   "changes": [
+    "~ API 필드 이름 변경"
+   ],
+   "metrics": {
+    "bug": {
+     "v": 5,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "API 서버",
+     "fetch 코드",
+     "화면 코드"
+    ],
+    "messages": [
+     {
+      "gap": "필드 이름이 바뀐 배포 뒤"
+     },
+     {
+      "from": "API 서버",
+      "to": "fetch 코드",
+      "text": "`{ id: 7, total_price: 9000 }`"
+     },
+     {
+      "at": "fetch 코드",
+      "text": "`as Order` — 확인하지 않고 통과",
+      "tone": "warn"
+     },
+     {
+      "from": "fetch 코드",
+      "to": "화면 코드",
+      "text": "\"`Order`가 맞다\"",
+      "tone": "warn"
+     },
+     {
+      "at": "화면 코드",
+      "text": "`order.totalPrice` → `undefined`",
+      "tone": "bad"
+     },
+     {
+      "at": "화면 코드",
+      "text": "`.toLocaleString()` → `TypeError`, 화면이 멈춘다",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Runtime Validation",
+   "chapter": "solution",
+   "title": "경계에서 unknown으로 받아 스키마로 검증한다",
+   "body": [
+    "프로그램 바깥에서 온 값은 **Runtime Validation**을 한다. 모양을 코드로 적은 **스키마(Schema)**에 넣어 보고, 맞을 때만 안으로 들인다. 여기서는 **zod**를 쓴다.",
+    "타입을 따로 적지 않는다. `z.infer`가 스키마에서 타입을 뽑아 준다. 검사와 타입이 어긋날 일이 없다. Python의 pydantic과 같은 자리다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "경계는 API 응답, 사용자 입력, `localStorage`, URL, 환경 변수다. 안쪽 함수끼리는 `tsc`면 충분하다."
+   },
+   "changes": [
+    "+ zod 스키마",
+    "~ as → safeParse"
+   ],
+   "metrics": {
+    "bug": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "as로 믿는다",
+      "tone": "bad",
+      "code": "const order = JSON.parse(response) as Order;\nconsole.log(order.totalPrice.toLocaleString());",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "아무것도 확인하지 않는다."
+       }
+      ],
+      "out": "TypeError: Cannot read properties of undefined (reading 'toLocaleString')",
+      "outTone": "bad"
+     },
+     {
+      "name": "경계에서 검증한다",
+      "tone": "ok",
+      "code": "const Order = z.object({ id: z.number(), totalPrice: z.number() });\ntype Order = z.infer<typeof Order>;\n\nconst data: unknown = JSON.parse(response);\nconst result = Order.safeParse(data);\nif (!result.success) console.log(z.prettifyError(result.error));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "스키마가 곧 타입이다. 두 번 적지 않는다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "들어오는 자리에서 어느 필드가 틀렸는지 안다."
+       }
+      ],
+      "out": "✖ Invalid input: expected number, received undefined\n  → at totalPrice",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "any · unknown",
+   "chapter": "technique",
+   "title": "any는 검사를 끄고 unknown은 확인을 요구한다",
+   "body": [
+    "둘 다 어떤 값이든 받는다. 다른 점은 **꺼내 쓸 때**다. `any`는 무엇을 해도 통과하고, 거기서 꺼낸 값도 `any`라 검사가 꺼진 자리가 계속 번진다. `unknown`은 Narrowing을 하기 전에는 아무것도 못 하게 한다.",
+    "`never`는 반대쪽 끝이다. **있을 수 없는 값**의 타입이다. 다음 단계에서 쓴다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "라이브러리 문제로 정말 막혔을 때는 `any`보다 `// @ts-expect-error 이유`가 낫다. 문제가 고쳐지면 이 주석이 필요 없다고 오류로 알려 준다."
+   },
+   "changes": [
+    "~ any → unknown"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "`any`",
+     "`unknown`",
+     "`never`"
+    ],
+    "rows": [
+     [
+      "아무 값이나 넣기",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`x.foo.bar()`",
+      {
+       "t": "통과. 실행 중에 터진다",
+       "tone": "bad"
+      },
+      {
+       "t": "`TS18046` 오류",
+       "tone": "ok"
+      },
+      {
+       "t": "값이 없다",
+       "tone": "neutral"
+      }
+     ],
+     [
+      "`number` 변수에 할당",
+      {
+       "t": "통과한다",
+       "tone": "bad"
+      },
+      {
+       "t": "`TS2322` 오류",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "neutral"
+      }
+     ],
+     [
+      "쓰는 곳",
+      "JavaScript에서 옮기는 중 잠깐",
+      "바깥에서 온 값, `catch`의 오류",
+      "빠진 case 찾기"
+     ]
+    ],
+    "pick": 2
+   }
+  },
+  {
+   "short": "Impossible State",
+   "chapter": "problem",
+   "title": "Optional 필드가 Impossible State를 허용한다",
+   "body": [
+    "주문 화면의 상태를 `loading`, `orders`, `error` 세 필드로 적었다. 모두 `?`를 붙였더니 \"불러오는 중인데 오류도 있고 목록도 있는\" 값도 타입에 맞는다. 있어서는 안 되는 **Impossible State**다.",
+    "경우마다 가진 값이 다르면 타입도 나눠 적는다. 모든 경우에 서로 구분하는 같은 필드, 곧 **Discriminant**(`status`)를 두면 **Discriminated Union**이 된다. `status`를 확인하면 나머지 필드까지 Narrowing된다.[^narrow]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Java의 `sealed interface`와 `record`로 경우를 나누는 것과 같은 생각이다."
+   },
+   "changes": [
+    "~ Optional 필드 → Union"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Optional 필드 세 개",
+      "tone": "bad",
+      "code": "type State = {\n  loading?: boolean;\n  orders?: string[];\n  message?: string;\n};\nconst state: State = { loading: true, message: \"실패\" };",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "bad",
+        "text": "말이 안 되는 조합인데 통과한다. 화면마다 우선순위를 다르게 읽는다."
+       }
+      ]
+     },
+     {
+      "name": "Discriminated Union",
+      "tone": "ok",
+      "code": "type State =\n  | { status: \"loading\" }\n  | { status: \"success\"; orders: string[] }\n  | { status: \"error\"; message: string };\n\nconst state: State = { status: \"loading\", message: \"실패\" };",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "`orders`는 성공했을 때만 있다."
+       }
+      ],
+      "out": "error TS2353: Object literal may only specify known properties, and 'message' does not exist in type '{ status: \"loading\"; }'.",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Exhaustiveness",
+   "chapter": "solution",
+   "title": "Exhaustiveness Check: 빠진 case를 tsc가 찾는다",
+   "body": [
+    "모든 경우를 다룬 뒤에 남은 값의 타입은 `never`다. `default`에서 \"여기는 `never`여야 한다\"고 적어 두면 **Exhaustiveness Check**가 된다.[^narrow]",
+    "석 달 뒤 누군가 `empty` 상태를 더한다. 이 `switch`를 고치지 않으면 `tsc`가 바로 멈춘다. 고쳐야 할 화면을 사람이 찾지 않아도 된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "외부에서 온 `status`는 검증 없이 쓰면 타입에 없는 값일 수 있다. 앞 단계의 Runtime Validation과 짝으로 쓴다."
+   },
+   "changes": [
+    "+ satisfies never"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "모든 경우를 다뤘다",
+      "tone": "ok",
+      "code": "function view(state: State): string {\n  switch (state.status) {\n    case \"loading\": return \"불러오는 중\";\n    case \"success\": return `${state.orders.length}건`;\n    case \"error\": return state.message;\n    default: return state satisfies never;\n  }\n}\nconsole.log(view({ status: \"success\", orders: [\"A\"] }));",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "`success`로 좁아져 `orders`를 쓸 수 있다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "다 다뤘으므로 남은 타입이 `never`다."
+       }
+      ],
+      "out": "1건",
+      "outTone": "ok"
+     },
+     {
+      "name": "State에 empty를 더하면",
+      "tone": "info",
+      "code": "type State =\n  | { status: \"loading\" }\n  | { status: \"success\"; orders: string[] }\n  | { status: \"error\"; message: string }\n  | { status: \"empty\" };",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "warn",
+        "text": "`view`는 그대로 두었다."
+       }
+      ],
+      "out": "error TS1360: Type '{ status: \"empty\"; }' does not satisfy the expected type 'never'.",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Transpile",
+   "chapter": "problem",
+   "title": "Transpile은 Type Check를 하지 않는다",
+   "body": [
+    "개발 서버도 뜨고 배포도 됐는데 타입 오류가 있었다. Vite 같은 도구는 파일마다 타입 문법만 지우는 **Transpile**을 한다. 검사는 하지 않는다고 문서에 적혀 있다.[^vite] Node.js가 `.ts`를 바로 돌릴 때도 같다.[^node-ts]",
+    "파일 하나만 보고 지우는 일은 빠르다. 검사는 전체 파일의 관계를 봐야 해서 느리다. 그래서 둘을 나누고, **CI에서 `tsc --noEmit`을 따로 돌려** 실패하면 배포를 막는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`\"isolatedModules\": true`를 켜면 파일 하나만 봐서는 바꿀 수 없는 코드를 `tsc`가 경고한다.[^isolated]"
+   },
+   "changes": [
+    "+ CI의 tsc --noEmit"
+   ],
+   "show": [
+    "src",
+    {
+     "id": "bundler",
+     "pill": "오류여도 통과",
+     "tone": "warn"
+    },
+    "run",
+    {
+     "id": "tsc",
+     "pill": "오류 발견",
+     "tone": "bad"
+    },
+    {
+     "id": "ci",
+     "pill": "배포 중단",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "bundler",
+     "bend": "y"
+    },
+    "bundler>run",
+    {
+     "from": "src",
+     "to": "tsc",
+     "bend": "y"
+    },
+    "tsc>ci"
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "bundler",
+      "run"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "src",
+      "tsc",
+      "ci"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "타입을 어디까지 엄격하게 쓸 것인가",
+   "body": [
+    "타입에는 비용이 있다. 스키마는 실행 중에 검사하느라 시간을 쓰고 번들도 커진다. 너무 똑똑한 제네릭은 오류 문구가 열 줄이 넘고 아무도 고치지 못한다.",
+    "그리고 TypeScript는 일부러 빈틈을 남겼다. `any`와 `as`는 언제나 검사를 끌 수 있다. 그래서 \"값이 어디서 왔는가\"로 방법을 고른다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "안쪽은 Inference에 맡기고, 경계에만 힘을 준다."
+   },
+   "changes": [
+    "+ 고르는 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "where",
+    "nodes": {
+     "where": {
+      "q": "그 값은 어디서 왔나?",
+      "options": [
+       [
+        "내 코드가 만들었다",
+        "infer"
+       ],
+       [
+        "바깥에서 왔다",
+        "gen"
+       ]
+      ]
+     },
+     "infer": {
+      "q": "`tsc`가 타입을 알아내나?",
+      "options": [
+       [
+        "알아낸다",
+        "leave"
+       ],
+       [
+        "못 알아낸다 (인자, 빈 배열)",
+        "annot"
+       ]
+      ]
+     },
+     "gen": {
+      "q": "API 명세(OpenAPI)가 있고 믿을 수 있나?",
+      "options": [
+       [
+        "있다",
+        "codegen"
+       ],
+       [
+        "없거나 자주 틀린다",
+        "zod"
+       ]
+      ]
+     },
+     "leave": {
+      "result": "적지 않는다",
+      "why": "같은 것을 두 번 적으면 고칠 곳만 늘어난다. 밖으로 `export`하는 함수의 반환 타입만 적어 둔다.",
+      "tone": "ok"
+     },
+     "annot": {
+      "result": "타입을 적는다",
+      "why": "`const items: Order[] = []`처럼 시작점에 적으면 뒤는 Inference가 이어받는다.",
+      "tone": "ok"
+     },
+     "codegen": {
+      "result": "명세에서 타입을 만들어 쓴다",
+      "why": "손으로 옮겨 적지 않아 어긋나지 않는다. 다만 실행 중 검사는 없다. 돈이 오가는 응답에는 검증을 더한다.",
+      "tone": "info"
+     },
+     "zod": {
+      "result": "`unknown`으로 받아 스키마로 검증한다",
+      "why": "틀린 값이 들어오는 자리에서 바로 안다. 검사 비용은 대개 네트워크 시간보다 훨씬 작다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "TypeScript 핵심 정리",
+   "body": [
+    "- **Type Erasure**: 실행 중에는 타입이 없다.\n- **Structural Typing**: 이름이 아니라 속성으로 비교한다.\n- **Narrowing**: 평범한 `if`가 타입을 좁힌다.\n- **경계**: `as`로 믿지 말고 `unknown`으로 받아 스키마로 검증한다.\n- **Discriminated Union + `never`**: Impossible State를 없애고 빠진 case를 찾는다.\n- **CI**: Bundler는 검사하지 않는다. `tsc --noEmit`을 따로 돌린다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"TypeScript를 쓰면 무엇이 좋은가요?\"에는 \"컴파일 때 잡는 것\"과 \"그래도 못 잡는 것(외부 데이터)\"을 함께 말한다."
+   },
+   "changes": [
+    "~ 타입 오류 8건 → 0건"
+   ],
+   "metrics": {
+    "bug": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "src",
+    {
+     "id": "tsc",
+     "pill": "검사",
+     "tone": "ok"
+    },
+    {
+     "id": "ci",
+     "pill": "통과해야 배포",
+     "tone": "ok"
+    },
+    "bundler",
+    {
+     "id": "run",
+     "pill": "zod로 검증",
+     "tone": "ok"
+    },
+    "api"
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "tsc",
+     "bend": "y"
+    },
+    "tsc>ci",
+    {
+     "from": "src",
+     "to": "bundler",
+     "bend": "y"
+    },
+    "bundler>run",
+    "api>run"
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "tsc",
+      "ci"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "src",
+      "bundler",
+      "run"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "api",
+      "run"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

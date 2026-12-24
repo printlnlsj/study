@@ -53,7 +53,7 @@
 - [x] Python
 - [ ] SQL
 - [x] JavaScript
-- [ ] TypeScript
+- [x] TypeScript
 
 ### 백엔드
 

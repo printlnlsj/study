@@ -31,6 +31,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
 * [Python](entities/python.md) - GIL과 이벤트 루프가 동작하는 방법, 서버가 통째로 멈추는 코드, 기다리는 일과 계산하는 일에 맞는 동시 실행을 고르는 기준.
 * [JavaScript](entities/javascript.md) - Event Loop와 비동기, 클로저, 참조와 this로 이해하고 Browser API, Node.js, 보안, 최신 ECMAScript까지 정리한 JavaScript.
+* [TypeScript](entities/typescript.md) - 실행 전에 타입 오류를 찾고 실행할 때는 타입이 사라지는 TypeScript의 원리와 타입 문법, tsconfig, Runtime Validation, 7.x Native Compiler까지.
 
 # 백엔드
 
