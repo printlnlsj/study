@@ -229,9 +229,11 @@ function showStep(n) {
     t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash');
     if (typeof m.v === 'number' && typeof prev === 'number') {
       const t0 = performance.now(), tick = now => {
+        if (cur?.shown[t.dataset.id] !== m.v) return; // 그사이 값이 또 바뀌었다
         const p = Math.min(1, (now - t0) / 600), e = 1 - Math.pow(1 - p, 3);
-        out.textContent = Math.round(prev + (m.v - prev) * e).toLocaleString();
-        if (p < 1 && cur?.step === n) requestAnimationFrame(tick); else if (cur?.step === n) out.textContent = m.v.toLocaleString();
+        const now_v = prev + (m.v - prev) * e;
+        out.textContent = (Number.isInteger(m.v) ? Math.round(now_v) : now_v).toLocaleString();
+        if (p < 1) requestAnimationFrame(tick); else out.textContent = m.v.toLocaleString();
       };
       requestAnimationFrame(tick);
     } else out.textContent = typeof m.v === 'number' ? m.v.toLocaleString() : (m.v ?? '–');
