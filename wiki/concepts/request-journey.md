@@ -151,6 +151,13 @@ HikariCP 문서는 작은 풀을 권하고, 출발점으로 PostgreSQL 쪽에서
 - [캐싱](caching.md): 무엇을 언제 캐시하고 언제 비우는가
 - [커넥션 풀](connection-pool.md): 풀 크기와 대기
 
+그림에는 없지만 이 길 위에서 생기는 문제를 다룬 레슨도 있다.
+
+- [중복 저장 막기](duplicate-save.md): 저장 요청 두 개가 동시에 올 때
+- [SSO와 SAML](saml-sso.md): 로그인을 다른 서버에 맡길 때
+- [의존성 취약점 관리](dependency-security.md): 서버 안에서 도는 남의 코드
+- [데이터 이관](data-migration.md): 데이터베이스를 통째로 새것으로 바꿀 때
+
 [^mdn-http]: MDN, Overview of HTTP
 [^mdn-browser]: MDN, Populating the page: how browsers work
 [^rfc9110]: RFC 9110, HTTP Semantics
