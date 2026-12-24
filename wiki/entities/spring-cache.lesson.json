@@ -1,0 +1,949 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "조회 100번에 DB 쿼리 (예시)",
+   "unit": "번"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "cache",
+   "label": "캐시 조회"
+  },
+  {
+   "kind": "write",
+   "label": "가격 변경"
+  },
+  {
+   "kind": "fail",
+   "label": "stale 응답"
+  }
+ ],
+ "goals": [
+  {
+   "text": "@Cacheable이 Proxy로 동작하는 방식을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "self-invocation에서 캐시가 동작하지 않는 이유를 말한다",
+   "step": 3
+  },
+  {
+   "text": "Cache Key에 무엇이 들어가야 하는지 판단한다",
+   "step": 4
+  },
+  {
+   "text": "Local Cache와 Redis를 고르는 기준을 말한다",
+   "step": 6
+  },
+  {
+   "text": "트랜잭션과 evict의 순서 때문에 생기는 stale을 설명한다",
+   "step": 8
+  }
+ ],
+ "entities": {
+  "ctl": {
+   "type": "block",
+   "color": "slate",
+   "x": -1,
+   "y": 0,
+   "h": 24,
+   "label": "Controller"
+  },
+  "proxy": {
+   "type": "block",
+   "color": "violet",
+   "x": 2.8,
+   "y": 0,
+   "label": "Proxy"
+  },
+  "svc": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.4,
+   "y": 0,
+   "label": "ProductService"
+  },
+  "cache": {
+   "type": "block",
+   "color": "teal",
+   "x": 2.8,
+   "y": 3.6,
+   "h": 22,
+   "label": "Caffeine"
+  },
+  "redis": {
+   "type": "db",
+   "color": "coral",
+   "x": 2.8,
+   "y": -3.6,
+   "label": "Redis"
+  },
+  "db": {
+   "type": "db",
+   "color": "amber",
+   "x": 7.8,
+   "y": 0,
+   "label": "DB"
+  },
+  "lb": {
+   "type": "block",
+   "color": "slate",
+   "x": -1.4,
+   "y": 0,
+   "h": 22,
+   "label": "Load Balancer"
+  },
+  "s1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": -2,
+   "label": "서버 1"
+  },
+  "s2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": 2.4,
+   "label": "서버 2"
+  },
+  "c1": {
+   "type": "block",
+   "color": "teal",
+   "x": 6,
+   "y": -2,
+   "h": 22,
+   "label": "Local Cache 1"
+  },
+  "c2": {
+   "type": "block",
+   "color": "teal",
+   "x": 6,
+   "y": 2.4,
+   "h": 22,
+   "label": "Local Cache 2"
+  }
+ },
+ "steps": [
+  {
+   "short": "반복 조회",
+   "chapter": "background",
+   "title": "바뀌지 않는 상품을 조회할 때마다 DB에서 다시 읽는다",
+   "body": [
+    "상품 상세를 조회하면 `ProductService.find(1)`이 DB에서 읽는다. 인기 상품은 같은 row를 1초에 수백 번 읽는데, 가격은 하루에 한 번 바뀔까 말까 한다.",
+    "읽은 결과를 메모리에 두고 다시 쓰는 것이 **캐시**(Cache)다. 직접 만들면 메서드마다 \"캐시에 있나, 없으면 읽어서 넣기\" 코드가 반복되고 업무 코드와 섞인다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**Spring Cache**는 이 반복 코드를 annotation으로 바꿔 주는 abstraction이다. 저장소가 아니다. 실제 저장은 Caffeine이나 Redis 같은 provider가 한다.[^boot]"
+   },
+   "changes": [
+    "+ ProductService",
+    "~ 조회 100번에 DB 쿼리 100번"
+   ],
+   "metrics": {
+    "q": {
+     "v": 100,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "ctl",
+    "svc",
+    {
+     "id": "db",
+     "load": 95,
+     "pill": "같은 row만 반복",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    "ctl>svc",
+    "svc>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "ctl",
+      "svc",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 2
+    }
+   ]
+  },
+  {
+   "short": "@Cacheable과 Proxy",
+   "chapter": "solution",
+   "title": "@Cacheable은 Proxy가 메서드 앞에서 캐시를 먼저 본다",
+   "body": [
+    "메서드에 `@Cacheable(\"products\")`를 붙이면 Spring이 그 Bean을 **Proxy**로 감싼다. Proxy는 원래 객체를 대신해 호출을 먼저 받는 객체다. 다른 Bean이 주입받는 것은 원래 객체가 아니라 Proxy다.",
+    "캐시에 값이 있으면(**cache hit**) 메서드를 실행하지 않고 돌려준다. 없으면(**cache miss**) 메서드를 실행하고 결과를 캐시에 넣는다. 밖에서 세 번 부르니 메서드는 한 번만 실행됐다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "log로 확인해 보면 주입된 객체의 클래스 이름이 `ProductService$$SpringCGLIB$$0`이다. `$$SpringCGLIB$$`가 보이면 Proxy다."
+   },
+   "changes": [
+    "+ Proxy",
+    "+ Cache \"products\"",
+    "~ DB 쿼리 100번 → 1번"
+   ],
+   "metrics": {
+    "q": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "ctl",
+    {
+     "id": "proxy",
+     "pill": "@Cacheable",
+     "tone": "ok"
+    },
+    {
+     "id": "cache"
+    },
+    {
+     "id": "svc",
+     "x": 6.8
+    },
+    {
+     "id": "db",
+     "x": 10.4,
+     "load": 5
+    }
+   ],
+   "links": [
+    "ctl>proxy",
+    {
+     "from": "proxy",
+     "to": "cache",
+     "bend": "y"
+    },
+    {
+     "from": "proxy",
+     "to": "svc",
+     "label": "miss",
+     "dashed": true
+    },
+    "svc>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "ctl",
+      "proxy",
+      "cache"
+     ],
+     "kind": "cache",
+     "rate": 2
+    },
+    {
+     "route": [
+      "proxy",
+      "svc",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    }
+   ]
+  },
+  {
+   "short": "Proxy 퀴즈",
+   "chapter": "problem",
+   "title": "같은 클래스 안에서 부르면 메서드는 몇 번 실행될까?",
+   "body": [
+    "`findAll()`에 같은 상품 번호 `2`를 세 번 넣었다. `find()`에는 `@Cacheable`이 있고, 캐시는 비어 있다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이런 호출을 **self-invocation**이라고 한다. 오류도 경고도 없다. `@Transactional`과 `@Async`에도 같은 함정이 있다. 캐시할 메서드를 **다른 Bean**으로 옮기는 것이 가장 단순한 해결이다."
+   },
+   "changes": [
+    "~ findAll()이 this.find()를 호출"
+   ],
+   "metrics": {
+    "q": {
+     "v": 100,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "`findAll(List.of(2L, 2L, 2L))`을 한 번 부르면 `find()` 본문은 몇 번 실행될까?",
+    "code": "@Service\nclass ProductService {\n  @Cacheable(\"products\")\n  public Product find(long id) { … }          // DB 조회\n\n  public List<Product> findAll(List<Long> ids) {\n    return ids.stream().map(this::find).toList();\n  }\n}",
+    "options": [
+     {
+      "t": "1번",
+      "why": "Proxy를 거쳤다면 맞다. 하지만 `this`는 Proxy가 아니라 원래 객체라서 캐시를 보는 코드가 실행되지 않는다."
+     },
+     {
+      "t": "3번",
+      "ok": true,
+      "why": "밖에서 `findAll()`을 부를 때만 Proxy를 지난다. 그 안의 `this.find()`는 원래 객체의 메서드를 바로 부른다. 돌려 보니 3번 실행됐고 캐시도 비어 있었다."
+     },
+     {
+      "t": "0번",
+      "why": "캐시가 비어 있으니 적어도 한 번은 DB에서 읽어야 한다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Cache Key",
+   "chapter": "problem",
+   "title": "캐시 이름이 같고 argument가 같으면 다른 메서드의 값이 나온다",
+   "body": [
+    "**Cache Key**는 캐시에서 값을 찾는 이름이다. 따로 정하지 않으면 **argument만으로** 만든다. argument가 하나면 그 값 자체, 여러 개면 전부를 담은 `SimpleKey`다.[^anno] 클래스나 메서드 이름은 들어가지 않는다.",
+    "`find(1)`과 `byCategory(1)`이 둘 다 `\"products\"`를 쓰면 key가 똑같이 `1`이다. 둘째 메서드가 첫째 메서드의 `Product`를 받아 `ClassCastException`이 났다. 타입이 같았다면 오류 없이 **틀린 값**이 나갔을 것이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "결과를 바꾸는 값은 모두 key에 들어가야 한다. 로그인한 회원, 언어, 권한을 메서드 안에서 `ThreadLocal`로 꺼내 쓰면 key에 빠진다. 그러면 **다른 회원의 데이터가 보인다**."
+   },
+   "changes": [
+    "+ 캐시 이름을 용도별로 분리"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Before — 이름을 함께 씀",
+      "tone": "bad",
+      "code": "@Cacheable(\"products\")\npublic Product find(long id) { … }\n\n@Cacheable(\"products\")\npublic List<Product> byCategory(long categoryId) { … }\n\nservice.find(1);\nservice.byCategory(1);",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "위와 캐시 이름이 같다. key도 `1`로 같다."
+       }
+      ],
+      "out": "ClassCastException: class demo.App$Product cannot be cast\nto class java.util.List (줄인 예시)",
+      "outTone": "bad"
+     },
+     {
+      "name": "After — 이름을 나눔",
+      "tone": "ok",
+      "code": "@Cacheable(\"products\")\npublic Product find(long id) { … }\n\n@Cacheable(\"productsByCategory\")\npublic List<Product> byCategory(long categoryId) { … }\n\n@Cacheable(cacheNames = \"wishlist\", key = \"#memberId\")\npublic List<Product> wishlist(long memberId, String traceId) { … }",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "캐시 하나에는 한 종류의 값만 넣는다. TTL도 따로 줄 수 있다."
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "결과와 상관없는 `traceId`가 key에 들어가면 매번 miss다. **SpEL**로 필요한 것만 고른다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Local Cache 불일치",
+   "chapter": "problem",
+   "title": "서버마다 Local Cache가 따로라 가격이 다르게 보인다",
+   "body": [
+    "**Local Cache**는 애플리케이션 프로세스의 메모리에 두는 캐시다. **Caffeine**이 대표적이다. 네트워크를 타지 않아 가장 빠르지만 서버마다 따로 있다.",
+    "서버 1에서 가격을 9,000원으로 바꾸고 `@CacheEvict`로 지웠다. 지워진 것은 **서버 1의 캐시뿐**이다. 서버 2는 TTL이 끝날 때까지 10,000원을 보여 준다. 새로고침할 때마다 가격이 왔다 갔다 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "서버가 한 대인 개발 환경에서는 드러나지 않는다. 운영에서 서버가 둘이 되는 날 생긴다."
+   },
+   "changes": [
+    "+ 서버 2대",
+    "~ 서버 2의 캐시 → stale"
+   ],
+   "metrics": {
+    "q": {
+     "v": 2,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "lb",
+    {
+     "id": "s1",
+     "pill": "@CacheEvict",
+     "tone": "ok"
+    },
+    {
+     "id": "s2"
+    },
+    {
+     "id": "c1",
+     "pill": "9,000원",
+     "tone": "ok"
+    },
+    {
+     "id": "c2",
+     "pill": "10,000원",
+     "tone": "bad"
+    },
+    {
+     "id": "db",
+     "x": 9.4,
+     "pill": "9,000원"
+    }
+   ],
+   "links": [
+    "lb>s1",
+    "lb>s2",
+    "s1>c1",
+    "s2>c2",
+    {
+     "from": "s1",
+     "to": "db",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "lb",
+      "s1",
+      "c1"
+     ],
+     "kind": "cache",
+     "rate": 1
+    },
+    {
+     "route": [
+      "lb",
+      "s2",
+      "c2"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "s1",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "Local Cache와 Redis",
+   "chapter": "technique",
+   "title": "stale을 허용하면 Local Cache, 서버끼리 같아야 하면 Redis",
+   "body": [
+    "**Redis**는 서버들이 함께 쓰는 캐시라 한 번 지우면 모두에게 반영된다. 대신 조회마다 네트워크를 지나고, 객체를 직렬화(serialization)해야 한다.",
+    "기준은 \"**몇 초 동안 틀려도 되는가**\"다. 카테고리 목록처럼 틀려도 되는 데이터는 Local Cache에 짧은 TTL이면 충분하다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "둘 다 원본이 아니다. 지워져도 DB에서 다시 만들 수 있는 것만 넣는다. Redis 자체는 [Redis 레슨](redis.md)에서 다룬다."
+   },
+   "changes": [
+    "+ 저장 위치를 고르는 기준"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Caffeine (Local Cache)",
+     "Redis"
+    ],
+    "rows": [
+     [
+      "조회 비용",
+      {
+       "t": "메모리 접근",
+       "tone": "ok"
+      },
+      {
+       "t": "네트워크 RTT + 역직렬화",
+       "tone": "warn"
+      }
+     ],
+     [
+      "서버 사이 일관성",
+      {
+       "t": "서버마다 다르다",
+       "tone": "bad"
+      },
+      {
+       "t": "같다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "배포하면",
+      {
+       "t": "비워진다",
+       "tone": "warn"
+      },
+      {
+       "t": "남는다. 클래스가 바뀌면 역직렬화 오류",
+       "tone": "warn"
+      }
+     ],
+     [
+      "크기 한도",
+      "JVM heap",
+      "Redis 서버 메모리"
+     ],
+     [
+      "돌려주는 객체",
+      {
+       "t": "같은 참조. 고치면 캐시가 바뀐다",
+       "tone": "warn"
+      },
+      {
+       "t": "매번 새 객체",
+       "tone": "ok"
+      }
+     ],
+     [
+      "장애",
+      {
+       "t": "따로 없다",
+       "tone": "ok"
+      },
+      {
+       "t": "Redis가 죽으면 조회가 실패할 수 있다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "맞는 데이터",
+      "코드 table, 카테고리, 설정",
+      "회원별 데이터, 서버끼리 같아야 하는 값"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Cache Stampede",
+   "chapter": "problem",
+   "title": "TTL이 끝난 순간 동시 요청 100개가 모두 DB로 간다",
+   "body": [
+    "**Cache Stampede**는 인기 있는 key가 expire됐을 때 많은 요청이 한꺼번에 miss를 내고 원본으로 몰리는 현상이다. 첫 요청이 값을 채우기 전에 온 요청은 전부 miss이기 때문이다.",
+    "`@Cacheable(sync = true)`를 주면 한 스레드만 메서드를 실행하고 나머지는 그 결과를 기다린다. 동시에 100개를 보내니 기본값은 **100번**, `sync = true`는 **1번** 실행됐다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Caffeine의 `sync`는 **서버 한 대 안에서만** 통한다. 서버가 10대면 DB 쿼리는 최대 10번이다. 보통은 이 정도면 충분하다. 그리고 `sync = true`에서는 `unless`를 쓸 수 없고 캐시도 하나만 지정한다."
+   },
+   "changes": [
+    "+ sync = true",
+    "~ 동시 100개의 DB 쿼리 100번 → 1번"
+   ],
+   "metrics": {
+    "q": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "title": "sync = true일 때",
+    "actors": [
+     "요청 1",
+     "요청 2~100",
+     {
+      "t": "Cache",
+      "tone": "info"
+     },
+     "DB"
+    ],
+    "messages": [
+     {
+      "from": "요청 1",
+      "to": "Cache",
+      "text": "get(7)"
+     },
+     {
+      "from": "Cache",
+      "to": "요청 1",
+      "text": "miss, 이 key를 lock",
+      "tone": "warn"
+     },
+     {
+      "from": "요청 2~100",
+      "to": "Cache",
+      "text": "get(7)"
+     },
+     {
+      "at": "요청 2~100",
+      "text": "lock이 풀릴 때까지 대기"
+     },
+     {
+      "from": "요청 1",
+      "to": "DB",
+      "text": "조회 1번"
+     },
+     {
+      "from": "DB",
+      "to": "요청 1",
+      "text": "상품 7"
+     },
+     {
+      "from": "요청 1",
+      "to": "Cache",
+      "text": "put(7)",
+      "tone": "ok"
+     },
+     {
+      "from": "Cache",
+      "to": "요청 2~100",
+      "text": "hit",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Evict 시점",
+   "chapter": "problem",
+   "title": "commit 전에 evict하면 옛 값이 다시 캐시에 들어간다",
+   "body": [
+    "주문 Service의 `@Transactional` 메서드가 상품 Service의 `@CacheEvict` 메서드를 불렀다. 안쪽 메서드가 끝나는 순간 캐시는 지워지지만, 바깥 트랜잭션은 **아직 commit 전**이다.",
+    "그 틈에 다른 요청이 조회하면 miss가 나고, DB에는 아직 옛 값이 보인다. 그 옛 값이 캐시에 들어간다. commit 뒤에 확인하니 DB는 7,000원, 캐시는 9,000원이었다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이 상태는 TTL이 끝날 때까지 저절로 풀리지 않는다. TTL이 없으면 다음에 가격을 바꿀 때까지 틀린 값이 나간다."
+   },
+   "changes": [
+    "~ 캐시 9,000원, DB 7,000원"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "변경 요청",
+     {
+      "t": "Cache",
+      "tone": "info"
+     },
+     "DB",
+     "조회 요청"
+    ],
+    "messages": [
+     {
+      "from": "변경 요청",
+      "to": "DB",
+      "text": "BEGIN, UPDATE 7000"
+     },
+     {
+      "from": "변경 요청",
+      "to": "Cache",
+      "text": "evict(1)"
+     },
+     {
+      "from": "조회 요청",
+      "to": "Cache",
+      "text": "get(1) → miss"
+     },
+     {
+      "from": "조회 요청",
+      "to": "DB",
+      "text": "SELECT"
+     },
+     {
+      "from": "DB",
+      "to": "조회 요청",
+      "text": "9000 (commit 전)",
+      "tone": "warn"
+     },
+     {
+      "from": "조회 요청",
+      "to": "Cache",
+      "text": "put(1, 9000)",
+      "tone": "bad"
+     },
+     {
+      "from": "변경 요청",
+      "to": "DB",
+      "text": "COMMIT"
+     },
+     {
+      "at": "Cache",
+      "text": "9000이 남는다",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "commit 뒤 evict",
+   "chapter": "solution",
+   "title": "evict를 commit 뒤로 미룬다",
+   "body": [
+    "`TransactionAwareCacheManagerProxy`로 `CacheManager`를 감싸면 `put`과 `evict`를 모아 두었다가 **commit이 끝난 뒤** 실행한다. rollback되면 실행하지 않는다. Redis는 `RedisCacheManager.builder(…).transactionAware()`를 쓴다.[^rcache]",
+    "같은 상황을 다시 돌리니 commit 전에 읽은 요청은 10,000원을, commit 뒤에는 7,000원을 받았다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "틈이 0이 되지는 않는다. commit과 evict 사이에 서버가 죽거나, 옛 값을 읽어 둔 요청이 늦게 `put`할 수 있다. 그래서 **모든 캐시에 TTL**을 둔다. TTL은 틀린 값이 남는 최대 시간이다."
+   },
+   "changes": [
+    "+ TransactionAwareCacheManagerProxy",
+    "~ 캐시 7,000원, DB 7,000원"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Before",
+      "tone": "bad",
+      "code": "@Bean\nCacheManager cacheManager() {\n  var manager = new CaffeineCacheManager();\n  manager.setCaffeine(Caffeine.newBuilder().maximumSize(1000));\n  return manager;\n}",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "`@CacheEvict` 메서드가 끝나면 바로 지운다. 바깥 트랜잭션을 모른다."
+       }
+      ],
+      "out": "commit 뒤 캐시 9000, DB 7000",
+      "outTone": "bad"
+     },
+     {
+      "name": "After",
+      "tone": "ok",
+      "code": "@Bean\nCacheManager cacheManager() {\n  var manager = new CaffeineCacheManager();\n  manager.setCaffeine(Caffeine.newBuilder().maximumSize(1000));\n  return new TransactionAwareCacheManagerProxy(manager);\n}",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "진행 중인 트랜잭션이 있으면 commit 뒤로 미룬다. 없으면 바로 실행한다."
+       }
+      ],
+      "out": "commit 전 10000, commit 뒤 7000",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "TTL 정하기",
+   "chapter": "tradeoff",
+   "title": "TTL을 늘리면 hit ratio가 오르지만 stale도 길어진다",
+   "body": [
+    "**hit ratio**는 조회 중 캐시에서 답한 비율이다. TTL이 길수록, 한 key를 자주 읽을수록 높다. 반대로 key 종류가 많거나 Local Cache를 쓰는 서버가 늘면 낮아진다.",
+    "아래에서 key 수를 10만으로 올려 본다. 요청이 많아도 key 하나를 읽는 간격이 TTL보다 길면 캐시는 거의 도움이 안 된다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "TTL은 성능이 아니라 업무에서 정한다. \"가격이 몇 초 늦게 바뀌어도 되나\"를 먼저 묻고, 그 안에서 가장 길게 잡는다."
+   },
+   "changes": [
+    "~ TTL"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "req",
+      "label": "전체 요청",
+      "values": [
+       10,
+       100,
+       1000,
+       10000
+      ],
+      "value": 1000,
+      "unit": "건/초"
+     },
+     {
+      "id": "keys",
+      "label": "key 종류",
+      "values": [
+       10,
+       100,
+       1000,
+       10000,
+       100000
+      ],
+      "value": 1000,
+      "unit": "개"
+     },
+     {
+      "id": "srv",
+      "label": "서버 (Local Cache)",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 2,
+      "unit": "대"
+     },
+     {
+      "id": "ttl",
+      "label": "TTL",
+      "values": [
+       1,
+       10,
+       60,
+       600,
+       3600
+      ],
+      "value": 10,
+      "unit": "초"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "hit ratio",
+      "expr": "100*(req/keys/srv*ttl)/(1+req/keys/srv*ttl)",
+      "unit": "%",
+      "max": 100,
+      "digits": 1
+     },
+     {
+      "label": "DB 쿼리",
+      "expr": "req/(1+req/keys/srv*ttl)",
+      "unit": "건/초",
+      "max": 10000,
+      "warn": 200,
+      "bad": 1000,
+      "digits": 1
+     },
+     {
+      "label": "최대 stale 시간",
+      "expr": "ttl",
+      "unit": "초",
+      "max": 3600,
+      "warn": 60,
+      "bad": 600,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "ttl >= 600",
+      "tone": "bad",
+      "text": "evict를 놓치면 10분 넘게 틀린 값이 나간다. 거의 바뀌지 않는 데이터에만 쓴다."
+     },
+     {
+      "if": "req/keys/srv*ttl < 1",
+      "tone": "warn",
+      "text": "hit ratio가 50%도 안 된다. key 하나를 다시 읽기 전에 expire된다. 서버들이 함께 쓰는 Redis로 옮기거나, 자주 읽는 key만 캐시한다."
+     },
+     {
+      "if": "req/keys/srv*ttl > 100",
+      "tone": "ok",
+      "text": "DB로 가는 요청이 1%도 안 된다. TTL을 줄여 stale을 줄여도 된다."
+     },
+     {
+      "tone": "ok",
+      "text": "캐시가 일하고 있다. TTL을 한 단계씩 바꾸며 DB 쿼리와 stale 시간을 견준다."
+     }
+    ],
+    "note": "요청이 모든 key와 서버에 고르게 퍼지고, evict가 없고, 메모리가 넉넉하다고 가정한 계산"
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Proxy, Key, TTL, Evict 시점",
+   "body": [
+    "- **Proxy**: 밖에서 부를 때만 캐시가 동작한다. self-invocation은 캐시를 지나친다.\n- **Cache Key**: 캐시 이름 + argument. 결과를 바꾸는 값은 모두 key에 넣는다.\n- **Local Cache와 Redis**: stale을 얼마나 허용하는지로 고른다.\n- **Cache Stampede**: `sync = true`로 서버마다 한 번만 읽는다.\n- **Evict 시점**: commit 뒤에 지운다.\n- **TTL**: 모든 캐시에 둔다. 틀린 값이 남는 최대 시간이다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "캐시를 넣기 전에 \"왜 느린가\"부터 본다. 인덱스 하나로 끝날 일이면 캐시는 틀린 값이 나올 가능성만 더한다."
+   },
+   "changes": [
+    "~ 조회 100번에 DB 쿼리 1번"
+   ],
+   "show": [
+    "ctl",
+    {
+     "id": "proxy",
+     "pill": "self-invocation 주의"
+    },
+    {
+     "id": "cache",
+     "pill": "TTL + maximumSize",
+     "tone": "ok"
+    },
+    {
+     "id": "redis"
+    },
+    {
+     "id": "svc",
+     "x": 6.8
+    },
+    {
+     "id": "db",
+     "x": 10.4,
+     "load": 5,
+     "pill": "commit 뒤 evict",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "ctl>proxy",
+    {
+     "from": "proxy",
+     "to": "cache",
+     "bend": "y"
+    },
+    {
+     "from": "proxy",
+     "to": "redis",
+     "bend": "y"
+    },
+    {
+     "from": "proxy",
+     "to": "svc",
+     "label": "miss",
+     "dashed": true
+    },
+    "svc>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "ctl",
+      "proxy",
+      "cache"
+     ],
+     "kind": "cache",
+     "rate": 1.6
+    },
+    {
+     "route": [
+      "proxy",
+      "redis"
+     ],
+     "kind": "cache",
+     "rate": 1
+    },
+    {
+     "route": [
+      "proxy",
+      "svc",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    }
+   ]
+  }
+ ]
+}

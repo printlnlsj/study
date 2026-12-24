@@ -63,7 +63,7 @@
 - [x] MyBatis
 - [x] Spring Batch
 - [x] WebClient와 WebFlux
-- [ ] Spring Cache와 Caffeine
+- [x] Spring Cache와 Caffeine
 - [ ] OpenAPI와 Swagger
 - [x] Gradle
 - [x] Flyway
