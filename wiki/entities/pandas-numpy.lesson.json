@@ -1,0 +1,876 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ms",
+   "label": "10만 row 금액 계산 (실측)",
+   "unit": "ms"
+  },
+  {
+   "id": "mem",
+   "label": "상태 컬럼 100만 row (실측)",
+   "unit": "MB"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "읽기"
+  },
+  {
+   "kind": "response",
+   "label": "값"
+  },
+  {
+   "kind": "cache",
+   "label": "연속으로 읽기"
+  },
+  {
+   "kind": "write",
+   "label": "쓰기 · 데이터 흐름"
+  }
+ ],
+ "goals": [
+  {
+   "text": "vectorization이 빠른 이유를 메모리 구조로 설명한다",
+   "step": 2
+  },
+  {
+   "text": "shape을 보고 broadcasting 결과를 예측한다",
+   "step": 3
+  },
+  {
+   "text": "필터한 DataFrame에 컬럼을 더할 때 생기는 일을 설명한다",
+   "step": 4
+  },
+  {
+   "text": "Copy-on-Write에서 원본을 고치는 방법을 설명한다",
+   "step": 6
+  },
+  {
+   "text": "merge로 row가 불어나는 것을 막는다",
+   "step": 8
+  }
+ ],
+ "entities": {
+  "list": {
+   "type": "block",
+   "color": "amber",
+   "x": 0,
+   "y": -3.4,
+   "label": "Python list",
+   "sub": "포인터만 저장"
+  },
+  "o1": {
+   "type": "db",
+   "color": "slate",
+   "x": 4,
+   "y": -6,
+   "h": 22,
+   "label": "int 객체"
+  },
+  "o2": {
+   "type": "db",
+   "color": "slate",
+   "x": 5.4,
+   "y": -3.4,
+   "h": 22,
+   "label": "int 객체"
+  },
+  "o3": {
+   "type": "db",
+   "color": "slate",
+   "x": 3.4,
+   "y": -1,
+   "h": 22,
+   "label": "int 객체"
+  },
+  "arr": {
+   "type": "block",
+   "color": "teal",
+   "x": 1,
+   "y": 4,
+   "label": "ndarray",
+   "sub": "dtype · shape · strides"
+  },
+  "buf": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.4,
+   "y": 4,
+   "w": 4,
+   "d": 1,
+   "h": 22,
+   "label": "연속 버퍼",
+   "sub": "int64 8바이트 × N"
+  },
+  "df": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": -2.4,
+   "label": "orders",
+   "sub": "원본 DataFrame"
+  },
+  "fee": {
+   "type": "block",
+   "color": "violet",
+   "x": 0,
+   "y": 2.4,
+   "label": "fee",
+   "sub": "orders['fee']"
+  },
+  "ba": {
+   "type": "db",
+   "color": "teal",
+   "x": 5.4,
+   "y": -2.4,
+   "label": "버퍼 A"
+  },
+  "bb": {
+   "type": "db",
+   "color": "amber",
+   "x": 5.4,
+   "y": 2.4,
+   "label": "버퍼 B"
+  },
+  "src": {
+   "type": "db",
+   "color": "slate",
+   "x": 0,
+   "y": 0,
+   "label": "CSV · Parquet · SQL"
+  },
+  "typ": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.6,
+   "y": 0,
+   "label": "DataFrame",
+   "sub": "dtype 지정"
+  },
+  "mrg": {
+   "type": "block",
+   "color": "violet",
+   "x": 7.2,
+   "y": 0,
+   "label": "merge",
+   "sub": "validate"
+  },
+  "agg": {
+   "type": "block",
+   "color": "teal",
+   "x": 10.8,
+   "y": 0,
+   "label": "groupby",
+   "sub": "vectorization"
+  },
+  "out": {
+   "type": "db",
+   "color": "amber",
+   "x": 14.4,
+   "y": 0,
+   "label": "Excel · Parquet"
+  }
+ },
+ "steps": [
+  {
+   "short": "ndarray",
+   "chapter": "background",
+   "title": "ndarray: 같은 dtype을 연속 메모리에 둔다",
+   "body": [
+    "Python list에는 값이 아니라 객체의 주소가 들어 있다. 숫자 하나를 읽을 때마다 주소를 따라가고 타입을 확인한다.",
+    "**ndarray**는 NumPy의 다차원 배열이다. 모든 원소가 같은 **dtype**(데이터 타입)이고, 값이 메모리에 나란히 놓인다. 그래서 미리 컴파일된 C 코드가 한 번에 훑는다.[^whatnp]",
+    "pandas의 **DataFrame**은 이런 배열을 컬럼으로 묶고 row 이름표(index)를 붙인 table이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "직접 잰 예로, 정수 100만 개에 1.1을 곱하는 데 list comprehension은 약 20ms, ndarray는 약 0.4ms가 걸렸다."
+   },
+   "changes": [
+    "+ ndarray",
+    "+ DataFrame"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 702,
+     "tone": "bad"
+    },
+    "mem": {
+     "v": 72.5,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "list",
+    "o1",
+    "o2",
+    "o3",
+    {
+     "id": "arr",
+     "tone": "ok"
+    },
+    "buf"
+   ],
+   "links": [
+    "list>o1",
+    "list>o2",
+    "list>o3",
+    "arr>buf"
+   ],
+   "flows": [
+    {
+     "route": [
+      "list",
+      "o1"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "list",
+      "o2"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "list",
+      "o3"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "arr",
+      "buf"
+     ],
+     "kind": "cache",
+     "rate": 3,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "vectorization",
+   "chapter": "problem",
+   "title": "vectorization: iterrows와 apply를 컬럼 연산으로 바꾼다",
+   "body": [
+    "주문 10만 row의 금액을 구한다. `iterrows()`는 row마다 Series 객체를 새로 만들고, `apply(axis=1)`는 row마다 Python 함수를 부른다. C로 도는 배열을 두고 Python 반복문을 도는 셈이다.",
+    "**vectorization**은 반복문을 쓰지 않고 배열 전체에 연산을 한 번에 적용하는 방식이다. 반복은 컴파일된 코드 안에서 돈다.[^whatnp]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "조건 분기도 vectorization이 된다. `np.where(cond, a, b)`나 `np.select`를 쓴다. 꼭 row를 돌아야 하면 `iterrows()`보다 `itertuples()`가 빠르다. 같은 계산에 17.5ms가 걸렸다."
+   },
+   "changes": [
+    "~ 702ms → 0.05ms"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.05,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "title": "10만 row, 같은 결과",
+    "files": [
+     {
+      "name": "row마다 Python 코드",
+      "tone": "bad",
+      "code": "out = []\nfor _, row in df.iterrows():\n    out.append(row[\"price\"] * row[\"qty\"])\n\ndf.apply(lambda r: r[\"price\"] * r[\"qty\"], axis=1)",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "row마다 Series를 만든다. 정수와 실수가 섞인 row는 실수로 바뀌어 dtype도 유지되지 않는다.[^iterrows]"
+       },
+       {
+        "line": 5,
+        "tone": "warn",
+        "text": "짧아 보여도 Python 함수를 10만 번 부른다."
+       }
+      ],
+      "out": "iterrows  702 ms\napply     213 ms",
+      "outTone": "bad"
+     },
+     {
+      "name": "컬럼 전체에 한 번",
+      "tone": "ok",
+      "code": "df[\"price\"] * df[\"qty\"]",
+      "out": "0.05 ms",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "broadcasting",
+   "chapter": "technique",
+   "title": "broadcasting: shape이 다른 배열을 맞춘다",
+   "body": [
+    "**broadcasting**은 shape이 다른 두 배열을 연산할 때 작은 쪽을 늘린 것처럼 계산하는 규칙이다. 실제로 복사하지는 않는다.",
+    "뒤쪽 축부터 비교한다. 두 축의 길이가 **같거나, 한쪽이 1**이면 맞는다. 둘 다 아니면 오류다.[^broadcast]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "오류가 나면 다행이다. 길이 3인 배열과 `(3, 1)` 배열을 더하면 오류 없이 `(3, 3)`이 된다. 연산 뒤에 `.shape`을 확인한다."
+   },
+   "changes": [
+    "+ broadcasting"
+   ],
+   "view": {
+    "type": "code",
+    "title": "상품 2개(row) × 3개월(컬럼)",
+    "files": [
+     {
+      "name": "월마다 다른 배수: (2, 3)과 (3,)",
+      "tone": "ok",
+      "code": "x = np.array([[100, 200, 300],\n              [ 10,  20,  30]])\nx * np.array([1, 2, 3])",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "뒤쪽 축이 3과 3으로 같다. 배수를 모든 row에 적용한다."
+       }
+      ],
+      "out": "[[100 400 900]\n [ 10  40  90]]",
+      "outTone": "ok"
+     },
+     {
+      "name": "상품마다 다른 배수: (2, 3)과 (2,)",
+      "tone": "bad",
+      "code": "x * np.array([1, 2])",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "뒤쪽 축이 3과 2다. 앞쪽 축이 맞아도 소용없다."
+       }
+      ],
+      "out": "ValueError: operands could not be broadcast together with shapes (2,3) (2,)",
+      "outTone": "bad"
+     },
+     {
+      "name": "(2, 1)로 바꾼다",
+      "tone": "ok",
+      "code": "x * np.array([1, 2]).reshape(2, 1)",
+      "out": "[[100 200 300]\n [ 20  40  60]]",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "컬럼 추가",
+   "chapter": "problem",
+   "title": "필터한 DataFrame에 컬럼을 더하면",
+   "body": [
+    "NumPy 배열은 위치로 맞추지만 pandas의 Series는 다르다. 아래 결과를 맞혀 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "위치대로 넣으려면 list나 `.to_numpy()`로 넘긴다. 또는 필터한 뒤 `reset_index(drop=True)`로 index를 0부터 다시 매긴다."
+   },
+   "changes": [
+    "+ index"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "`cheap[\"rank\"]`에는 무엇이 들어갈까?",
+    "code": "df = pd.DataFrame({\"price\": [100, 200, 300, 400]})\ncheap = df[df[\"price\"] > 150].copy()   # 3 rows\ncheap[\"rank\"] = pd.Series([1, 2, 3])",
+    "options": [
+     {
+      "t": "`1, 2, 3`",
+      "why": "list를 넣었다면 맞다. Series에는 자기 index가 있고, pandas는 위치가 아니라 index로 짝을 맞춘다."
+     },
+     {
+      "t": "`2, 3, NaN`",
+      "ok": true,
+      "why": "**index alignment** 때문이다. `cheap`의 index는 1, 2, 3이고 새 Series의 index는 0, 1, 2다. 같은 이름표끼리 맞추니 1에는 2, 2에는 3이 들어가고 3은 짝이 없어 NaN이다.[^dsintro] 정수였던 값도 `2.0`처럼 실수가 된다."
+     },
+     {
+      "t": "길이나 index가 달라 오류가 난다",
+      "why": "오류도 경고도 없다. 그래서 집계 숫자가 조금 틀린 채로 보고서까지 간다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Copy-on-Write",
+   "chapter": "solution",
+   "title": "Copy-on-Write: 쓰는 순간에만 복사한다",
+   "body": [
+    "예전 pandas에서는 `df[...]`가 view인지 copy인지 연산마다 달랐다. 원본이 함께 바뀌기도 하고 아니기도 했다.",
+    "pandas 3.0부터는 규칙이 하나다. **Copy-on-Write(CoW)**, 즉 꺼낸 결과는 언제나 copy처럼 동작한다. 속으로는 버퍼를 함께 쓰다가, 한쪽을 고치는 순간에만 실제로 복사한다.[^cow]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "그래서 습관처럼 붙이던 방어용 `.copy()`는 필요 없다. 원본을 바꾸는 방법은 원본에 직접 쓰는 것 하나다."
+   },
+   "changes": [
+    "+ Copy-on-Write",
+    "~ fee를 고쳐도 orders는 그대로"
+   ],
+   "show": [
+    "df",
+    {
+     "id": "fee",
+     "pill": "fee.iloc[0] = 999",
+     "tone": "warn"
+    },
+    {
+     "id": "ba",
+     "pill": "[0, 3000, 3000]",
+     "tone": "ok"
+    },
+    {
+     "id": "bb",
+     "pill": "[999, 3000, 3000]",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "df>ba",
+    {
+     "from": "ba",
+     "to": "bb",
+     "dashed": true,
+     "label": "쓰는 순간 copy"
+    },
+    "fee>bb"
+   ],
+   "flows": [
+    {
+     "route": [
+      "df",
+      "ba"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "fee",
+      "bb"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "chained assignment",
+   "chapter": "solution",
+   "title": "chained assignment를 .loc 한 번으로 바꾼다",
+   "body": [
+    "**chained assignment**는 대괄호를 두 번 이어 값을 넣는 코드다. 앞의 대괄호가 만든 임시 결과에 쓰는 것이라, CoW에서는 원본이 **절대 바뀌지 않는다**.[^cow]",
+    "row 조건과 컬럼을 `.loc[row, column]` 한 번에 적는다. 그러면 원본에 바로 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`df[\"fee\"].fillna(0, inplace=True)`도 같은 모양이다. `df[\"fee\"] = df[\"fee\"].fillna(0)`으로 쓴다. pandas 2에서 올릴 때는 이런 코드를 먼저 찾는다."
+   },
+   "changes": [
+    "~ 대입 1회 → .loc"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": "orders[orders[\"status\"] == \"wait\"][\"fee\"] = 3000\nprint(orders[\"fee\"].tolist())",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "예외가 아니라 `ChainedAssignmentError`라는 이름의 경고만 나온다. 로그를 안 보면 놓친다."
+       }
+      ],
+      "out": "ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series ...\n[0, 0, 0]",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "orders.loc[orders[\"status\"] == \"wait\", \"fee\"] = 3000\nprint(orders[\"fee\"].tolist())",
+      "out": "[0, 3000, 3000]",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "merge의 row 수",
+   "chapter": "problem",
+   "title": "merge: key가 중복되면 row가 곱해진다",
+   "body": [
+    "`merge`는 SQL JOIN과 같다. 한 key에 왼쪽 row가 L개, 오른쪽 row가 R개면 결과는 **L × R개**다.",
+    "주문에 상품 이름을 붙이려고 했는데 상품 table에 같은 SKU가 두 번 있었다. 주문 row가 두 배가 되고 매출 합계도 두 배가 된다. 오류는 나지 않는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "SQL과 다른 점도 하나 있다. pandas는 양쪽 key가 모두 null이면 **서로 짝으로 맞춘다**.[^merge] key가 빈 row가 많으면 여기서도 불어난다."
+   },
+   "changes": [
+    "~ 주문 row → L × R"
+   ],
+   "view": {
+    "type": "lab",
+    "title": "모든 key가 양쪽에 있다고 하자",
+    "inputs": [
+     {
+      "id": "k",
+      "label": "SKU 종류",
+      "values": [
+       100,
+       1000,
+       10000
+      ],
+      "value": 1000,
+      "unit": "개"
+     },
+     {
+      "id": "l",
+      "label": "SKU당 주문 row",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 3,
+      "unit": "개"
+     },
+     {
+      "id": "r",
+      "label": "SKU당 상품 row",
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "value": 2,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "주문 row",
+      "expr": "k*l",
+      "unit": "개",
+      "max": "k*50",
+      "digits": 0
+     },
+     {
+      "label": "merge 결과",
+      "expr": "k*l*r",
+      "unit": "개",
+      "max": "k*50",
+      "warn": "k*l",
+      "bad": "k*l*2",
+      "digits": 0
+     },
+     {
+      "label": "매출 합계",
+      "expr": "r",
+      "unit": "배",
+      "max": 5,
+      "warn": 1,
+      "bad": 2,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "r == 1",
+      "tone": "ok",
+      "text": "상품 쪽 key가 유일하다. **many-to-one**이라 주문 row 수가 그대로다."
+     },
+     {
+      "if": "l == 1",
+      "tone": "warn",
+      "text": "주문은 하나인데 상품이 여럿이다. **one-to-many**라 주문이 상품 수만큼 복제된다."
+     },
+     {
+      "tone": "bad",
+      "text": "**many-to-many**다. 주문이 복제되어 `sum()`이 틀린다. 상품 table을 먼저 key마다 한 row로 줄인다."
+     }
+    ],
+    "note": "key가 고르게 퍼져 있다고 가정한 계산이다."
+   }
+  },
+  {
+   "short": "validate",
+   "chapter": "solution",
+   "title": "validate와 indicator로 JOIN 관계를 확인한다",
+   "body": [
+    "`validate=\"many_to_one\"`은 오른쪽 key가 유일한지 검사하고, 아니면 `MergeError`를 낸다.[^merge] 조용히 틀리는 대신 바로 멈춘다.",
+    "`indicator=True`는 row마다 어느 쪽에서 왔는지 `_merge` 컬럼에 적는다. 짝을 못 찾은 주문을 셀 때 쓴다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "merge 앞뒤로 row 수와 합계를 비교하는 `assert` 한 줄도 좋다. `assert len(out) == len(orders)`."
+   },
+   "changes": [
+    "+ validate",
+    "+ indicator"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "중복을 막는다",
+      "tone": "ok",
+      "code": "orders.merge(products, on=\"sku\", how=\"left\",\n             validate=\"many_to_one\")",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`one_to_one`, `one_to_many`, `many_to_one`을 쓸 수 있다."
+       }
+      ],
+      "out": "MergeError: Merge keys are not unique in right dataset; not a many-to-one merge",
+      "outTone": "warn"
+     },
+     {
+      "name": "짝이 없는 row를 찾는다",
+      "tone": "info",
+      "code": "orders.merge(unique_products, on=\"sku\", how=\"left\", indicator=True)",
+      "out": "   order_id sku  amt name     _merge\n0         1   A  100  키보드       both\n1         2   A  200  키보드       both\n2         3   B  300  NaN  left_only",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "dtype과 메모리",
+   "chapter": "technique",
+   "title": "dtype: 문자열은 str과 category로 줄인다",
+   "body": [
+    "주문 상태처럼 같은 문자열이 반복되는 컬럼이 메모리를 가장 많이 먹는다. 예전 기본값인 `object`는 값마다 Python 객체의 주소를 둔다.",
+    "pandas 3.0부터 문자열은 기본이 `str` dtype이다. PyArrow가 설치되어 있으면 Arrow 형식으로 저장한다.[^wn30] **category**는 값의 종류를 한 번만 저장하고 row에는 번호만 둔다.[^category]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "category는 종류가 적을 때만 이득이다. 회원 ID처럼 거의 다 다른 값이면 오히려 비슷하거나 더 커진다.[^category]"
+   },
+   "changes": [
+    "~ 72.5MB → 1.0MB"
+   ],
+   "metrics": {
+    "mem": {
+     "v": 1.0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "주문 상태 4종류, 100만 row (직접 잰 값)",
+    "head": [
+     "dtype",
+     "메모리",
+     "저장하는 것",
+     "쓸 곳"
+    ],
+    "rows": [
+     [
+      "`object`",
+      {
+       "t": "72.5MB",
+       "tone": "bad"
+      },
+      "Python 객체의 주소",
+      "여러 타입이 섞인 값"
+     ],
+     [
+      "`str` (Arrow)",
+      {
+       "t": "17.7MB",
+       "tone": "warn"
+      },
+      "문자열을 이어 붙인 버퍼",
+      "일반 문자열. 기본값"
+     ],
+     [
+      "`category`",
+      {
+       "t": "1.0MB",
+       "tone": "ok"
+      },
+      "종류 4개 + row마다 번호",
+      "상태, 등급, 지역"
+     ],
+     [
+      "`int64`",
+      {
+       "t": "8.0MB",
+       "tone": "neutral"
+      },
+      "8바이트 정수",
+      "기본 정수"
+     ],
+     [
+      "`int8`",
+      {
+       "t": "1.0MB",
+       "tone": "ok"
+      },
+      "1바이트 정수",
+      "−128~127로 확실한 값"
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "도구 고르기",
+   "chapter": "tradeoff",
+   "title": "pandas, DuckDB, Polars 중에 고른다",
+   "body": [
+    "pandas는 데이터를 **전부 메모리에 올린다**. 중간 결과의 복사본까지 생각하면 파일 크기보다 훨씬 많은 메모리가 필요하다.",
+    "느리거나 메모리가 모자라면 먼저 필요한 컬럼만 읽고 dtype을 줄인다. 그래도 안 되면 도구를 바꾼다."
+   ],
+   "changes": [
+    "+ DuckDB",
+    "+ Polars"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "fit",
+    "nodes": {
+     "fit": {
+      "q": "필요한 컬럼만 골라 읽으면 메모리에 여유 있게 들어가나?",
+      "options": [
+       [
+        "그렇다",
+        "slow"
+       ],
+       [
+        "아니다",
+        "one"
+       ]
+      ]
+     },
+     "slow": {
+      "q": "vectorization을 했는데도 집계나 JOIN이 느린가?",
+      "options": [
+       [
+        "아니다",
+        "pd"
+       ],
+       [
+        "그렇다",
+        "sql"
+       ]
+      ]
+     },
+     "sql": {
+      "q": "SQL로 쓰는 편이 편한가?",
+      "options": [
+       [
+        "그렇다",
+        "duck"
+       ],
+       [
+        "DataFrame API가 좋다",
+        "pl"
+       ]
+      ]
+     },
+     "one": {
+      "q": "파일이 서버 한 대의 디스크에는 들어가나?",
+      "options": [
+       [
+        "그렇다",
+        "lazy"
+       ],
+       [
+        "아니다",
+        "wh"
+       ]
+      ]
+     },
+     "pd": {
+      "result": "pandas를 쓴다",
+      "why": "scikit-learn, Plotly, Excel 라이브러리와 바로 이어진다. 도구를 늘리지 않는 것도 이득이다.",
+      "tone": "ok"
+     },
+     "duck": {
+      "result": "DuckDB",
+      "why": "pandas DataFrame과 Parquet 파일을 table처럼 SQL로 조회한다. 결과는 `.df()`로 다시 pandas가 된다.[^duckdb]",
+      "tone": "ok"
+     },
+     "pl": {
+      "result": "Polars",
+      "why": "여러 코어를 쓰고, index가 없어 alignment 문제도 없다. lazy API는 쿼리를 모아 최적화한다.[^polars]",
+      "tone": "ok"
+     },
+     "lazy": {
+      "result": "Parquet으로 바꾸고 DuckDB나 Polars의 lazy API로 읽는다",
+      "why": "필요한 컬럼과 row만 디스크에서 읽는다. 단순 합계라면 `read_csv(chunksize=...)`로 나눠 더해도 된다.",
+      "tone": "warn"
+     },
+     "wh": {
+      "result": "data warehouse에서 집계한다",
+      "why": "BigQuery 같은 곳에서 SQL로 줄인 뒤 결과만 pandas로 가져온다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "읽을 때 dtype, 합칠 때 validate, 계산은 vectorization",
+   "body": [
+    "- **ndarray**: 같은 dtype을 연속 메모리에 두어 컴파일된 코드로 훑는다.\n- **vectorization**: `iterrows`와 `apply(axis=1)` 대신 컬럼 연산을 쓴다.\n- **index alignment**: Series끼리는 위치가 아니라 index로 짝을 맞춘다.\n- **Copy-on-Write**: 꺼낸 것은 copy다. 원본은 `.loc` 한 번으로 고친다.\n- **merge**: 결과는 L × R. `validate`로 관계를 검사한다.\n- **dtype**: 반복되는 문자열은 category로 줄인다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"pandas로 처리했습니다\"에서 멈추지 말고, 왜 빨라졌는지와 숫자가 틀리지 않았음을 어떻게 확인했는지까지 말한다."
+   },
+   "changes": [
+    "~ 702ms → 0.05ms",
+    "~ 72.5MB → 1.0MB"
+   ],
+   "show": [
+    "src",
+    {
+     "id": "typ",
+     "pill": "category · str",
+     "tone": "ok"
+    },
+    {
+     "id": "mrg",
+     "pill": "many_to_one",
+     "tone": "ok"
+    },
+    "agg",
+    "out"
+   ],
+   "links": [
+    "src>typ",
+    "typ>mrg",
+    "mrg>agg",
+    "agg>out"
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "typ",
+      "mrg",
+      "agg",
+      "out"
+     ],
+     "kind": "write",
+     "rate": 1.4,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

@@ -106,7 +106,7 @@
 - [x] 임베딩 모델 (Sentence Transformers, Hugging Face)
 - [ ] 한국어 형태소 분석과 BM25 (KoNLPy)
 - [ ] PyMuPDF
-- [ ] pandas와 NumPy
+- [x] pandas와 NumPy
 - [ ] scikit-learn (XGBoost)
 - [ ] Streamlit과 Plotly
 - [ ] OpenTelemetry와 LLM 추적

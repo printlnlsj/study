@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [pandas와 NumPy](entities/pandas-numpy.md) 기술 레슨과 전체 정리.
 * **Creation** [Vite](entities/vite.md) 기술 레슨과 전체 정리.
 * **Creation** [MUI와 Material React Table](entities/mui.md) 기술 레슨과 전체 정리.
 * **Creation** [TanStack Query와 Zustand](entities/tanstack-query-zustand.md) 기술 레슨과 전체 정리.
