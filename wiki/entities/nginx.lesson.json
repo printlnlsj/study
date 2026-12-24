@@ -1,0 +1,1038 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "conn",
+   "label": "worker 하나의 연결 (실험)",
+   "unit": "개"
+  },
+  {
+   "id": "first",
+   "label": "첫 data 도착 (실험)",
+   "unit": "초"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "정적 파일"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Reverse Proxy가 맡는 일을 말한다",
+   "step": 2
+  },
+  {
+   "text": "worker process 하나가 수천 연결을 다루는 이유를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "location 우선순위와 proxy_pass 끝의 slash 차이를 맞힌다",
+   "step": 6
+  },
+  {
+   "text": "502와 504를 구분해 어디를 볼지 정한다",
+   "step": 7
+  },
+  {
+   "text": "streaming 응답이 한꺼번에 도착하는 원인을 찾고 고친다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "client"
+  },
+  "app1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.4,
+   "y": -2,
+   "label": "app 1",
+   "sub": ":8000"
+  },
+  "app2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.4,
+   "y": 2,
+   "label": "app 2",
+   "sub": ":8000"
+  },
+  "ng": {
+   "type": "block",
+   "color": "teal",
+   "x": 3.4,
+   "y": 0,
+   "label": "nginx",
+   "sub": "Reverse Proxy"
+  },
+  "files": {
+   "type": "db",
+   "color": "amber",
+   "x": 3.4,
+   "y": 4,
+   "h": 28,
+   "label": "정적 파일",
+   "sub": "HTML · JS · CSS"
+  }
+ },
+ "steps": [
+  {
+   "short": "app 직접 공개",
+   "chapter": "background",
+   "title": "app 서버를 인터넷에 바로 연다",
+   "body": [
+    "주문 서비스를 app 서버 두 대로 띄우고 포트를 그대로 열었다. client는 어느 서버로 가야 할지 스스로 알아야 한다. 한 대가 죽으면 그 주소를 쓰던 client는 전부 실패한다.",
+    "HTTPS 인증서, 이미지와 JS 파일 전송, 업로드 크기 제한도 app마다 따로 처리한다. 휴대폰처럼 느린 client가 응답을 천천히 받는 동안 app의 worker도 함께 묶인다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "app 서버는 비즈니스 로직에 맞춰 worker가 몇 개뿐이다. 느린 연결을 붙들고 있기에는 비싼 자원이다."
+   },
+   "changes": [
+    "+ app 서버 2대",
+    "~ TLS, 정적 파일도 app이 처리"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "app1",
+     "pill": "느린 client에 묶임",
+     "tone": "warn"
+    },
+    {
+     "id": "app2",
+     "pill": "다운",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "app1",
+     "bend": "y"
+    },
+    {
+     "from": "users",
+     "to": "app2",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app1"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "users",
+      "app2"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Reverse Proxy",
+   "chapter": "solution",
+   "title": "nginx를 Reverse Proxy로 앞에 둔다",
+   "body": [
+    "**리버스 프록시(Reverse Proxy)**는 client의 요청을 대신 받아 뒤의 서버에 넘기고, 응답을 돌려주는 서버다. client는 nginx 주소 하나만 안다. 뒤의 서버를 nginx에서는 **upstream**이라고 부른다.",
+    "nginx는 요청을 app에 나눠 주고(**Load Balancing**), HTTPS를 풀고(**TLS termination**), 정적 파일은 app까지 가지 않고 직접 보낸다. 죽은 app은 잠시 빼고 다른 쪽으로 보낸다.[^upstream]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Forward Proxy는 client 편에서 밖으로 나가는 요청을 대신한다. Reverse Proxy는 서버 편에서 들어오는 요청을 대신 받는다."
+   },
+   "changes": [
+    "+ nginx",
+    "+ 정적 파일 직접 전송"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "ng",
+     "pill": "TLS termination",
+     "tone": "ok"
+    },
+    {
+     "id": "app1",
+     "pill": "정상",
+     "tone": "ok"
+    },
+    {
+     "id": "app2",
+     "pill": "다운 → 제외",
+     "tone": "warn"
+    },
+    "files"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "ng"
+    },
+    {
+     "from": "ng",
+     "to": "app1",
+     "bend": "y",
+     "label": "upstream"
+    },
+    {
+     "from": "ng",
+     "to": "app2",
+     "bend": "y",
+     "dashed": true
+    },
+    "ng>files"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "ng",
+      "app1"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "ng",
+      "files"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "backKind": "static"
+    }
+   ]
+  },
+  {
+   "short": "Event-driven",
+   "chapter": "solution",
+   "title": "worker process 하나가 연결 수천 개를 다룬다",
+   "body": [
+    "연결마다 스레드를 하나씩 주면, 대부분의 스레드는 네트워크를 기다리며 메모리만 차지한다. nginx는 **event-driven** 방식이다. worker process의 스레드 하나가 \"읽을 것이 생긴 연결\"만 골라 잠깐 처리하고 다음으로 넘어간다. Linux에서는 `epoll`이 준비된 연결을 알려 준다.[^events]",
+    "프로세스는 **master** 하나와 **worker** 여러 개다. master는 설정을 읽고 worker를 관리한다. 요청은 worker가 처리하고, 보통 CPU 코어 수만큼 띄운다(`worker_processes auto`).[^beginners]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "실험에서 연결 1,000개를 연 worker 하나는 스레드가 1개였고, 메모리는 4.1MB에서 4.7MB로 늘었을 뿐이다."
+   },
+   "changes": [
+    "+ worker process",
+    "~ 연결 1,000개 · 스레드 1개"
+   ],
+   "metrics": {
+    "conn": {
+     "v": 1000,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "",
+    "ticks": [
+     0,
+     5,
+     10
+    ],
+    "labels": {
+     "0": "시작",
+     "5": "",
+     "10": "시간 →"
+    },
+    "title": "느린 연결 세 개 (예시)",
+    "panels": [
+     {
+      "title": "thread-per-connection — 기다리는 동안에도 스레드를 차지한다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "thread 1",
+        "bars": [
+         [
+          0,
+          1,
+          "A",
+          "info"
+         ],
+         [
+          1,
+          8,
+          "A를 기다림",
+          "neutral"
+         ],
+         [
+          8,
+          9,
+          "A",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "thread 2",
+        "bars": [
+         [
+          1,
+          2,
+          "B",
+          "ok"
+         ],
+         [
+          2,
+          7,
+          "B를 기다림",
+          "neutral"
+         ],
+         [
+          7,
+          8,
+          "B",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "thread 3",
+        "bars": [
+         [
+          2,
+          3,
+          "C",
+          "warn"
+         ],
+         [
+          3,
+          9,
+          "C를 기다림",
+          "neutral"
+         ],
+         [
+          9,
+          10,
+          "C",
+          "warn"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "event-driven — 준비된 연결만 처리한다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "worker 1",
+        "bars": [
+         [
+          0,
+          1,
+          "A",
+          "info"
+         ],
+         [
+          1,
+          2,
+          "B",
+          "ok"
+         ],
+         [
+          2,
+          3,
+          "C",
+          "warn"
+         ],
+         [
+          7,
+          8,
+          "B",
+          "ok"
+         ],
+         [
+          8,
+          9,
+          "A",
+          "info"
+         ],
+         [
+          9,
+          10,
+          "C",
+          "warn"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        5,
+        "빈 시간에는 다른 연결을 더 받을 수 있다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "worker_connections",
+   "chapter": "technique",
+   "title": "worker_connections로 동시 연결 수가 정해진다",
+   "body": [
+    "worker 하나가 열 수 있는 연결 수는 `worker_connections`다. 기본값은 512이고 nginx가 배포하는 패키지와 Docker Image의 설정 파일에는 1024로 적혀 있다.[^corem]",
+    "이 수에는 **upstream 쪽 연결도 들어간다**. Reverse Proxy로 쓰면 요청 하나가 client 연결과 app 연결, 두 개를 쓴다. 그래서 받을 수 있는 client는 절반쯤이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "숫자만 올리면 안 된다. 연결마다 file descriptor를 하나씩 쓰므로 `worker_rlimit_nofile`(프로세스가 열 수 있는 파일 수)도 함께 올린다."
+   },
+   "changes": [
+    "+ 동시 연결 계산"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "w",
+      "label": "worker_processes",
+      "values": [
+       1,
+       2,
+       4,
+       8,
+       16
+      ],
+      "value": 4,
+      "unit": "개"
+     },
+     {
+      "id": "c",
+      "label": "worker_connections",
+      "values": [
+       512,
+       1024,
+       4096,
+       16384
+      ],
+      "value": 1024,
+      "unit": "개"
+     },
+     {
+      "id": "k",
+      "label": "요청 하나가 쓰는 연결 (1 정적 파일, 2 proxy)",
+      "min": 1,
+      "max": 2,
+      "step": 1,
+      "value": 2,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "동시에 받을 수 있는 client",
+      "expr": "floor(w*c/k)",
+      "unit": "명",
+      "max": 262144,
+      "digits": 0
+     },
+     {
+      "label": "worker 하나에 필요한 file descriptor",
+      "expr": "c",
+      "unit": "개 이상",
+      "max": 16384,
+      "warn": 1025,
+      "bad": 16384,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "c > 1024",
+      "tone": "warn",
+      "text": "많은 Linux에서 프로세스의 file descriptor soft limit은 1024다. `worker_rlimit_nofile`을 올리지 않으면 `Too many open files`가 난다."
+     },
+     {
+      "if": "k == 2 && w*c/k < 1000",
+      "tone": "warn",
+      "text": "WebSocket이나 SSE처럼 오래 열린 연결이 많으면 금방 찬다."
+     },
+     {
+      "if": "k == 1",
+      "tone": "info",
+      "text": "정적 파일만 보내면 upstream 연결이 없어 두 배를 받는다. 대신 연 파일도 file descriptor를 쓴다."
+     },
+     {
+      "tone": "ok",
+      "text": "proxy로 쓰면 client 수는 전체 연결 수의 절반이다."
+     }
+    ],
+    "note": "worker에 연결이 고르게 나뉜다고 가정한 이론상 최댓값이다. 실제로는 upstream keepalive 연결도 자리를 쓴다."
+   }
+  },
+  {
+   "short": "location 우선순위",
+   "chapter": "problem",
+   "title": "location은 어떤 순서로 고를까?",
+   "body": [
+    "**location**은 URI에 따라 설정을 나누는 block이다. 고르는 규칙은 두 단계다. 먼저 prefix location 가운데 **가장 길게 맞는 것**을 기억한다. 그다음 regex location(`~`, `~*`)을 **파일에 적힌 순서**로 보고, 처음 맞는 것이 있으면 그것을 쓴다. 없으면 기억해 둔 prefix를 쓴다.[^core]",
+    "두 가지 예외가 있다. `=`는 정확히 같으면 바로 끝낸다. `^~`가 붙은 prefix가 가장 길게 맞으면 regex를 보지 않는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "regex location은 되도록 줄인다. 순서에 따라 결과가 바뀌어서 한 줄을 끼워 넣은 것만으로 다른 URL이 깨진다."
+   },
+   "changes": [
+    "+ location 4개"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "`/images/logo.png`를 요청했다. 무엇이 응답할까?",
+    "code": "location /        { return 200 \"prefix /\\n\"; }\nlocation /images/ { return 200 \"prefix /images/\\n\"; }\nlocation ^~ /static/ { return 200 \"prefix ^~ /static/\\n\"; }\nlocation ~ \\.png$ { return 200 \"regex .png\\n\"; }",
+    "options": [
+     {
+      "t": "`location /`. 맨 위에 적혀 있다",
+      "why": "prefix location은 적힌 순서와 상관없다. 가장 길게 맞는 것을 고른다."
+     },
+     {
+      "t": "`location /images/`. 가장 길게 맞는 prefix다",
+      "why": "가장 긴 prefix인 것은 맞지만, 그것은 기억만 해 둔다. regex가 맞으면 regex가 이긴다."
+     },
+     {
+      "t": "`location ~ \\.png$`. regex가 맞았다",
+      "ok": true,
+      "why": "돌려 보면 `regex .png`가 나온다. `/static/logo.png`였다면 `^~` 때문에 regex를 건너뛰고 `prefix ^~ /static/`이 나온다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "proxy_pass와 slash",
+   "chapter": "problem",
+   "title": "proxy_pass 끝의 slash 하나가 경로를 바꾼다",
+   "body": [
+    "`proxy_pass`에 **URI가 있느냐**가 기준이다. `http://app:8000`처럼 URI가 없으면 받은 경로를 그대로 넘긴다. `http://app:8000/`처럼 `/`라도 있으면 location과 맞은 부분을 그 URI로 **바꿔서** 넘긴다.[^proxy]",
+    "app의 router는 `/orders`를 기다리는데 `/api/orders`가 도착하면 404가 난다. nginx 오류가 아니라 app의 404라서 원인을 찾기 어렵다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "location과 `proxy_pass`의 끝 slash를 맞춘다. 한쪽만 있으면 `/corders`까지 걸리거나 `//orders`처럼 slash가 겹친다."
+   },
+   "changes": [
+    "~ /b/orders → /orders"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "nginx 설정",
+      "tone": "info",
+      "code": "location /a/ { proxy_pass http://app:8000; }\nlocation /b/ { proxy_pass http://app:8000/; }\nlocation /c  { proxy_pass http://app:8000/; }\nlocation /d/ { proxy_pass http://app:8000/v1/; }",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "URI가 없다. 경로를 그대로 넘긴다."
+       },
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`/b/`를 `/`로 바꾼다. prefix를 떼고 싶을 때 쓴다."
+       },
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "`/c`로 시작하면 다 걸린다. `/corders`도 app에 간다."
+       }
+      ],
+      "out": "/a/orders    app got /a/orders\n/b/orders    app got /orders\n/c/orders    app got //orders\n/corders     app got /orders\n/d/orders    app got /v1/orders"
+     }
+    ]
+   }
+  },
+  {
+   "short": "502와 504",
+   "chapter": "problem",
+   "title": "502는 연결 실패, 504는 timeout이다",
+   "body": [
+    "둘 다 nginx가 만든 응답이고, 원인은 대부분 upstream이다. **502 Bad Gateway**는 app에 연결하지 못했거나 app이 이상한 응답을 줬다는 뜻이다. app이 죽었거나 주소, 포트가 틀렸다.",
+    "**504 Gateway Timeout**은 연결은 됐는데 제때 답이 오지 않았다는 뜻이다. 기본은 `proxy_read_timeout` 60초다. 전체 시간이 아니라 **읽기와 읽기 사이**가 60초를 넘으면 끊는다.[^proxy]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`error.log`에 답이 있다. `connect() failed (111: Connection refused)`면 app이 떠 있는지, `upstream timed out (110: Operation timed out)`이면 느린 요청을 본다."
+   },
+   "changes": [
+    "+ 502",
+    "+ 504"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "client",
+     "nginx",
+     "app"
+    ],
+    "messages": [
+     {
+      "from": "client",
+      "to": "nginx",
+      "text": "GET /orders"
+     },
+     {
+      "from": "nginx",
+      "to": "app",
+      "text": "connect"
+     },
+     {
+      "from": "app",
+      "to": "nginx",
+      "text": "Connection refused",
+      "tone": "bad"
+     },
+     {
+      "from": "nginx",
+      "to": "client",
+      "text": "**502** Bad Gateway",
+      "tone": "bad"
+     },
+     {
+      "gap": "app이 떠 있지만 느릴 때"
+     },
+     {
+      "from": "client",
+      "to": "nginx",
+      "text": "GET /report"
+     },
+     {
+      "from": "nginx",
+      "to": "app",
+      "text": "GET /report",
+      "tone": "ok"
+     },
+     {
+      "at": "nginx",
+      "text": "60초 동안 한 byte도 오지 않는다",
+      "tone": "warn"
+     },
+     {
+      "from": "nginx",
+      "to": "client",
+      "text": "**504** Gateway Timeout",
+      "tone": "bad"
+     },
+     {
+      "at": "app",
+      "text": "받을 client가 없는 계산을 계속한다",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Proxy Buffering",
+   "chapter": "problem",
+   "title": "streaming 응답이 4초 뒤에 한꺼번에 온다",
+   "body": [
+    "챗봇 답변처럼 조금씩 보내는 응답(**SSE**)을 만들었다. app에 직접 붙으면 1초마다 한 줄씩 온다. nginx를 거치면 끝난 뒤 한 번에 쏟아진다.",
+    "**proxy buffering**(기본 `on`) 때문이다. nginx는 app의 응답을 빨리 받아 buffer에 모으고, client에게는 client 속도로 보낸다. 느린 client로부터 app을 보호하는 좋은 기능이지만 streaming에서는 독이 된다.[^proxy]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "실험에서는 upstream과 HTTP/1.0으로 말하거나 gzip을 켰을 때 모였다. HTTP/1.0은 1.29.7 전의 기본값이다. 그 뒤 기본인 HTTP/1.1에서는 바로 도착했지만, buffering을 켠 채로는 언제 보낼지 보장되지 않는다."
+   },
+   "changes": [
+    "~ 첫 data 0초 → 4초"
+   ],
+   "metrics": {
+    "first": {
+     "v": 4,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 5,
+    "unit": "초",
+    "ticks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "title": "app이 1초마다 한 줄씩, 4줄을 보낸다",
+    "panels": [
+     {
+      "title": "buffer에 모이는 경우 — HTTP/1.0 upstream 또는 gzip",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "app",
+        "bars": [
+         [
+          0,
+          0.3,
+          "0",
+          "info"
+         ],
+         [
+          1,
+          1.3,
+          "1",
+          "info"
+         ],
+         [
+          2,
+          2.3,
+          "2",
+          "info"
+         ],
+         [
+          3,
+          3.3,
+          "3",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "nginx",
+        "bars": [
+         [
+          0,
+          4,
+          "buffer에 모으는 중",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "client",
+        "bars": [
+         [
+          4,
+          4.6,
+          "0123",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        4,
+        "4.0초: 네 줄이 한꺼번에 도착",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "title": "`X-Accel-Buffering: no` — 받는 대로 보낸다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "app",
+        "bars": [
+         [
+          0,
+          0.3,
+          "0",
+          "info"
+         ],
+         [
+          1,
+          1.3,
+          "1",
+          "info"
+         ],
+         [
+          2,
+          2.3,
+          "2",
+          "info"
+         ],
+         [
+          3,
+          3.3,
+          "3",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "client",
+        "bars": [
+         [
+          0,
+          0.3,
+          "0",
+          "ok"
+         ],
+         [
+          1,
+          1.3,
+          "1",
+          "ok"
+         ],
+         [
+          2,
+          2.3,
+          "2",
+          "ok"
+         ],
+         [
+          3,
+          3.3,
+          "3",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "buffering 끄기",
+   "chapter": "solution",
+   "title": "streaming 경로에서만 buffering을 끈다",
+   "body": [
+    "`proxy_buffering off`를 그 location에만 적는다. 또는 app이 응답 header에 `X-Accel-Buffering: no`를 넣는다. nginx는 이 header를 보고 그 응답만 buffering을 끈다.[^proxy] 설정과 코드가 함께 배포되는 header 쪽이 빠뜨리기 어렵다.",
+    "오래 말이 없는 stream은 `proxy_read_timeout`에 걸려 끊긴다. timeout을 늘리거나 app이 15초마다 빈 comment를 보내 연결을 살려 둔다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "전체에서 끄지 않는다. 느린 client가 응답을 다 받을 때까지 app의 worker가 묶인다. 앞에 CDN이나 Load Balancer가 더 있으면 그쪽 buffering도 확인한다."
+   },
+   "changes": [
+    "+ X-Accel-Buffering: no",
+    "~ 첫 data 4초 → 0초"
+   ],
+   "metrics": {
+    "first": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "방법 1 — nginx 설정",
+      "tone": "ok",
+      "code": "location /chat/stream {\n    proxy_pass http://app:8000;\n    proxy_buffering off;\n    proxy_read_timeout 300s;\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "이 location만 끈다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "말이 없는 시간을 300초까지 기다린다."
+       }
+      ]
+     },
+     {
+      "name": "방법 2 — app의 응답 header",
+      "tone": "ok",
+      "code": "Content-Type: text/event-stream\nCache-Control: no-cache\nX-Accel-Buffering: no",
+      "out": "0.0s data: 0\n1.0s data: 1\n2.0s data: 2\n3.0s data: 3",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "한 단계가 늘면 고장 날 곳도 는다",
+   "body": [
+    "nginx를 두면 왕복이 한 번 늘고, timeout과 업로드 제한이 두 곳에 생긴다. nginx 60초, app 120초처럼 어긋나면 앞쪽이 먼저 끊는다. nginx가 한 대뿐이면 그 한 대가 **Single Point of Failure**다.",
+    "cloud의 Load Balancer나 CDN이 TLS와 부하 분산을 이미 하고 있다면 nginx가 겹칠 수 있다. 무엇을 맡길지 먼저 정한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "timeout은 바깥쪽일수록 길게 둔다. 그래야 가장 안쪽이 먼저 정리하고 이유가 남는 오류를 돌려준다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "앞에 cloud Load Balancer나 CDN이 있나?",
+      "options": [
+       [
+        "있다",
+        "b"
+       ],
+       [
+        "없다. 서버를 직접 연다",
+        "c"
+       ]
+      ]
+     },
+     "b": {
+      "q": "경로별 라우팅, 정적 파일, 세밀한 header 규칙이 더 필요한가?",
+      "options": [
+       [
+        "필요하다",
+        "d"
+       ],
+       [
+        "Load Balancer 기능으로 충분하다",
+        "e"
+       ]
+      ]
+     },
+     "c": {
+      "q": "인증서 자동 발급이 가장 중요하고 설정은 단순한가?",
+      "options": [
+       [
+        "그렇다",
+        "f"
+       ],
+       [
+        "세밀하게 조정해야 한다",
+        "g"
+       ]
+      ]
+     },
+     "d": {
+      "result": "Load Balancer 뒤에 nginx를 여러 대 둔다",
+      "why": "TLS와 서버 장애 대응은 cloud에 맡기고, nginx는 라우팅과 정적 파일을 맡는다. 진짜 client IP는 `realip` 설정으로 되살린다.",
+      "tone": "ok"
+     },
+     "e": {
+      "result": "nginx를 두지 않는다",
+      "why": "같은 일을 두 번 하면 timeout과 로그를 볼 곳만 늘어난다. 정적 파일은 CDN과 object storage로 보낸다.",
+      "tone": "ok"
+     },
+     "f": {
+      "result": "Caddy도 후보다",
+      "why": "Caddy는 HTTPS 인증서를 기본으로 자동 발급하고 갱신한다. 이미 nginx를 잘 안다면 Certbot을 붙여도 된다.",
+      "tone": "info"
+     },
+     "g": {
+      "result": "nginx를 쓴다",
+      "why": "buffering, cache, rate limiting까지 한곳에서 조정한다. 운영이라면 두 대 이상 두어 Single Point of Failure를 없앤다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "앞에서 받고, 규칙대로 고르고, 필요한 곳만 푼다",
+   "body": [
+    "- **Reverse Proxy**: client는 nginx만 보고, nginx가 upstream에 넘긴다.\n- **Event-driven**: 스레드 하나인 worker가 준비된 연결만 처리한다.\n- **location**: `=` → 가장 긴 prefix(`^~`면 끝) → regex 순서.\n- **proxy_pass**: URI가 있으면 맞은 부분을 바꾸고, 없으면 그대로 넘긴다.\n- **502와 504**: 502는 연결과 응답 자체의 문제, 504는 시간 문제다. `error.log`부터 본다.\n- **buffering**: 기본은 켜 두고 streaming 경로에서만 끈다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"nginx를 앞에 뒀습니다\" 다음에 왜 뒀는지(TLS, 정적 파일, 느린 client)와 502, 504를 어떻게 좁혔는지를 말한다."
+   },
+   "changes": [
+    "~ 첫 data 4초 → 0초"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "ng",
+     "pill": "worker × CPU 코어",
+     "tone": "ok"
+    },
+    {
+     "id": "app1",
+     "pill": "정상",
+     "tone": "ok"
+    },
+    {
+     "id": "app2",
+     "pill": "정상",
+     "tone": "ok"
+    },
+    "files"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "ng"
+    },
+    {
+     "from": "ng",
+     "to": "app1",
+     "bend": "y"
+    },
+    {
+     "from": "ng",
+     "to": "app2",
+     "bend": "y"
+    },
+    "ng>files"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "ng",
+      "app1"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "users",
+      "ng",
+      "app2"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "ng",
+      "files"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "backKind": "static"
+    }
+   ]
+  }
+ ]
+}

@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [nginx](entities/nginx.md) 기술 레슨과 전체 정리.
 * **Creation** [Docker](entities/docker.md) 기술 레슨과 전체 정리.
 * **Creation** [MySQL](entities/mysql.md) 기술 레슨과 전체 정리.
 * **Creation** [PostgreSQL](entities/postgresql.md) 기술 레슨과 전체 정리.
