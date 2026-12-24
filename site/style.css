@@ -43,13 +43,17 @@ kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 
 /* 틀 */
 .shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); align-items: start; }
-.tree { position: sticky; top: var(--top); height: calc(100dvh - var(--top)); overflow: auto; padding: 18px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.tree { position: sticky; top: var(--top); height: calc(100dvh - var(--top)); overflow: auto; padding: 18px 12px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .tree-head { font-size: 12px; font-weight: 700; color: var(--mute); padding: 0 8px; }
-.tree section h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; padding: 4px 8px; }
-.tree section h3 em { font-style: normal; font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
-.tree section a { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 10px; color: var(--ink); font-size: 14px; line-height: 1.35; }
-.tree section a:hover { background: color-mix(in srgb, var(--line) 55%, transparent); }
-.tree section a.on { background: var(--info-bg); color: var(--pri); font-weight: 650; }
+.tree details { padding: 0; border: 0; background: none; }
+.tree summary { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; padding: 6px 8px; border-radius: 10px; cursor: pointer; list-style: none; }
+.tree summary::-webkit-details-marker { display: none; }
+.tree summary span::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 9px; border: solid var(--mute); border-width: 0 1.6px 1.6px 0; transform: translateY(-1px) rotate(-45deg); }
+.tree details[open] summary span::before { transform: translateY(-2px) rotate(45deg); }
+.tree summary em { font-style: normal; font-size: 11px; color: var(--mute); font-variant-numeric: tabular-nums; }
+.tree details a { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 10px; color: var(--ink); font-size: 14px; line-height: 1.35; }
+.tree summary:hover, .tree details a:hover { background: color-mix(in srgb, var(--line) 55%, transparent); }
+.tree details a.on { background: var(--info-bg); color: var(--pri); font-weight: 650; }
 .tree i { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--grid); }
 .tree i.chk { border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6 9.5 3.6' stroke='%23fff' stroke-width='1.9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat; }
 .tree i.page { border-radius: 4px; }

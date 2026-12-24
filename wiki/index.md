@@ -26,11 +26,17 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [RBAC](concepts/rbac.md) - 사람과 권한 사이에 역할을 두어 권한을 관리하고, 서버에서 요청마다 확인하고, 회수가 제때 듣게 만드는 방법.
 * [의존성 취약점 관리](concepts/dependency-security.md) - 앱에 들어온 남의 코드에서 취약점을 찾아 배포를 막고, 버전 올리기부터 예외 처리까지 순서대로 고치는 방법.
 
-# 기술
+# 언어
+
+* [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
+* [Python](entities/python.md) - GIL과 이벤트 루프가 동작하는 방법, 서버가 통째로 멈추는 코드, 기다리는 일과 계산하는 일에 맞는 동시 실행을 고르는 기준.
+
+# 데이터베이스
 
 * [Redis](entities/redis.md) - 여러 서버가 함께 보는 메모리 저장소 Redis의 자료형과 수명, 값이 사라지는 경쟁 상황, 꺼지거나 가득 찼을 때 벌어지는 일.
 * [Elasticsearch](entities/elasticsearch.md) - 글을 단어로 쪼개 찾는 검색 엔진 Elasticsearch의 샤드와 매핑, 저장한 글이 1초 뒤에 보이는 이유, 깊은 페이지가 느린 이유.
-* [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
-* [Python](entities/python.md) - GIL과 이벤트 루프가 동작하는 방법, 서버가 통째로 멈추는 코드, 기다리는 일과 계산하는 일에 맞는 동시 실행을 고르는 기준.
+
+# AI·데이터 도구
+
 * [LangChain](entities/langchain.md) - 회사마다 다른 LLM 호출을 한 모양으로 맞추고, 도구를 쓰는 에이전트의 반복을 대신 돌려주는 프레임워크와 그 값.
 * [LangGraph](entities/langgraph.md) - AI의 일하는 순서를 상태, 노드, 엣지로 그리고, 꺼져도 이어서 실행하고, 중간에 사람의 확인을 받는 실행기.

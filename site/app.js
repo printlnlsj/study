@@ -118,12 +118,12 @@ function trust(d) {
 
 // ---------- 공통 화면 ----------
 function renderTree(activeId) {
-  const dn = done(), all = lessons();
+  const dn = done(), all = lessons(), opened = new Set($$('#tree details[open]').map(x => x.dataset.c)); // 펼쳐 둔 분류는 단계를 넘겨도 그대로 둔다
   $('#tree').innerHTML = `<div class="tree-head">레슨 ${all.length}개</div>` + cats.map(c => {
     const ls = c.ids.map(id => docs.get(id));
     const n = ls.filter(d => dn.has(d.id)).length, tot = ls.filter(d => d.lesson).length;
-    return `<section><h3><span>${esc(c.title)}</span>${tot ? `<em>${n}/${tot}</em>` : ''}</h3>${ls.map(d =>
-      `<a href="#/learn/${d.id}" class="${d.id === activeId ? 'on' : ''}"><i class="${dn.has(d.id) ? 'chk' : d.lesson ? 'dot' : 'page'}"></i><span>${esc(d.title)}</span>${isStale(d) ? '<b class="stale-dot" title="점검 필요"></b>' : ''}</a>`).join('')}</section>`;
+    return `<details data-c="${esc(c.title)}" ${opened.has(c.title) || c.ids.includes(activeId) ? 'open' : ''}><summary><span>${esc(c.title)}</span>${tot ? `<em>${n}/${tot}</em>` : ''}</summary>${ls.map(d =>
+      `<a href="#/learn/${d.id}" class="${d.id === activeId ? 'on' : ''}"><i class="${dn.has(d.id) ? 'chk' : d.lesson ? 'dot' : 'page'}"></i><span>${esc(d.title)}</span>${isStale(d) ? '<b class="stale-dot" title="점검 필요"></b>' : ''}</a>`).join('')}</details>`;
   }).join('') + `<div class="tree-foot"><span>진도</span><div class="bar"><i style="width:${all.length ? (all.filter(d => dn.has(d.id)).length / all.length) * 100 : 0}%"></i></div><b>${all.filter(d => dn.has(d.id)).length} / ${all.length}</b></div>`;
 }
 function setTab(tab) { $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === tab)); }
@@ -280,7 +280,7 @@ function practice() {
   if (pr.i >= deck.length) pr.i = 0;
   const c = deck[pr.i];
   $('#main').innerHTML = `<div class="page narrow"><header class="hero"><h1>연습</h1><p>질문을 보고 소리 내어 답한 뒤 답을 확인한다. 몰랐던 카드가 먼저 다시 나온다.</p></header>
-    <div class="pr-bar"><select id="pf"><option value="">모든 레슨</option>${lessons().map(d => `<option value="${d.id}" ${pr.filter === d.id ? 'selected' : ''}>${esc(d.title)}</option>`).join('')}</select><span>알고 있는 카드 ${known} / ${deck.length}</span></div>
+    <div class="pr-bar"><select id="pf"><option value="">모든 레슨</option>${cats.map(k => `<optgroup label="${esc(k.title)}">${k.ids.filter(id => docs.get(id).lesson).map(id => `<option value="${id}" ${pr.filter === id ? 'selected' : ''}>${esc(docs.get(id).title)}</option>`).join('')}</optgroup>`).join('')}</select><span>알고 있는 카드 ${known} / ${deck.length}</span></div>
     ${c ? `<div class="flash-card ${pr.open ? 'open' : ''}"><div class="fc-meta"><a href="#/learn/${c.doc.id}">${esc(c.doc.title)}</a><span>${st[c.key] === 'known' ? '알았던 카드' : st[c.key] === 'unknown' ? '몰랐던 카드' : '새 카드'} · ${pr.i + 1} / ${deck.length}</span></div>
       <h2>${esc(c.q)}</h2>
       ${pr.open ? `<div class="mdx" id="ans"></div><div class="fc-nav"><button class="btn" id="no">몰랐다</button><button class="btn pri" id="yes">알았다</button></div>` : `<div class="fc-nav"><button class="btn pri" id="show">답 보기</button></div>`}</div>` : '<p class="empty">아직 면접 질문이 있는 레슨이 없다.</p>'}</div>`;
@@ -295,14 +295,17 @@ function practice() {
 }
 
 // ---------- 치트시트 ----------
+let sheetCat = '';
 function cheats() {
   leaveLesson(); setTab('cheatsheets'); renderTree();
   const parts = ['한 줄 정의', '핵심 용어', '외워둘 숫자'];
-  const ds = [...docs.values()].filter(d => parts.some(p => d.sections?.get(p)));
+  const ds = [...docs.values()].filter(d => (!sheetCat || d.cat === sheetCat) && parts.some(p => d.sections?.get(p)));
   $('#main').innerHTML = `<div class="page"><header class="hero"><h1>치트시트</h1><p>레슨마다 한 화면 요약. 회의나 면접 직전에 훑어본다.</p></header>
+    <div class="pr-bar"><select id="sf" aria-label="분류"><option value="">모든 분류</option>${cats.map(k => `<option ${k.title === sheetCat ? 'selected' : ''}>${esc(k.title)}</option>`).join('')}</select><span>${ds.length}개</span></div>
     ${ds.map((d, i) => `<article class="sheet"><header><h2><a href="#/learn/${d.id}">${esc(d.title)}</a></h2>${isStale(d) ? '<span class="chip warn">점검 필요</span>' : ''}</header>
       <div class="sheet-grid">${parts.filter(p => d.sections.get(p)).map(p => `<section class="${p === '한 줄 정의' ? 'wide' : ''}"><h4>${p}</h4><div class="mdx" data-s="${i}:${p}"></div></section>`).join('')}</div></article>`).join('') || '<p class="empty">아직 요약이 있는 레슨이 없다.</p>'}</div>`;
   ds.forEach((d, i) => parts.forEach(p => { const n = $(`[data-s="${i}:${p}"]`); if (n) put(n, md(d.sections.get(p), d), d); }));
+  $('#sf').onchange = e => { sheetCat = e.target.value; cheats(); };
   document.title = '치트시트 · study';
 }
 
