@@ -1,0 +1,1144 @@
+{
+ "minutes": 12,
+ "level": "심화",
+ "metrics": [
+  {
+   "id": "redo",
+   "label": "다시 시작할 때 버리는 모델 호출 (예시)",
+   "unit": "번"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "실행 순서"
+  },
+  {
+   "kind": "cache",
+   "label": "되돌아가는 길"
+  },
+  {
+   "kind": "write",
+   "label": "상태 저장"
+  },
+  {
+   "kind": "response",
+   "label": "결과"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "상태, 노드, 엣지로 흐름을 그린다",
+   "step": 3
+  },
+  {
+   "text": "나란히 도는 노드가 충돌하는 이유와 리듀서를 설명한다",
+   "step": 5
+  },
+  {
+   "text": "되풀이되는 흐름에 멈출 조건을 건다",
+   "step": 6
+  },
+  {
+   "text": "꺼진 뒤 이어서 실행되는 원리와 두 번 실행되는 위험을 말한다",
+   "step": 9
+  },
+  {
+   "text": "사람의 확인을 기다리는 흐름을 만든다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "user": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "사용자"
+  },
+  "mono": {
+   "type": "block",
+   "color": "slate",
+   "x": 4,
+   "y": 0,
+   "w": 1.6,
+   "d": 1.6,
+   "h": 66,
+   "label": "챗봇 함수",
+   "sub": "한 덩어리"
+  },
+  "judge": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.2,
+   "y": 0,
+   "h": 34,
+   "label": "질문 판단"
+  },
+  "search": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.6,
+   "y": -2.4,
+   "h": 34,
+   "label": "상품 검색"
+  },
+  "order": {
+   "type": "block",
+   "color": "amber",
+   "x": 6.6,
+   "y": 2.4,
+   "h": 34,
+   "label": "주문 조회"
+  },
+  "review": {
+   "type": "block",
+   "color": "sky",
+   "x": 6.6,
+   "y": 2.4,
+   "h": 34,
+   "label": "후기 검색"
+  },
+  "grade": {
+   "type": "block",
+   "color": "sky",
+   "x": 6.6,
+   "y": 0,
+   "h": 34,
+   "label": "결과 확인"
+  },
+  "refund": {
+   "type": "block",
+   "color": "coral",
+   "x": 6.6,
+   "y": 0,
+   "h": 34,
+   "label": "환불"
+  },
+  "answer": {
+   "type": "block",
+   "color": "violet",
+   "x": 10,
+   "y": 0,
+   "h": 34,
+   "label": "답변 쓰기"
+  },
+  "ckpt": {
+   "type": "db",
+   "color": "coral",
+   "x": 3.2,
+   "y": 4,
+   "label": "체크포인트",
+   "sub": "단계마다 저장"
+  },
+  "human": {
+   "type": "device",
+   "x": 6.6,
+   "y": 4,
+   "label": "상담원"
+  },
+  "ifs": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "함수 하나에 든 것",
+   "lines": [
+    "if 주문 질문이면 …",
+    "  if 번호가 없으면 다시 묻고 …",
+    "elif 상품 질문이면 …",
+    {
+     "t": "    while 결과가 별로면 …",
+     "tone": "bad"
+    }
+   ]
+  },
+  "st1": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "상태 (State)",
+   "lines": [
+    "질문: \"방수 등산화 추천\"",
+    "종류: 상품",
+    "문서: [상품 8, 상품 21]",
+    "답: 아직 없음"
+   ]
+  },
+  "st2": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "다음 노드를 고르는 함수",
+   "lines": [
+    "종류가 \"상품\" → 상품 검색",
+    "종류가 \"주문\" → 주문 조회",
+    "그 밖 → 바로 답변 쓰기"
+   ]
+  },
+  "clash": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "문서 칸에 둘이 동시에 씀",
+   "lines": [
+    "상품 검색: 문서 = [상품 8]",
+    "후기 검색: 문서 = [후기 3]",
+    {
+     "t": "InvalidUpdateError",
+     "tone": "bad"
+    }
+   ]
+  },
+  "red": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "문서 칸의 합치는 규칙",
+   "lines": [
+    "기본: 나중 값으로 덮어씀",
+    "리듀서 operator.add: 이어 붙임",
+    {
+     "t": "문서 = [상품 8, 후기 3]",
+     "tone": "ok"
+    }
+   ]
+  },
+  "loop": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "다시 찾기의 끝",
+   "lines": [
+    "시도 1: 결과 0건 → 검색어를 바꿔 다시",
+    "시도 2: 결과 1건 → 다시",
+    {
+     "t": "시도 3: 있는 것으로 답한다",
+     "tone": "ok"
+    }
+   ]
+  },
+  "thr": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "thread_id: 상담 7",
+   "lines": [
+    "1단계 뒤: 종류 = 상품",
+    "2단계 뒤: 문서 = [상품 8, 후기 3]",
+    {
+     "t": "여기서 이어서 → 답변 쓰기",
+     "tone": "ok"
+    }
+   ]
+  },
+  "twice": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "환불 노드",
+   "lines": [
+    "1. 환불 요청을 보냄 — 성공",
+    {
+     "t": "2. 저장하기 전에 꺼짐",
+     "tone": "bad"
+    },
+    {
+     "t": "3. 이어서 → 1번부터 다시",
+     "tone": "bad"
+    }
+   ]
+  },
+  "wait": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "interrupt에서 멈춤",
+   "lines": [
+    "\"52,000원을 환불할까요?\"",
+    "상태를 저장하고 서버는 쉼",
+    {
+     "t": "승인 → 같은 thread_id로 이어서",
+     "tone": "ok"
+    }
+   ]
+  },
+  "pick": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.4,
+   "title": "그래프로 그릴 만한가",
+   "lines": [
+    "갈림길과 되돌아가기가 있다",
+    "중간에 사람을 기다린다",
+    "몇 분 넘게 걸려 꺼질 수 있다",
+    {
+     "t": "하나도 아니면 → 평범한 함수",
+     "tone": "info"
+    }
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "한 덩어리 챗봇",
+   "chapter": "background",
+   "title": "기능이 늘자 함수 하나가 400줄이 됐다",
+   "body": [
+    "처음엔 질문을 받아 모델을 부르고 답을 돌려줬다. 주문 조회가 붙고, 상품 검색이 붙고, 결과가 없으면 다시 찾는 반복이 붙었다. 모두 함수 하나의 `if`와 `while` 안에 있다.",
+    "\"어디까지 했지?\"를 아는 것은 실행 중인 변수뿐이다. 중간에 꺼지면 아무도 모른다. 그림으로 설명해 달라는 말에 답하기도 어렵다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "흐름이 코드 안에 숨어 있으면 고칠 때마다 전체를 읽어야 한다."
+   },
+   "changes": [
+    "+ 챗봇 함수"
+   ],
+   "metrics": {
+    "redo": {
+     "v": 4,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "user",
+    {
+     "id": "mono",
+     "pill": "if 7개 · while 2개",
+     "tone": "bad"
+    },
+    "ifs"
+   ],
+   "links": [
+    "user>mono"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "mono"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "상태·노드·엣지",
+   "chapter": "solution",
+   "title": "흐름을 그래프로 꺼낸다",
+   "body": [
+    "**LangGraph**는 흐름을 세 가지로 적는다. **노드(Node)**는 일을 하는 함수, **엣지(Edge)**는 다음에 갈 곳, **상태(State)**는 모두가 함께 보는 메모다.",
+    "노드는 상태를 받아 일하고, **바꾼 칸만** 돌려준다.[^graph] 질문 판단은 \"종류\"만, 상품 검색은 \"문서\"만 채운다. 그래서 노드 하나만 떼어 시험할 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "상태에는 다음 노드가 쓸 재료를 둔다. 완성된 프롬프트를 넣어 두면 노드끼리 묶여 버린다."
+   },
+   "changes": [
+    "+ 노드 3개",
+    "+ 상태"
+   ],
+   "show": [
+    "user",
+    "judge",
+    {
+     "id": "search",
+     "y": 0
+    },
+    "answer",
+    "st1"
+   ],
+   "links": [
+    "user>judge",
+    "judge>search",
+    "search>answer"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "조건부 엣지",
+   "chapter": "solution",
+   "title": "상태를 보고 갈 길을 고른다",
+   "body": [
+    "**조건부 엣지(Conditional Edge)**는 상태를 읽고 다음 노드의 이름을 돌려주는 함수다. 상품 질문은 검색으로, 주문 질문은 주문 조회로 간다.",
+    "모델은 \"종류\"를 정할 뿐이고, 어디로 갈 수 있는지는 그래프가 정한다. 없는 길로는 못 간다. **모델의 자유를 어디까지 줄지**를 선으로 그리는 셈이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "모델이 예상 밖의 종류를 돌려줄 수 있다. \"그 밖\"으로 가는 길을 꼭 만든다."
+   },
+   "changes": [
+    "+ 갈림길"
+   ],
+   "show": [
+    "user",
+    {
+     "id": "judge",
+     "pill": "종류 = 상품",
+     "tone": "info"
+    },
+    "search",
+    "order",
+    "answer",
+    "st2"
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "order",
+     "bend": "y"
+    },
+    "judge>answer",
+    "search>answer",
+    "order>answer"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "judge",
+      "order",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "나란히 쓰다 충돌",
+   "chapter": "problem",
+   "title": "동시에 돌리자 오류가 났다",
+   "body": [
+    "상품 검색과 후기 검색은 서로 기다릴 필요가 없다. 판단 노드에서 두 노드로 선을 그으면 **동시에** 돈다. 이렇게 함께 도는 한 묶음을 **슈퍼스텝(Superstep)**이라고 한다.",
+    "그런데 둘 다 상태의 \"문서\" 칸에 쓴다. 누구 것을 남길지 정해져 있지 않으니 `InvalidUpdateError`가 난다.[^conflict]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "조용히 하나를 버리지 않고 오류를 내는 것이 다행이다. 한 묶음은 전부 반영되거나 하나도 반영되지 않는다.[^flow]"
+   },
+   "changes": [
+    "+ 후기 검색",
+    "~ 두 노드가 동시에 실행"
+   ],
+   "show": [
+    "user",
+    "judge",
+    {
+     "id": "search",
+     "pill": "문서에 씀",
+     "tone": "bad"
+    },
+    {
+     "id": "review",
+     "pill": "문서에 씀",
+     "tone": "bad"
+    },
+    "answer",
+    "clash"
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "review",
+     "bend": "y"
+    },
+    "search>answer",
+    "review>answer"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "judge",
+      "review",
+      "answer"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "리듀서",
+   "chapter": "solution",
+   "title": "칸마다 합치는 규칙을 적는다",
+   "body": [
+    "**리듀서(Reducer)**는 원래 값과 새 값을 받아 합친 값을 돌려주는 함수다. 적지 않으면 덮어쓴다. \"문서\" 칸에 `operator.add`를 적으면 두 결과가 이어 붙는다.[^graph]",
+    "대화 기록에는 `add_messages`를 쓴다. 새 메시지는 붙이고, 같은 번호의 메시지는 고친다.[^graph]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이어 붙이는 칸은 줄지 않는다. 되풀이되는 흐름에서는 문서가 두 번, 세 번 쌓인다. 비우는 방법도 함께 정한다."
+   },
+   "changes": [
+    "~ 문서 → 두 결과를 합침"
+   ],
+   "show": [
+    "user",
+    "judge",
+    {
+     "id": "search",
+     "pill": "+ 상품 8",
+     "tone": "ok"
+    },
+    {
+     "id": "review",
+     "pill": "+ 후기 3",
+     "tone": "ok"
+    },
+    {
+     "id": "answer",
+     "pill": "문서 2개",
+     "tone": "ok"
+    },
+    "red"
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "review",
+     "bend": "y"
+    },
+    "search>answer",
+    "review>answer"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "judge",
+      "review",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "되돌아가기",
+   "chapter": "technique",
+   "title": "마음에 들 때까지, 하지만 세 번까지",
+   "body": [
+    "결과가 부실하면 검색어를 바꿔 다시 찾는다. 엣지를 앞쪽 노드로 그으면 반복이 된다. 순서가 한 방향으로만 흐르는 도구와 다른 점이다.",
+    "멈출 조건은 **직접** 넣는다. 상태에 시도 횟수를 두고 세 번이면 있는 것으로 답한다. 최후의 안전장치인 재귀 한도(`recursion_limit`)는 기본값이 10,007단계라 비용을 막아 주지 못한다.[^graph]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "예전 글에는 기본값이 25로 적혀 있다. 2026년 1월의 1.0.6부터 커졌다.[^changelog] 버전을 올렸다면 한도를 직접 적었는지 확인한다."
+   },
+   "changes": [
+    "+ 되돌아가는 길",
+    "+ 시도 횟수"
+   ],
+   "show": [
+    "user",
+    "judge",
+    "search",
+    {
+     "id": "grade",
+     "pill": "시도 2 / 3",
+     "tone": "warn",
+     "x": 10,
+     "y": -2.4
+    },
+    {
+     "id": "answer",
+     "x": 10,
+     "y": 1.6
+    },
+    {
+     "id": "loop",
+     "x": 3.4,
+     "y": -5.6
+    }
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    "search>grade",
+    "grade>answer",
+    {
+     "from": "grade",
+     "to": "judge",
+     "dashed": true,
+     "bend": "y",
+     "label": "다시 찾기"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "grade",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "grade",
+      "judge"
+     ],
+     "kind": "cache",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "중간에 꺼졌다",
+   "chapter": "problem",
+   "title": "마지막 단계에서 죽으면 처음부터다",
+   "body": [
+    "판단하고, 두 곳에서 찾고, 답을 쓰는 중에 서버가 다시 배포됐다. 상태는 메모리에만 있었다. 다시 시작하면 이미 끝낸 모델 호출을 모두 되풀이한다.",
+    "대화도 이어지지 않는다. 다음 질문이 왔을 때 앞에서 무슨 이야기를 했는지 아는 곳이 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "오래 걸리는 흐름일수록 중간에 끊길 확률이 높고, 끊겼을 때 버리는 돈도 크다."
+   },
+   "changes": [
+    "~ 답변 쓰기 → 실행 중 종료"
+   ],
+   "metrics": {
+    "redo": {
+     "v": 4,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "user",
+    {
+     "id": "judge",
+     "pill": "다시",
+     "tone": "warn"
+    },
+    {
+     "id": "search",
+     "pill": "다시",
+     "tone": "warn"
+    },
+    {
+     "id": "review",
+     "pill": "다시",
+     "tone": "warn"
+    },
+    {
+     "id": "answer",
+     "pill": "꺼짐",
+     "tone": "bad",
+     "state": "bad"
+    }
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "review",
+     "bend": "y"
+    },
+    "search>answer",
+    "review>answer"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "judge",
+      "review"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    }
+   ]
+  },
+  {
+   "short": "체크포인터",
+   "chapter": "solution",
+   "title": "단계가 끝날 때마다 상태를 적어 둔다",
+   "body": [
+    "**체크포인터(Checkpointer)**를 붙이면 슈퍼스텝이 끝날 때마다 상태를 저장한다. 저장은 `thread_id`별로 나뉜다. 상담 하나가 스레드 하나다.[^ckpt]",
+    "같은 `thread_id`로 다시 부르면 저장된 곳에서 이어 간다. 다음 날 온 질문도 앞의 대화를 안다. 연습에는 메모리 저장을, 운영에는 PostgreSQL 저장을 쓴다.[^ckpt]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "체크포인터는 **한 대화 안**의 기억이다. \"이 회원은 발볼이 넓다\"처럼 대화를 넘는 기억은 스토어(Store)에 따로 둔다.[^persist]"
+   },
+   "changes": [
+    "+ 체크포인트",
+    "~ 버리는 호출 4번 → 1번"
+   ],
+   "metrics": {
+    "redo": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "user",
+    "judge",
+    "search",
+    "review",
+    {
+     "id": "answer",
+     "pill": "여기부터",
+     "tone": "ok"
+    },
+    {
+     "id": "ckpt",
+     "pill": "상담 7",
+     "tone": "info"
+    },
+    "thr"
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "review",
+     "bend": "y"
+    },
+    "search>answer",
+    "review>answer",
+    {
+     "from": "judge",
+     "to": "ckpt",
+     "dashed": true
+    },
+    {
+     "from": "ckpt",
+     "to": "answer",
+     "dashed": true,
+     "label": "이어서"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "judge",
+      "ckpt"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "ckpt",
+      "answer"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "두 번 환불",
+   "chapter": "problem",
+   "title": "이어서 실행은 노드의 첫 줄부터다",
+   "body": [
+    "환불을 요청하고, 그 결과를 저장하기 직전에 꺼졌다. 저장된 곳은 환불 **앞**이다. 이어서 실행하면 환불 노드가 **처음부터 다시** 돈다. 두 번 환불된다.",
+    "끝난 노드는 건너뛰지만, 하다 만 노드는 다시 한다. 그래서 바깥에 흔적을 남기는 일은 두 번 해도 결과가 같게 만든다. 이것이 **멱등성(Idempotency)**이다.[^fault]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "미리 상태에 저장해 둔 번호를 멱등 키로 함께 보내면 받는 쪽이 두 번째를 무시한다. 방법은 [중복 저장 막기](../concepts/duplicate-save.md)에 있다."
+   },
+   "changes": [
+    "+ 환불",
+    "~ 환불 → 두 번 실행"
+   ],
+   "show": [
+    "user",
+    "judge",
+    {
+     "id": "refund",
+     "pill": "두 번 실행",
+     "tone": "bad"
+    },
+    "answer",
+    {
+     "id": "ckpt",
+     "pill": "환불 앞까지",
+     "tone": "warn"
+    },
+    "twice"
+   ],
+   "links": [
+    "user>judge",
+    "judge>refund",
+    "refund>answer",
+    {
+     "from": "judge",
+     "to": "ckpt",
+     "dashed": true
+    },
+    {
+     "from": "ckpt",
+     "to": "refund",
+     "dashed": true,
+     "label": "이어서"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "refund"
+     ],
+     "kind": "fail",
+     "rate": 0.7,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "ckpt",
+      "refund"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "사람에게 묻기",
+   "chapter": "technique",
+   "title": "멈춰서 며칠이라도 기다린다",
+   "body": [
+    "환불은 사람이 확인해야 한다. 노드 안에서 `interrupt(\"환불할까요?\")`를 부르면 상태를 저장하고 **멈춘다**. 서버가 붙잡고 기다리는 것이 아니라 아무것도 돌지 않는다.",
+    "상담원이 누르면 `Command(resume=True)`를 같은 `thread_id`로 보낸다. 이때도 노드는 첫 줄부터 다시 돈다. 그래서 환불 요청은 `interrupt` **뒤에** 둔다.[^interrupt]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`interrupt`를 `try/except`로 감싸면 안 된다. 멈추라는 신호를 예외로 전달하므로 중간에서 삼켜 버린다.[^interrupt]"
+   },
+   "changes": [
+    "+ 상담원",
+    "~ 환불 → 승인 뒤 실행"
+   ],
+   "show": [
+    "user",
+    "judge",
+    {
+     "id": "refund",
+     "pill": "승인 대기",
+     "tone": "warn"
+    },
+    "answer",
+    "ckpt",
+    {
+     "id": "human",
+     "pill": "승인",
+     "tone": "ok"
+    },
+    "wait"
+   ],
+   "links": [
+    "user>judge",
+    "judge>refund",
+    "refund>answer",
+    {
+     "from": "judge",
+     "to": "ckpt",
+     "dashed": true
+    },
+    "human>refund"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "refund"
+     ],
+     "kind": "request",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "judge",
+      "ckpt"
+     ],
+     "kind": "write",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "human",
+      "refund",
+      "answer"
+     ],
+     "kind": "cache",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "보이는 흐름의 값",
+   "body": [
+    "단순한 흐름에는 짐이다. 함수 세 개를 차례로 부르면 될 일을 상태, 노드, 엣지로 적는다. 상태가 전역 변수처럼 불어나면 원래의 한 덩어리로 돌아간다.",
+    "체크포인트는 단계마다 쌓인다. 언제 지울지 정해야 하고, **대화 내용이 그대로 남으므로** 접근 권한과 보관 기간도 챙겨야 한다. 저장된 상태를 되살리는 부분에서 보안 구멍이 나온 적도 있다.[^cve]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "도구를 쓰는 보통의 에이전트라면 [LangChain](langchain.md)의 `create_agent`로 시작한다. 그 안도 LangGraph라서 나중에 내려올 수 있다.[^blog]"
+   },
+   "changes": [
+    "~ 체크포인트 → 보관 기간 필요"
+   ],
+   "show": [
+    "user",
+    "judge",
+    "search",
+    "order",
+    "answer",
+    {
+     "id": "ckpt",
+     "load": 88
+    },
+    "pick"
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "order",
+     "bend": "y"
+    },
+    "search>answer",
+    "order>answer",
+    {
+     "from": "judge",
+     "to": "ckpt",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "judge",
+      "order",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "judge",
+      "ckpt"
+     ],
+     "kind": "write",
+     "rate": 1.4,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "그리고, 합치고, 적고, 멈춘다",
+   "body": [
+    "- **그린다**: 상태, 노드, 엣지로 흐름을 코드 밖에 꺼낸다.\n- **합친다**: 나란히 쓰는 칸에는 리듀서를 적는다.\n- **끝낸다**: 되돌아가는 길마다 횟수를 직접 제한한다.\n- **적는다**: 체크포인터와 `thread_id`로 꺼져도 이어 간다.\n- **두 번 해도 같게**: 이어서 실행하면 노드는 첫 줄부터 다시 돈다.\n- **멈춘다**: 되돌리기 어려운 일은 `interrupt`로 사람에게 묻는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"LangGraph를 썼다\"보다 \"어떤 갈림길과 실패가 있어서 그래프가 필요했다\"를 먼저 말한다."
+   },
+   "changes": [
+    "~ 버리는 호출 4번 → 1번"
+   ],
+   "show": [
+    "user",
+    "judge",
+    "search",
+    {
+     "id": "refund",
+     "pill": "사람 확인",
+     "tone": "ok",
+     "y": 2.4
+    },
+    "answer",
+    {
+     "id": "ckpt",
+     "pill": "단계마다",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "user>judge",
+    {
+     "from": "judge",
+     "to": "search",
+     "bend": "y"
+    },
+    {
+     "from": "judge",
+     "to": "refund",
+     "bend": "y"
+    },
+    "search>answer",
+    "refund>answer",
+    {
+     "from": "judge",
+     "to": "ckpt",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "judge",
+      "search",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "judge",
+      "refund",
+      "answer"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "judge",
+      "ckpt"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
