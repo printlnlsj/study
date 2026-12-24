@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** [요청 한 번의 여정](concepts/request-journey.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [Elasticsearch](entities/elasticsearch.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [Java](entities/java.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [Python](entities/python.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.

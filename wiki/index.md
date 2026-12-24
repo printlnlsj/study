@@ -6,7 +6,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # 전체 흐름
 
-* [요청 한 번의 여정](concepts/request-journey.md) - 브라우저에서 보낸 요청이 프록시, 인증, 서비스, 캐시를 지나 데이터베이스에 닿고 돌아오는 전체 길.
+* [요청 한 번의 여정](concepts/request-journey.md) - 브라우저가 보낸 요청이 Reverse Proxy, 인증 Filter, Service, 캐시, 커넥션 풀을 지나 DB에 닿고 돌아오는 전체 경로와 DNS, TLS, HTTP, CORS, CDN, 장애 구간 좁히기.
 
 # AI·검색
 
