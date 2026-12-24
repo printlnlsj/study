@@ -1,0 +1,811 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "rows",
+   "label": "row 수",
+   "unit": "만"
+  },
+  {
+   "id": "heap",
+   "label": "Heap 사용 (실험)",
+   "unit": "MB"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "row 쓰기"
+  }
+ ],
+ "goals": [
+  {
+   "text": "xlsx가 어떤 파일들로 이루어졌는지 말한다",
+   "step": 2
+  },
+  {
+   "text": "XSSF에서 OOM이 나는 이유를 설명하고 Heap을 어림한다",
+   "step": 3
+  },
+  {
+   "text": "SXSSF window의 동작과 제약을 맞힌다",
+   "step": 5
+  },
+  {
+   "text": "수식 cell에 옛 값이 남는 이유를 설명한다",
+   "step": 8
+  },
+  {
+   "text": "파일 크기와 작업에 맞는 API를 고른다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "관리자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.2,
+   "y": 0,
+   "label": "주문 서비스",
+   "sub": "Apache POI"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 7.4,
+   "y": -2.4,
+   "label": "주문 DB"
+  },
+  "win": {
+   "type": "block",
+   "color": "amber",
+   "x": 7.4,
+   "y": 1.8,
+   "label": "window",
+   "sub": "Heap · 100 row"
+  },
+  "tmp": {
+   "type": "db",
+   "color": "slate",
+   "x": 11.4,
+   "y": 1.8,
+   "label": "임시 파일",
+   "sub": "sheet XML"
+  },
+  "store": {
+   "type": "db",
+   "color": "violet",
+   "x": 3.2,
+   "y": 4.6,
+   "label": "object storage",
+   "sub": "완성된 xlsx"
+  }
+ },
+ "steps": [
+  {
+   "short": "Excel download",
+   "chapter": "background",
+   "title": "주문 목록을 Excel로 내려준다",
+   "body": [
+    "관리자가 주문 목록 화면에서 Excel 버튼을 누른다. 서비스는 DB에서 row를 읽어 xlsx를 만들고 응답으로 보낸다.",
+    "**Apache POI**는 Java로 Excel·Word·PowerPoint 파일을 읽고 쓰는 라이브러리다.[^index] xlsx를 다루는 기본 구현이 **XSSF**이고, 시작점은 `XSSFWorkbook`이다. workbook 안에 sheet, sheet 안에 row, row 안에 cell이 있다.",
+    "1만 row까지는 아무 문제가 없다. 10개 컬럼으로 재 보니 Heap을 88MB 썼다."
+   ],
+   "changes": [
+    "+ XSSFWorkbook으로 xlsx 만들기"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 1,
+     "tone": "ok"
+    },
+    "heap": {
+     "v": 88,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "db"
+   ],
+   "links": [
+    "users>app",
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "xlsx 구조",
+   "chapter": "background",
+   "title": "xlsx는 zip 안의 XML이다",
+   "body": [
+    "xlsx의 확장자를 zip으로 바꾸면 풀린다. 안에는 역할이 나뉜 XML 파일들이 있다. 이 형식이 **OOXML(Office Open XML)**이다.",
+    "문자열은 cell에 직접 들어 있지 않다. `sharedStrings.xml`에 한 번만 저장하고 cell은 번호로 가리킨다. 이것이 **Shared Strings Table**이다. style도 `styles.xml`에 모여 있고 cell은 번호 `s`만 가진다.",
+    "뒤에 나오는 문제는 모두 이 구조에서 나온다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "수식 cell에는 `<f>`(수식)와 `<v>`(마지막 계산 결과)가 따로 있다. POI가 막 만든 수식 cell에는 `<v>`가 없다."
+   },
+   "changes": [
+    "+ OOXML 구조",
+    "+ Shared Strings Table"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "zip 안의 파일",
+      "tone": "info",
+      "code": "[Content_Types].xml\n_rels/.rels\ndocProps/app.xml\ndocProps/core.xml\nxl/sharedStrings.xml\nxl/styles.xml\nxl/workbook.xml\nxl/_rels/workbook.xml.rels\nxl/worksheets/sheet1.xml",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "info",
+        "text": "문자열 목록"
+       },
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "cell style 목록"
+       },
+       {
+        "line": 9,
+        "tone": "ok",
+        "text": "row와 cell"
+       }
+      ]
+     },
+     {
+      "name": "sheet1.xml (줄인 예시)",
+      "tone": "neutral",
+      "code": "<c r=\"A2\" t=\"s\" s=\"0\"><v>2</v></c>\n<c r=\"B2\" t=\"n\" s=\"0\"><v>9000.0</v></c>\n<c r=\"B3\" s=\"0\"><f>B2*2</f></c>",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "t=\"s\": Shared Strings Table의 2번. 여기서는 keyboard다"
+       },
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "수식만 있고 계산 결과 <v>가 없다"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "XSSF와 OOM",
+   "chapter": "problem",
+   "title": "XSSF는 모든 cell을 Heap에 올린다",
+   "body": [
+    "주문이 쌓여 8만 row가 됐다. 파일은 4MB인데 Heap은 665MB를 썼다. `-Xmx512m`에서는 5만 row에서 `OutOfMemoryError`가 났다.",
+    "XSSF는 XML 전체를 Java 객체 tree로 들고 있다. zip으로 압축된 짧은 태그 하나가 객체 여러 개가 된다. 그래서 **파일 크기로는 필요한 Heap을 짐작할 수 없다**.",
+    "아래에서 cell 수와 동시 요청 수를 움직여 본다. OOM이 나면 Excel을 받던 사람만이 아니라 같은 JVM의 모든 요청이 영향을 받는다."
+   ],
+   "changes": [
+    "~ row 1만 → 8만",
+    "~ Heap 88MB → 665MB"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 8,
+     "tone": "warn"
+    },
+    "heap": {
+     "v": 665,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "r",
+      "label": "row",
+      "values": [
+       1000,
+       10000,
+       50000,
+       100000,
+       300000,
+       1000000
+      ],
+      "value": 50000,
+      "unit": "row"
+     },
+     {
+      "id": "c",
+      "label": "컬럼",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "value": 10,
+      "unit": "개"
+     },
+     {
+      "id": "n",
+      "label": "동시 download",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 1,
+      "unit": "건"
+     },
+     {
+      "id": "x",
+      "label": "-Xmx",
+      "values": [
+       512,
+       1024,
+       2048,
+       4096,
+       8192
+      ],
+      "value": 1024,
+      "unit": "MB"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "XSSF가 쓰는 Heap",
+      "expr": "r*c*n*0.00083",
+      "unit": "MB",
+      "max": 8192,
+      "digits": 0
+     },
+     {
+      "label": "-Xmx 대비",
+      "expr": "r*c*n*0.083/x",
+      "unit": "%",
+      "max": 100,
+      "warn": 50,
+      "bad": 80,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "r*c*n*0.083/x > 80",
+      "tone": "bad",
+      "text": "OOM이 난다. `-Xmx`를 올려도 동시 요청이나 row가 늘면 다시 넘는다."
+     },
+     {
+      "if": "r*c*n*0.083/x > 50",
+      "tone": "warn",
+      "text": "한 건이 더 들어오면 위험하다. 다른 요청이 쓸 Heap도 남겨야 한다."
+     },
+     {
+      "tone": "ok",
+      "text": "이 크기라면 XSSF로 충분하다. 코드가 가장 단순하다."
+     }
+    ],
+    "note": "가정: 숫자와 문자열이 반씩인 cell 하나에 0.83KB. POI 6.0.1과 Java 25에서 10 컬럼으로 1만~8만 row를 재서 얻은 값이다. 문자열이 길면 더 커진다."
+   }
+  },
+  {
+   "short": "SXSSF window",
+   "chapter": "solution",
+   "title": "SXSSF는 최근 row만 Heap에 둔다",
+   "body": [
+    "**SXSSF**는 XSSF의 streaming 쓰기 버전이다. **window**는 Heap에 남겨 두는 최근 row의 개수이고 기본값은 100이다.[^sxjd] window를 넘친 row는 임시 파일에 쓰고 Heap에서 지운다. 이 동작이 **flush**다.",
+    "row가 몇 개든 Heap에는 window만큼만 남는다. 20만 row를 `-Xmx128m`에서 만들었는데 Heap은 7MB였다. 100만 row도 7MB였다.",
+    "대신 디스크를 쓴다. 100만 row의 임시 파일은 516MB, 완성된 xlsx는 38MB였다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`SXSSFWorkbook`은 try-with-resources로 닫는다. 닫지 않으면 임시 파일이 디스크에 쌓인다. `setCompressTempFiles(true)`는 임시 파일을 gzip으로 줄인다.[^howto]"
+   },
+   "changes": [
+    "+ SXSSFWorkbook(100)",
+    "~ Heap 665MB → 7MB",
+    "+ 임시 파일"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 20,
+     "tone": "ok"
+    },
+    "heap": {
+     "v": 7,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "db",
+    "win",
+    "tmp"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    "app>win",
+    {
+     "from": "win",
+     "to": "tmp",
+     "label": "flush"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "app",
+      "win",
+      "tmp"
+     ],
+     "kind": "write",
+     "rate": 1.6,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "flush된 row",
+   "chapter": "problem",
+   "title": "첫 row를 다시 읽으면 어떻게 되나",
+   "body": [
+    "마지막에 합계를 첫 row에 채우고 싶다. row 101개를 만든 뒤 0번 row를 다시 꺼낸다."
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "`sheet.getRow(0)`의 결과는?",
+    "code": "var wb = new SXSSFWorkbook(100);\nvar sheet = wb.createSheet();\nfor (int r = 0; r <= 100; r++)\n    sheet.createRow(r).createCell(0).setCellValue(r);\n\nSystem.out.println(sheet.getRow(0));",
+    "options": [
+     {
+      "t": "0번 row가 나온다",
+      "why": "XSSF라면 맞다. SXSSF에서 0번 row는 window 밖으로 밀려나 이미 임시 파일로 flush됐다."
+     },
+     {
+      "t": "`null`",
+      "ok": true,
+      "why": "window 100을 넘는 순간 0번 row가 flush됐다. SXSSF는 임시 파일을 다시 읽지 않으므로 `null`을 준다. 예외가 아니라서 바로 뒤에서 `NullPointerException`이 나기 쉽다."
+     },
+     {
+      "t": "임시 파일에서 다시 읽어 온다",
+      "why": "임시 파일은 앞에서 뒤로 쓰기만 한다. 되돌아가서 읽는 기능은 없다."
+     },
+     {
+      "t": "`IllegalArgumentException`",
+      "why": "이것은 `createRow(0)`을 다시 불렀을 때다. \"already written to disk\"라는 문구가 나온다. `getRow`는 조용히 `null`이다."
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "합계처럼 뒤에 알게 되는 값은 DB에서 먼저 구하거나, 마지막 row에 쓰거나, 수식으로 넣는다."
+   }
+  },
+  {
+   "short": "SAX로 읽기",
+   "chapter": "solution",
+   "title": "큰 파일은 SAX로 읽는다",
+   "body": [
+    "SXSSF는 쓰기 전용이다. 20만 row짜리 8MB 파일을 `new XSSFWorkbook(file)`로 열면 다시 Heap이 1.3GB 필요하다.",
+    "**SAX**는 XML을 앞에서부터 읽으며 태그를 만날 때마다 callback을 부르는 방식이다. 문서 전체를 객체로 만들지 않는다. POI에서는 `XSSFReader`로 sheet XML을 꺼내 `XSSFSheetXMLHandler`에 넘긴다.[^howto]",
+    "받은 row는 일정 개수씩 모아 DB에 batch로 넣고 버린다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "값이 없는 cell은 callback이 오지 않는다. 받은 순서대로 배열에 넣으면 컬럼이 밀린다. `A2` 같은 cell reference에서 column 번호를 구한다."
+   },
+   "changes": [
+    "+ XSSFReader (SAX)"
+   ],
+   "view": {
+    "type": "table",
+    "title": "20만 row, 8MB xlsx 읽기 (실험)",
+    "head": [
+     "",
+     "`new XSSFWorkbook(file)`",
+     "SAX"
+    ],
+    "rows": [
+     [
+      "`-Xmx512m`",
+      {
+       "t": "`OutOfMemoryError`",
+       "tone": "bad"
+      },
+      {
+       "t": "성공",
+       "tone": "ok"
+      }
+     ],
+     [
+      "Heap 사용",
+      {
+       "t": "1,301MB",
+       "tone": "bad"
+      },
+      {
+       "t": "7MB",
+       "tone": "ok"
+      }
+     ],
+     [
+      "걸린 시간",
+      "6.2초",
+      {
+       "t": "2.3초",
+       "tone": "ok"
+      }
+     ],
+     [
+      "아무 cell이나 접근",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다. 앞에서 뒤로 한 번",
+       "tone": "warn"
+      }
+     ],
+     [
+      "파일 수정",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다",
+       "tone": "warn"
+      }
+     ]
+    ],
+    "pick": 2
+   }
+  },
+  {
+   "short": "CellStyle 한도",
+   "chapter": "technique",
+   "title": "CellStyle은 workbook에 한 번만 만든다",
+   "body": [
+    "**CellStyle**은 글꼴, 배경색, 숫자 형식을 묶은 객체다. cell이 아니라 **workbook**에 속한다. xlsx에서 최대 64,000개까지 만들 수 있다.[^stylejd]",
+    "반복문 안에서 `createCellStyle()`을 부르면 cell마다 새 style이 생긴다. 테스트 데이터에서는 멀쩡하다가 운영 데이터에서 예외가 난다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`cell.getCellStyle().setAlignment(...)`처럼 꺼내서 바꾸면 같은 style을 쓰는 cell이 전부 바뀐다. 일부만 바꿀 때는 `CellUtil`을 쓴다."
+   },
+   "changes": [
+    "~ style을 반복문 밖으로"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": "for (int r = 0; r < 100_000; r++) {\n    var cell = sheet.createRow(r).createCell(0);\n    var won = wb.createCellStyle();\n    won.setDataFormat(fmt.getFormat(\"#,##0\"));\n    cell.setCellStyle(won);\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "row마다 style이 하나씩 늘어난다"
+       }
+      ],
+      "out": "java.lang.IllegalStateException: The maximum number of Cell Styles was exceeded. You can define up to 64000 style in a .xlsx Workbook",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "var won = wb.createCellStyle();\nwon.setDataFormat(fmt.getFormat(\"#,##0\"));\n\nfor (int r = 0; r < 100_000; r++) {\n    var cell = sheet.createRow(r).createCell(0);\n    cell.setCellStyle(won);\n}",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "종류마다 하나만 만든다"
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "cell은 번호만 가리킨다"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "수식 cell의 값",
+   "chapter": "problem",
+   "title": "입력을 바꾼 뒤 수식 cell을 읽는다",
+   "body": [
+    "템플릿에 `A1 = 9000`, `B1 = A1*2`가 있고 Excel에서 계산해 저장했다. POI로 A1을 5000으로 바꾸고 B1을 읽는다."
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "마지막 줄이 출력하는 값은?",
+    "code": "sheet.getRow(0).getCell(0).setCellValue(5000);   // A1\nvar b1 = sheet.getRow(0).getCell(1);             // =A1*2\n\nSystem.out.println(b1.getNumericCellValue());",
+    "options": [
+     {
+      "t": "`10000.0`",
+      "why": "Excel 화면이라면 맞다. POI는 값을 바꿔도 수식을 자동으로 다시 계산하지 않는다."
+     },
+     {
+      "t": "`18000.0`",
+      "ok": true,
+      "why": "cell에는 수식 `<f>`와 마지막 결과 `<v>`가 따로 저장돼 있다. POI는 저장된 결과를 그대로 준다. 새 값이 필요하면 `FormulaEvaluator`로 계산한다."
+     },
+     {
+      "t": "`0.0`",
+      "why": "한 번도 계산된 적 없는 수식 cell이라면 맞다. POI로 막 만든 수식이 그렇다."
+     },
+     {
+      "t": "`A1*2`",
+      "why": "수식 문자열은 `getCellFormula()`로 읽는다."
+     }
+    ]
+   },
+   "callout": {
+    "kind": "tip",
+    "text": "`evaluateFormulaCell(b1)`은 계산해서 `<v>`까지 고친다. Excel에 맡기려면 `wb.setForceFormulaRecalculation(true)`를 켠다.[^eval]"
+   }
+  },
+  {
+   "short": "Upload와 zip bomb",
+   "chapter": "technique",
+   "title": "Upload한 파일은 믿지 않는다",
+   "body": [
+    "xlsx는 zip이므로 **zip bomb**이 된다. 작은 파일이 압축을 풀면 수 GB로 불어나는 공격이다.",
+    "POI는 풀면서 압축률을 잰다. 압축된 크기가 푼 크기의 1%보다 작으면 멈춘다. `ZipSecureFile`의 `MIN_INFLATE_RATIO` 기본값 0.01이 이 기준이다. 301KB짜리 파일로 시험하니 아래 문구로 막혔다.",
+    "POI 공식 보안 안내도 모르는 곳에서 온 파일에는 예외 처리, timeout, 별도 process를 권한다.[^security]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "정상 파일이 이 기준에 걸릴 수도 있다. 그래도 `setMinInflateRatio(0)`으로 끄지 않는다. 크기를 제한한 뒤 필요한 만큼만 낮춘다."
+   },
+   "changes": [
+    "+ 크기·형식 검사",
+    "+ zip bomb 차단"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "client",
+     {
+      "t": "app",
+      "tone": "info"
+     },
+     {
+      "t": "POI",
+      "tone": "ok"
+     }
+    ],
+    "messages": [
+     {
+      "from": "client",
+      "to": "app",
+      "text": "POST orders.xlsx (301KB)"
+     },
+     {
+      "at": "app",
+      "text": "파일 크기 제한 확인"
+     },
+     {
+      "at": "app",
+      "text": "FileMagic: OOXML인지 확인"
+     },
+     {
+      "from": "app",
+      "to": "POI",
+      "text": "open"
+     },
+     {
+      "at": "POI",
+      "text": "sheet1.xml 압축률 0.0048"
+     },
+     {
+      "from": "POI",
+      "to": "app",
+      "text": "Zip bomb detected!",
+      "tone": "bad",
+      "fail": true
+     },
+     {
+      "from": "app",
+      "to": "client",
+      "text": "400 읽을 수 없는 파일",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "API 고르기",
+   "chapter": "tradeoff",
+   "title": "XSSF, SXSSF, SAX 중에서 고른다",
+   "body": [
+    "Heap을 아끼는 대신 자유를 내준다. XSSF는 아무 cell이나 고칠 수 있지만 전부 Heap에 올린다. SXSSF와 SAX는 Heap이 일정하지만 앞에서 뒤로 한 번만 지나간다.",
+    "모든 export를 SXSSF로 바꿀 필요는 없다. row 수의 상한을 알고 그 값이 작으면 XSSF가 단순하다."
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "무엇을 하나?",
+      "options": [
+       [
+        "새 파일을 쓴다",
+        "w"
+       ],
+       [
+        "파일을 읽는다",
+        "r"
+       ],
+       [
+        "있는 파일을 고친다",
+        "m"
+       ]
+      ]
+     },
+     "w": {
+      "q": "row 수의 상한이 있고 작은가?",
+      "options": [
+       [
+        "수천 row 이하로 제한돼 있다",
+        "x"
+       ],
+       [
+        "많거나 모른다",
+        "s"
+       ]
+      ]
+     },
+     "r": {
+      "q": "사용자가 올리는 큰 파일인가?",
+      "options": [
+       [
+        "크거나 모른다",
+        "sax"
+       ],
+       [
+        "작고 크기를 제한했다",
+        "x"
+       ]
+      ]
+     },
+     "m": {
+      "q": "고칠 파일이 큰가?",
+      "options": [
+       [
+        "작은 템플릿이다",
+        "x"
+       ],
+       [
+        "템플릿 뒤에 많은 row를 붙인다",
+        "t"
+       ]
+      ]
+     },
+     "x": {
+      "result": "XSSF",
+      "why": "아무 cell이나 읽고 고칠 수 있다. 동시 요청 수까지 곱해 Heap을 어림한다.",
+      "tone": "ok"
+     },
+     "s": {
+      "result": "SXSSF",
+      "why": "Heap이 window 크기로 고정된다. 수십만 row면 요청 안에서 만들지 말고 비동기 export로 넘긴다.",
+      "tone": "ok"
+     },
+     "sax": {
+      "result": "XSSFReader + SAX",
+      "why": "row를 받는 대로 batch로 처리한다. 코드가 번거로우면 streaming reader가 있는 FastExcel도 후보다.",
+      "tone": "ok"
+     },
+     "t": {
+      "result": "템플릿을 SXSSF로 감싼다",
+      "why": "`new SXSSFWorkbook(xssfWorkbook, 100)`. 템플릿에 이미 있던 row는 읽거나 고칠 수 없다. 머리글은 감싸기 전에 XSSF로 채운다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "앞에서 뒤로 흘려보내면 Heap이 일정하다",
+   "body": [
+    "xlsx는 zip 안의 XML이다. XSSF는 그것을 전부 객체로 만들고, SXSSF와 SAX는 지나가며 처리한다.",
+    "- 쓰기는 SXSSF, 큰 파일 읽기는 SAX, 작은 파일 수정은 XSSF를 쓴다.\n- CellStyle은 workbook에 종류마다 하나만 만든다.\n- 수식 cell에는 마지막 계산 결과가 남아 있다. 필요하면 다시 계산한다.\n- upload한 파일은 크기와 형식을 확인하고 POI의 zip bomb 검사를 켜 둔다."
+   ],
+   "changes": [
+    "+ 비동기 export",
+    "+ object storage"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "win",
+     "pill": "SXSSF"
+    },
+    "tmp",
+    "store",
+    "db"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    "app>win",
+    {
+     "from": "win",
+     "to": "tmp",
+     "label": "flush"
+    },
+    "app>store"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "app",
+      "win",
+      "tmp"
+     ],
+     "kind": "write",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "app",
+      "store"
+     ],
+     "kind": "write",
+     "rate": 0.5,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

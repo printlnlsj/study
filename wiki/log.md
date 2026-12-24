@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Apache POI](entities/apache-poi.md) 기술 레슨과 전체 정리.
 * **Update** [LangGraph](entities/langgraph.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [LangChain](entities/langchain.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [키워드 검색과 벡터 검색](concepts/hybrid-search.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.

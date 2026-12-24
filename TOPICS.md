@@ -69,7 +69,7 @@
 - [x] Flyway
 - [ ] JUnit과 Mockito (AssertJ, ArchUnit)
 - [ ] Lombok과 Jackson
-- [ ] Apache POI
+- [x] Apache POI
 - [ ] Thymeleaf
 - [x] FastAPI (Uvicorn, Gunicorn)
 - [x] Pydantic
