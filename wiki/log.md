@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** [LangChain](entities/langchain.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [키워드 검색과 벡터 검색](concepts/hybrid-search.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [문서가 AI 답변이 되기까지](concepts/rag-pipeline.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [LLM 응답 속도 줄이기](concepts/llm-latency.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.

@@ -4,31 +4,31 @@
  "metrics": [
   {
    "id": "calls",
-   "label": "질문 하나의 모델 호출 (예시)",
+   "label": "질문당 LLM 호출 (예시)",
    "unit": "번"
   },
   {
    "id": "code",
-   "label": "회사마다 따로 짠 코드",
+   "label": "Provider별 호출 코드",
    "unit": "벌"
   }
  ],
  "legend": [
   {
    "kind": "request",
-   "label": "모델에게"
+   "label": "LLM 요청"
   },
   {
    "kind": "response",
-   "label": "모델의 답"
+   "label": "LLM 응답"
   },
   {
    "kind": "write",
-   "label": "도구 실행"
+   "label": "Tool 실행"
   },
   {
    "kind": "static",
-   "label": "자료 준비 · 기록"
+   "label": "Indexing · Trace"
   }
  ],
  "goals": [
@@ -37,15 +37,15 @@
    "step": 3
   },
   {
-   "text": "도구를 실행하는 쪽이 누구인지 설명한다",
+   "text": "Tool Calling에서 tool을 실행하는 쪽이 누구인지 설명한다",
    "step": 5
   },
   {
-   "text": "에이전트가 도는 순서와 멈추는 조건을 말한다",
+   "text": "Agent loop의 순서와 종료 조건을 말한다",
    "step": 7
   },
   {
-   "text": "모델에게 실제로 무엇을 보냈는지 확인하는 방법을 안다",
+   "text": "Trace로 모델에 실제로 보낸 prompt를 확인하는 방법을 안다",
    "step": 10
   },
   {
@@ -67,36 +67,36 @@
    "x": 3.6,
    "y": 0,
    "label": "LangChain",
-   "sub": "공통 모양"
+   "sub": "공통 인터페이스"
   },
   "a": {
    "type": "block",
    "color": "violet",
    "x": 7.4,
    "y": -2.4,
-   "label": "모델 A사"
+   "label": "Provider A"
   },
   "b": {
    "type": "block",
    "color": "pink",
    "x": 7.4,
    "y": 2.4,
-   "label": "모델 B사"
+   "label": "Provider B"
   },
   "tool": {
    "type": "db",
    "color": "amber",
    "x": 7.4,
    "y": 2.4,
-   "label": "주문 조회",
+   "label": "주문 조회 tool",
    "sub": "우리 코드"
   },
   "load": {
    "type": "device",
    "x": 0,
    "y": 3.6,
-   "label": "문서 읽기",
-   "sub": "Loader"
+   "label": "Loader",
+   "sub": "문서 읽기"
   },
   "split": {
    "type": "block",
@@ -104,16 +104,16 @@
    "x": 3,
    "y": 3.6,
    "h": 20,
-   "label": "자르기",
-   "sub": "Splitter"
+   "label": "Splitter",
+   "sub": "chunk로 자르기"
   },
   "store": {
    "type": "db",
    "color": "coral",
    "x": 6,
    "y": 3.6,
-   "label": "벡터 저장소",
-   "sub": "Vector Store"
+   "label": "Vector Store",
+   "sub": "임베딩 저장"
   },
   "ret": {
    "type": "block",
@@ -121,51 +121,51 @@
    "x": 6,
    "y": 0,
    "h": 20,
-   "label": "찾기",
-   "sub": "Retriever"
+   "label": "Retriever",
+   "sub": "문서 검색"
   },
   "log": {
    "type": "db",
    "color": "slate",
    "x": 3.6,
    "y": 3.8,
-   "label": "실행 기록",
-   "sub": "Trace"
+   "label": "Trace",
+   "sub": "실행 기록"
   },
   "raw": {
    "type": "card",
    "x": 8.2,
    "y": -6,
-   "title": "직접 부르기",
+   "title": "HTTP로 직접 호출",
    "lines": [
-    "주소, 인증 키, JSON을 손으로 맞춤",
-    "답은 응답 속 깊은 곳에서 꺼냄",
-    "실패하면 다시 부르는 코드도 직접"
+    "URL, API key, JSON body를 직접 맞춤",
+    "답은 중첩된 응답 JSON에서 꺼냄",
+    "retry 코드도 직접"
    ]
   },
   "msg": {
    "type": "card",
    "x": 8.2,
    "y": -6,
-   "title": "메시지 네 가지",
+   "title": "Message 네 가지",
    "lines": [
     "System — 지켜야 할 규칙",
     "Human — 사용자의 말",
-    "AI — 모델의 답, 쓴 토큰 수",
-    "Tool — 도구가 돌려준 결과"
+    "AI — 모델의 답, token usage",
+    "Tool — tool이 돌려준 결과"
    ]
   },
   "loop": {
    "type": "card",
    "x": 8.2,
    "y": -6,
-   "title": "에이전트의 한 바퀴",
+   "title": "Agent loop의 iteration 하나",
    "lines": [
-    "1. 모델에게 묻는다",
-    "2. 도구를 부탁하면 실행한다",
-    "3. 결과를 붙여 다시 묻는다",
+    "1. 모델을 호출한다",
+    "2. tool call이 오면 실행한다",
+    "3. 결과를 붙여 다시 호출한다",
     {
-     "t": "4. 부탁이 없으면 끝",
+     "t": "4. tool call이 없으면 종료",
      "tone": "ok"
     }
    ]
@@ -173,20 +173,20 @@
  },
  "steps": [
   {
-   "short": "직접 부르기",
+   "short": "LLM API 호출",
    "chapter": "background",
-   "title": "모델을 부르는 일은 HTTP 요청 하나다",
+   "title": "LLM 호출은 HTTP 요청 하나다",
    "body": [
-    "AI 기능이라고 해도 바깥에서 보면 단순하다. 질문을 JSON에 담아 모델 회사의 주소로 보내고 답을 받는다.",
-    "챗봇 하나, 모델 하나라면 이것으로 충분하다. 제공사가 준 라이브러리(SDK)를 쓰면 더 짧다. 문제는 기능이 늘면서 시작된다."
+    "AI 기능이라고 해도 바깥에서 보면 단순하다. 질문을 JSON에 담아 **provider**(모델을 제공하는 회사)의 API로 보내고 답을 받는다.",
+    "챗봇 하나, 모델 하나라면 이것으로 충분하다. provider가 준 SDK를 쓰면 더 짧다. 문제는 기능이 늘면서 시작된다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "LangChain이 없으면 못 하는 일은 없다. 되풀이되는 일을 대신해 주는 도구다."
+    "text": "LangChain이 없으면 못 하는 일은 없다. 되풀이되는 코드를 대신해 주는 프레임워크다."
    },
    "changes": [
     "+ 챗봇",
-    "+ 모델 A사"
+    "+ Provider A"
    ],
    "metrics": {
     "calls": {
@@ -222,19 +222,19 @@
    ]
   },
   {
-   "short": "회사마다 다른 모양",
+   "short": "Provider별 API 차이",
    "chapter": "problem",
-   "title": "모델을 하나 더 붙이자 코드가 두 벌이 됐다",
+   "title": "Provider를 하나 더 붙이자 호출 코드가 두 벌이 됐다",
    "body": [
-    "값이 싼 B사 모델도 쓰기로 했다. 규칙을 넣는 자리, 도구를 적는 방법, 답이 담긴 위치가 조금씩 다르다. `if`로 갈라 두 벌을 만든다.",
-    "로그 남기기, 다시 부르기, 토큰 세기도 두 벌이 된다. 셋째 회사가 오면 세 벌이다."
+    "값이 싼 Provider B의 모델도 쓰기로 했다. system prompt를 넣는 자리, tool을 정의하는 형식, 답이 담긴 위치가 조금씩 다르다. `if`로 갈라 두 벌을 만든다.",
+    "로깅, retry, 토큰 집계도 두 벌이 된다. 셋째 provider가 오면 세 벌이다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "모델은 자주 바뀐다. 바꿀 때마다 앱 코드를 고쳐야 하면 더 좋은 모델이 나와도 못 바꾼다."
+    "text": "모델은 자주 바뀐다. 바꿀 때마다 애플리케이션 코드를 고쳐야 하면 더 좋은 모델이 나와도 못 바꾼다."
    },
    "changes": [
-    "+ 모델 B사",
+    "+ Provider B",
     "~ 호출 코드 1벌 → 2벌"
    ],
    "metrics": {
@@ -247,31 +247,31 @@
     "type": "code",
     "files": [
      {
-      "name": "A사에 보내는 글",
+      "name": "Provider A 요청 body",
       "tone": "info",
       "code": "{\n  \"model\": \"a-large\",\n  \"messages\": [\n    { \"role\": \"system\", \"content\": \"친절하게 답한다\" },\n    { \"role\": \"user\",   \"content\": \"등산화 추천해줘\" }\n  ]\n}",
       "notes": [
        {
         "line": 4,
         "tone": "info",
-        "text": "규칙을 메시지 목록 **안에** 넣는다."
+        "text": "system prompt를 `messages` **안에** 넣는다."
        }
       ]
      },
      {
-      "name": "B사에 보내는 글",
+      "name": "Provider B 요청 body",
       "tone": "warn",
       "code": "{\n  \"model\": \"b-pro\",\n  \"max_tokens\": 1024,\n  \"system\": \"친절하게 답한다\",\n  \"messages\": [\n    { \"role\": \"user\", \"content\": \"등산화 추천해줘\" }\n  ]\n}",
       "notes": [
        {
         "line": 3,
         "tone": "warn",
-        "text": "출력 한도를 꼭 적어야 한다."
+        "text": "`max_tokens`가 필수다."
        },
        {
         "line": 4,
         "tone": "warn",
-        "text": "규칙은 **따로** 있는 칸에 넣는다."
+        "text": "system prompt를 **별도 field**에 넣는다."
        }
       ]
      }
@@ -279,16 +279,16 @@
    }
   },
   {
-   "short": "공통 모양",
+   "short": "공통 인터페이스",
    "chapter": "solution",
-   "title": "앱은 한 가지 모양만 안다",
+   "title": "init_chat_model로 인터페이스를 하나로 맞춘다",
    "body": [
-    "**LangChain**은 앱과 모델 사이에서 모양을 맞춘다. `init_chat_model(\"회사:모델\")`로 고르고, 모두 `invoke`로 부른다.[^models] 회사를 바꾸면 이 글자만 바뀐다.",
-    "주고받는 말은 **메시지(Message)** 네 가지로 정해져 있다. 쓴 토큰 수도 같은 자리에 담긴다.[^messages]"
+    "**LangChain**은 앱과 모델 사이에서 인터페이스를 통일한다. `init_chat_model(\"provider:model\")`로 고르고, 모두 `invoke`로 호출한다.[^models] provider를 바꾸면 이 문자열만 바뀐다.",
+    "주고받는 단위는 **Message** 네 가지로 정해져 있다. token usage도 같은 자리(`usage_metadata`)에 담긴다.[^messages]"
    ],
    "callout": {
     "kind": "tip",
-    "text": "한꺼번에 받는 `invoke`, 조금씩 받는 `stream`, 여럿을 보내는 `batch`가 있다. `batch`는 여러 요청을 동시에 보내는 것이고, 제공사가 따로 파는 묶음 처리(Batch API)와는 다르다.[^models]"
+    "text": "한꺼번에 받는 `invoke`, 조금씩 받는 `stream`, 여럿을 보내는 `batch`가 있다. `batch`는 클라이언트가 요청을 동시에 보내는 것이고, provider가 따로 파는 Batch API와는 다르다.[^models]"
    },
    "changes": [
     "+ LangChain",
@@ -342,42 +342,42 @@
    ]
   },
   {
-   "short": "구조화 출력",
+   "short": "Structured Output",
    "chapter": "technique",
-   "title": "글이 아니라 칸이 채워진 값을 받는다",
+   "title": "Structured Output으로 정해진 schema의 값을 받는다",
    "body": [
-    "\"10만 원 이하 등산화\"에서 조건을 뽑아 검색에 넘기려면 글이 아니라 값이 필요하다. \"JSON으로 답해 줘\"라고 부탁만 하면 가끔 앞에 인사말이 붙어 깨진다.",
-    "**구조화 출력(Structured Output)**은 받고 싶은 모양을 코드로 적어 넘긴다. 모델이 지원하면 회사의 기능을, 아니면 도구 호출을 이용해 모양을 맞춘다.[^structured]"
+    "\"10만 원 이하 등산화\"에서 조건을 뽑아 검색에 넘기려면 문장이 아니라 값이 필요하다. \"JSON으로 답해 줘\"라고 prompt에만 적으면 가끔 앞에 인사말이 붙어 파싱이 깨진다.",
+    "**Structured Output**은 받고 싶은 schema를 코드로 적어 넘기는 방식이다. 모델이 지원하면 provider의 기능을, 아니면 tool calling을 이용해 schema를 맞춘다.[^structured]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "모양이 맞는 것과 내용이 맞는 것은 다르다. `최대가격: 10`도 모양은 맞다. 값의 범위는 따로 확인한다."
+    "text": "schema가 맞는 것과 내용이 맞는 것은 다르다. `max_price: 10`도 schema에는 맞다. 값의 범위는 따로 검증한다."
    },
    "changes": [
-    "~ 답 → 칸이 채워진 값"
+    "~ 문장 → schema에 맞는 객체"
    ],
    "view": {
     "type": "code",
     "files": [
      {
-      "name": "받고 싶은 모양을 코드로 적는다",
+      "name": "schema를 Pydantic 모델로 적는다",
       "tone": "ok",
       "code": "class Condition(BaseModel):\n    product: str = Field(description=\"상품 종류\")\n    max_price: int | None = Field(description=\"최대 가격, 없으면 비움\")\n\nfinder = model.with_structured_output(Condition)\ncond = finder.invoke(\"10만 원 이하 등산화\")\nprint(cond)",
       "notes": [
        {
         "line": 2,
         "tone": "info",
-        "text": "설명은 모델이 읽는다. 짧고 분명하게 적는다."
+        "text": "`description`은 모델이 읽는다. 짧고 분명하게 적는다."
        },
        {
         "line": 3,
         "tone": "info",
-        "text": "없을 수 있는 칸은 비울 수 있게 둔다. 안 그러면 지어낸다."
+        "text": "없을 수 있는 field는 `None`을 허용한다. 안 그러면 지어낸다."
        },
        {
         "line": 5,
         "tone": "ok",
-        "text": "이제 글이 아니라 `Condition` 객체가 온다."
+        "text": "이제 문자열이 아니라 `Condition` 객체가 온다."
        }
       ],
       "out": "product='등산화' max_price=100000"
@@ -386,19 +386,19 @@
    }
   },
   {
-   "short": "도구",
+   "short": "Tool Calling",
    "chapter": "solution",
-   "title": "모델은 부탁하고, 실행은 우리 코드가 한다",
+   "title": "모델은 tool call을 돌려주고, 실행은 우리 코드가 한다",
    "body": [
-    "\"내 주문 1024번 어디쯤 왔어?\" 모델은 우리 주문을 모른다. 그래서 쓸 수 있는 **도구(Tool)**의 이름과 설명을 함께 보낸다. 함수에 `@tool`을 붙이면 설명글과 타입 힌트가 사용 설명서가 된다.[^tools]",
-    "모델은 도구를 직접 돌리지 못한다. \"주문조회를 1024로 불러 달라\"는 **부탁**을 돌려줄 뿐이다. 우리 코드가 실행해 결과를 다시 보낸다.[^models]"
+    "\"내 주문 1024번 어디쯤 왔어?\" 모델은 우리 주문을 모른다. 그래서 쓸 수 있는 **Tool**(모델이 호출을 요청할 수 있는 우리 함수)의 이름과 설명을 함께 보낸다. 함수에 `@tool`을 붙이면 docstring과 type hint가 tool schema가 된다.[^tools]",
+    "모델은 tool을 직접 실행하지 못한다. \"`find_order`를 1024로 호출해 달라\"는 **tool call**을 돌려줄 뿐이다. 우리 코드가 실행해 결과를 다시 보낸다.[^models]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "부탁에 담긴 값은 믿지 않는다. 그 주문이 **지금 로그인한 사람의 것인지**는 도구 안에서 확인한다."
+    "text": "tool call의 argument는 믿지 않는다. 그 주문이 **지금 로그인한 사용자의 것인지**는 tool 안에서 확인한다."
    },
    "changes": [
-    "+ 주문 조회 도구"
+    "+ 주문 조회 tool"
    ],
    "metrics": {
     "calls": {
@@ -411,33 +411,33 @@
     "actors": [
      "앱 (LangChain)",
      "모델",
-     "주문 조회"
+     "find_order"
     ],
     "messages": [
      {
       "from": "앱 (LangChain)",
       "to": "모델",
-      "text": "\"1024번 어디쯤이야?\" + 쓸 수 있는 도구 목록"
+      "text": "\"1024번 어디쯤이야?\" + tool schema 목록"
      },
      {
       "from": "모델",
       "to": "앱 (LangChain)",
-      "text": "`주문조회(번호=1024)`를 불러 달라",
+      "text": "tool call: `find_order(order_id=1024)`",
       "tone": "info"
      },
      {
       "at": "앱 (LangChain)",
-      "text": "이 사람의 주문이 맞나?",
+      "text": "이 사용자의 주문이 맞나? (인가)",
       "tone": "warn"
      },
      {
       "from": "앱 (LangChain)",
-      "to": "주문 조회",
+      "to": "find_order",
       "text": "실행",
       "tone": "ok"
      },
      {
-      "from": "주문 조회",
+      "from": "find_order",
       "to": "앱 (LangChain)",
       "text": "배송 중, 내일 도착",
       "tone": "ok"
@@ -445,7 +445,7 @@
      {
       "from": "앱 (LangChain)",
       "to": "모델",
-      "text": "지금까지의 대화 + 도구 결과"
+      "text": "지금까지의 message + `ToolMessage`"
      },
      {
       "from": "모델",
@@ -457,19 +457,19 @@
    }
   },
   {
-   "short": "에이전트",
+   "short": "Agent",
    "chapter": "solution",
-   "title": "묻고, 실행하고, 다시 묻기를 되풀이한다",
+   "title": "Agent는 tool call이 없을 때까지 loop를 돈다",
    "body": [
-    "도구가 여럿이면 몇 번 불러야 할지 미리 알 수 없다. 배송을 조회했더니 반품 규정도 필요해진다. 그래서 **부탁이 없을 때까지** 되풀이한다. 이 반복이 **에이전트(Agent)**다.",
-    "`create_agent`에 모델과 도구 목록을 주면 이 반복을 대신 돌린다. 안에서는 LangGraph가 움직인다.[^agents]"
+    "tool이 여럿이면 몇 번 호출해야 할지 미리 알 수 없다. 배송을 조회했더니 반품 규정도 필요해진다. 그래서 **tool call이 없을 때까지** 되풀이한다. 이 loop가 **에이전트(Agent)**다.",
+    "`create_agent`에 모델과 tool 목록을 주면 이 loop를 대신 돌린다. 안에서는 LangGraph가 실행한다.[^agents]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "순서를 코드가 정하면 워크플로, 모델이 정하면 에이전트다. 순서를 이미 알고 있다면 에이전트로 만들 이유가 없다."
+    "text": "순서를 코드가 정하면 workflow, 모델이 정하면 agent다. 순서를 이미 알고 있다면 agent로 만들 이유가 없다."
    },
    "changes": [
-    "~ 모델 호출 2번 → 3번"
+    "~ LLM 호출 2번 → 3번"
    ],
    "metrics": {
     "calls": {
@@ -483,7 +483,7 @@
      "id": "lc",
      "pill": "create_agent",
      "tone": "info",
-     "sub": "반복을 맡음"
+     "sub": "agent loop"
     },
     "a",
     "tool",
@@ -519,19 +519,19 @@
    ]
   },
   {
-   "short": "멈추지 않는 반복",
+   "short": "Infinite Loop",
    "chapter": "problem",
-   "title": "같은 도구를 마흔 번 불렀다",
+   "title": "Agent가 같은 tool을 40번 호출했다",
    "body": [
-    "없는 주문 번호를 물었다. 도구는 \"없음\"을 돌려주고, 모델은 혹시나 하고 또 부탁한다. 한 바퀴마다 대화가 길어져 **갈수록 느리고 비싸진다**.",
-    "`create_agent`는 다른 제한이 없으면 9,999단계에서야 멈춘다.[^agents] 사실상 없는 것과 같다."
+    "없는 주문 번호를 물었다. tool은 \"없음\"을 돌려주고, 모델은 혹시나 하고 또 호출한다. iteration마다 message가 쌓여 **갈수록 느리고 비싸진다**.",
+    "`create_agent`의 `recursion_limit`은 9,999다.[^agents] 다른 제한이 없으면 여기까지 돌 수 있으니 사실상 없는 것과 같다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "도구가 실패할 때는 \"없음\"보다 \"1024번 주문은 없습니다. 번호를 사용자에게 다시 물어보세요\"처럼 **다음 할 일**을 돌려준다."
+    "text": "tool이 실패할 때는 \"없음\"보다 \"1024번 주문은 없습니다. 번호를 사용자에게 다시 물어보세요\"처럼 **다음 행동**을 돌려준다."
    },
    "changes": [
-    "~ 모델 호출 3번 → 40번"
+    "~ LLM 호출 3번 → 40번"
    ],
    "metrics": {
     "calls": {
@@ -544,15 +544,15 @@
     "inputs": [
      {
       "id": "n",
-      "label": "바퀴 수",
+      "label": "Iteration 수",
       "min": 1,
       "max": 40,
       "value": 3,
-      "unit": "바퀴"
+      "unit": "번"
      },
      {
       "id": "add",
-      "label": "한 바퀴마다 대화에 붙는 양",
+      "label": "Iteration마다 쌓이는 message",
       "values": [
        100,
        200,
@@ -567,7 +567,7 @@
     ],
     "outputs": [
      {
-      "label": "마지막 바퀴의 입력",
+      "label": "마지막 호출의 input",
       "expr": "1000 + add*(n-1)",
       "unit": "토큰",
       "max": 80000,
@@ -575,7 +575,7 @@
       "bad": 20000
      },
      {
-      "label": "지금까지 보낸 입력의 합",
+      "label": "누적 input",
       "expr": "1000*n + add*n*(n-1)/2",
       "unit": "토큰",
       "max": 400000,
@@ -587,36 +587,36 @@
      {
       "if": "n >= 20",
       "tone": "bad",
-      "text": "앞의 대화를 **매번 처음부터 다시** 보내기 때문에 합계는 바퀴 수보다 훨씬 빨리 늘어난다."
+      "text": "앞의 message를 **매번 처음부터 다시** 보내기 때문에 누적 input은 iteration 수보다 훨씬 빨리 늘어난다."
      },
      {
       "if": "n >= 8",
       "tone": "warn",
-      "text": "바퀴를 두 배로 늘리면 합계는 두 배보다 더 늘어난다."
+      "text": "iteration을 두 배로 늘리면 누적 input은 두 배보다 더 늘어난다."
      },
      {
       "tone": "ok",
-      "text": "몇 바퀴에서 끝나면 부담이 작다. 바퀴 수를 올려 본다."
+      "text": "몇 번 만에 끝나면 부담이 작다. iteration 수를 올려 본다."
      }
     ],
-    "note": "첫 바퀴의 입력을 1,000토큰으로 놓은 예시다. 프롬프트 캐시는 계산에 넣지 않았다."
+    "note": "첫 호출의 input을 1,000토큰으로 놓은 예시다. prompt caching은 계산에 넣지 않았다."
    }
   },
   {
-   "short": "미들웨어",
+   "short": "Middleware",
    "chapter": "technique",
-   "title": "바퀴가 도는 사이에 검사를 끼운다",
+   "title": "Middleware로 agent loop에 제한과 검사를 끼운다",
    "body": [
-    "**미들웨어(Middleware)**는 모델을 부르기 전과 후, 도구를 실행하기 전과 후에 끼어드는 코드다. 호출 횟수 제한, 긴 대화 요약, 사람 확인, 개인정보 가리기가 이미 만들어져 있다.[^middleware]",
-    "에이전트의 본래 일과 안전장치를 나눠 두니, 안전장치만 따로 시험하고 바꿀 수 있다."
+    "**미들웨어(Middleware)**는 모델 호출 전후, tool 실행 전후에 끼어드는 코드다. 호출 횟수 제한, 대화 요약, human-in-the-loop, PII 가리기가 이미 만들어져 있다.[^middleware]",
+    "agent의 본래 로직과 guardrail을 나눠 두니, guardrail만 따로 테스트하고 바꿀 수 있다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "환불처럼 되돌리기 어려운 도구는 실행 직전에 사람에게 묻는다. 멈춘 자리를 기억해야 하므로 [LangGraph](langgraph.md)의 저장 기능이 함께 필요하다."
+    "text": "환불처럼 rollback이 어려운 tool은 실행 직전에 사람의 승인을 받는다. 이것이 **human-in-the-loop**다. 멈춘 상태를 저장해야 하므로 [LangGraph](langgraph.md)의 checkpointer가 함께 필요하다."
    },
    "changes": [
-    "+ 횟수 제한 5번",
-    "~ 모델 호출 40번 → 5번"
+    "+ run_limit 5",
+    "~ LLM 호출 40번 → 5번"
    ],
    "metrics": {
     "calls": {
@@ -628,29 +628,29 @@
     "type": "code",
     "files": [
      {
-      "name": "안전장치를 목록으로 끼운다",
+      "name": "create_agent에 middleware를 붙인다",
       "tone": "ok",
       "code": "agent = create_agent(\n    model,\n    tools=[find_order, refund],\n    middleware=[\n        ModelCallLimitMiddleware(run_limit=5),\n        HumanInTheLoopMiddleware(interrupt_on={\"refund\": True}),\n        PIIMiddleware(\"email\", strategy=\"redact\"),\n    ],\n    checkpointer=PostgresSaver(pool),\n)",
       "notes": [
        {
         "line": 5,
         "tone": "ok",
-        "text": "한 번의 질문에 모델을 다섯 번까지만 부른다."
+        "text": "실행 한 번에 모델을 다섯 번까지만 호출한다."
        },
        {
         "line": 6,
         "tone": "warn",
-        "text": "환불 도구는 사람이 확인해야 실행된다."
+        "text": "`refund`는 사람이 승인해야 실행된다."
        },
        {
         "line": 7,
         "tone": "info",
-        "text": "이메일 주소를 가린다."
+        "text": "모델에 보내기 전에 이메일 주소를 가린다."
        },
        {
         "line": 9,
         "tone": "info",
-        "text": "사람을 기다리려면 멈춘 자리를 저장할 곳이 필요하다."
+        "text": "승인을 기다리는 동안의 상태를 저장할 checkpointer가 필요하다."
        }
       ]
      }
@@ -658,19 +658,19 @@
    }
   },
   {
-   "short": "자료 찾기 부품",
+   "short": "Retrieval",
    "chapter": "technique",
-   "title": "문서를 찾아 넣는 길도 부품으로 있다",
+   "title": "Retrieval도 Loader, Splitter, Vector Store, Retriever로 나뉜다",
    "body": [
-    "반품 규정은 문서에 있다. 읽고(Loader), 자르고(Splitter), 저장하고(Vector Store), 찾는(Retriever) 네 부품을 잇는다. 저장소를 바꿔도 찾는 쪽 코드는 그대로다.",
-    "자르기는 `RecursiveCharacterTextSplitter`로 시작하라고 권한다.[^splitters] 왜 자르고 무엇이 틀리는지는 [문서가 AI 답변이 되기까지](../concepts/rag-pipeline.md)에 있다."
+    "반품 규정은 문서에 있다. 읽고(Document Loader), chunk로 자르고(Text Splitter), 저장하고(Vector Store), 찾는(Retriever) 네 컴포넌트를 잇는다. Vector Store를 바꿔도 찾는 쪽 코드는 그대로다.",
+    "splitter는 `RecursiveCharacterTextSplitter`로 시작하라고 권한다.[^splitters] chunking을 왜 하고 무엇이 틀리는지는 [문서가 AI 답변이 되기까지](../concepts/rag-pipeline.md)에 있다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "찾기를 도구로 감싸 에이전트에게 주면, 필요할 때만 찾는다. 대신 안 찾고 지어낼 수도 있다. 꼭 근거가 필요하면 항상 먼저 찾게 한다."
+    "text": "retriever를 tool로 감싸 agent에게 주면 필요할 때만 검색한다. 대신 검색하지 않고 지어낼 수도 있다. 꼭 근거가 필요하면 항상 먼저 검색하게 한다."
    },
    "changes": [
-    "+ 문서 준비 부품 4개"
+    "+ Retrieval 컴포넌트 4개"
    ],
    "show": [
     "app",
@@ -729,20 +729,20 @@
    ]
   },
   {
-   "short": "안을 들여다보기",
+   "short": "Tracing",
    "chapter": "technique",
-   "title": "실제로 무엇을 보냈는지 본다",
+   "title": "Trace로 모델에 실제로 보낸 prompt를 본다",
    "body": [
-    "편한 만큼 안이 보이지 않는다. 답이 이상할 때 첫 질문은 \"모델이 **정확히 어떤 글을** 받았는가\"인데, 코드에는 그 글이 없다.",
-    "**콜백(Callback)**은 모델과 도구가 시작하고 끝날 때마다 불리는 함수다. 여기서 보낸 글, 걸린 시간, 토큰을 남긴다. LangSmith 같은 도구는 이것을 화면으로 보여준다.[^products]"
+    "추상화가 편한 만큼 안이 보이지 않는다. 답이 이상할 때 첫 질문은 \"모델이 **정확히 어떤 prompt를** 받았는가\"인데, 코드에는 그 prompt가 없다.",
+    "**Callback**은 모델과 tool이 시작하고 끝날 때마다 불리는 함수다. 여기서 prompt, latency, 토큰을 남긴다. LangSmith는 이 기록을 trace로 보여준다.[^products]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "기록에는 사용자가 쓴 글이 그대로 남는다. 개인정보를 가리고, 밖으로 보내도 되는지부터 확인한다."
+    "text": "trace에는 사용자 입력이 그대로 남는다. PII를 가리고, 외부 서비스로 보내도 되는지부터 확인한다."
    },
    "changes": [
-    "+ 실행 기록",
-    "~ 느린 곳 → 두 번째 호출"
+    "+ Tracing",
+    "~ 병목 → 두 번째 LLM 호출"
    ],
    "view": {
     "type": "timeline",
@@ -757,10 +757,10 @@
     ],
     "panels": [
      {
-      "title": "질문 하나의 기록 (예시)",
+      "title": "질문 하나의 trace (예시)",
       "lanes": [
        {
-        "label": "모델 1",
+        "label": "LLM 1",
         "bars": [
          [
           0,
@@ -771,7 +771,7 @@
         ]
        },
        {
-        "label": "주문 조회",
+        "label": "find_order",
         "bars": [
          [
           1.2,
@@ -782,7 +782,7 @@
         ]
        },
        {
-        "label": "모델 2",
+        "label": "LLM 2",
         "bars": [
          [
           1.35,
@@ -796,7 +796,7 @@
       "marks": [
        [
         1.35,
-        "주문 조회가 상품 설명 전체를 돌려줬다. 입력이 3,800토큰에서 9,200토큰으로 커졌다",
+        "find_order가 상품 설명 전체를 돌려줬다. input이 3,800토큰에서 9,200토큰으로 커졌다",
         "bad"
        ]
       ]
@@ -807,27 +807,27 @@
   {
    "short": "트레이드오프",
    "chapter": "tradeoff",
-   "title": "편한 만큼 남의 변화에 묶인다",
+   "title": "추상화 비용과 Breaking Change를 떠안는다",
    "body": [
-    "한 겹을 더 얹었으니 오류를 따라갈 때도 한 겹이 더 있다. 버전이 바뀌면 코드도 바뀐다. 1.0에서 옛 체인은 `langchain-classic`으로 옮겨졌고,[^v1] 통합을 모아 둔 `langchain-community`는 2026년 5월에 끝났다.[^community]",
-    "도구 없이 프롬프트 하나면 제공사 SDK로 충분하다.[^blog] 갈림길과 멈춤을 직접 그려야 하면 [LangGraph](langgraph.md)로 내려간다."
+    "추상화를 한 겹 얹었으니 stack trace를 따라갈 때도 한 겹이 더 있다. 버전이 바뀌면 코드도 바뀐다. 1.0에서 옛 chain은 `langchain-classic`으로 옮겨졌고,[^v1] 통합을 모아 둔 `langchain-community`는 2026년 5월에 끝났다.[^community]",
+    "tool 없이 prompt 하나면 provider SDK로 충분하다.[^blog] 분기와 중단을 직접 그려야 하면 [LangGraph](langgraph.md)로 내려간다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "업무 규칙은 LangChain 바깥의 평범한 함수에 둔다. 그러면 프레임워크를 바꿔도 남는다."
+    "text": "비즈니스 로직은 LangChain 바깥의 평범한 함수에 둔다. 그러면 프레임워크를 바꿔도 남는다."
    },
    "changes": [
-    "~ 앱 → 업무 규칙을 바깥에"
+    "~ 비즈니스 로직을 프레임워크 밖으로"
    ],
    "view": {
     "type": "decide",
     "start": "tool",
     "nodes": {
      "tool": {
-      "q": "모델이 도구를 써야 하나?",
+      "q": "모델이 tool을 써야 하나?",
       "options": [
        [
-        "아니다. 글을 넣고 글이나 값을 받는다",
+        "아니다. prompt를 넣고 문장이나 값을 받는다",
         "many"
        ],
        [
@@ -837,10 +837,10 @@
       ]
      },
      "many": {
-      "q": "여러 회사의 모델을 바꿔 가며 쓰나?",
+      "q": "여러 provider의 모델을 바꿔 가며 쓰나?",
       "options": [
        [
-        "한 회사만 쓴다",
+        "한 provider만 쓴다",
         "sdk"
        ],
        [
@@ -850,37 +850,37 @@
       ]
      },
      "flow": {
-      "q": "일하는 순서를 우리가 정해야 하나?",
+      "q": "실행 순서를 우리가 정해야 하나?",
       "options": [
        [
         "모델이 알아서 정해도 된다",
         "agent"
        ],
        [
-        "정해진 순서와 갈림길이 있다",
+        "정해진 순서와 분기가 있다",
         "graph"
        ],
        [
-        "중간에 멈춰 며칠 기다리기도 한다",
+        "중간에 멈춰 며칠 뒤 resume하기도 한다",
         "graph"
        ]
       ]
      },
      "sdk": {
-      "result": "제공사 SDK",
-      "why": "한 겹을 더 얹을 이유가 없다. 가장 단순하고 새 기능도 가장 먼저 쓴다."
+      "result": "Provider SDK",
+      "why": "추상화를 더 얹을 이유가 없다. 가장 단순하고 새 기능도 가장 먼저 쓴다."
      },
      "model": {
-      "result": "LangChain의 모델 부분만",
-      "why": "`init_chat_model`과 구조화 출력만 쓴다. 에이전트까지 쓸 필요는 없다."
+      "result": "LangChain의 chat model만",
+      "why": "`init_chat_model`과 Structured Output만 쓴다. agent까지 쓸 필요는 없다."
      },
      "agent": {
       "result": "LangChain `create_agent`",
-      "why": "도구 실행과 되풀이를 맡기고, 횟수 제한만 꼭 건다."
+      "why": "tool 실행과 agent loop를 맡기고, 호출 횟수 제한만 꼭 건다."
      },
      "graph": {
       "result": "LangGraph",
-      "why": "갈림길, 저장, 멈춤을 직접 그린다. 안에서 LangChain의 부품을 써도 된다."
+      "why": "분기, persistence, interrupt를 직접 그린다. 안에서 LangChain 컴포넌트를 써도 된다."
      }
     }
    }
@@ -888,9 +888,9 @@
   {
    "short": "정리",
    "chapter": "summary",
-   "title": "모양을 맞추고, 부탁을 실행하고, 멈출 곳을 정한다",
+   "title": "인터페이스 통일, Tool Calling, 호출 제한",
    "body": [
-    "- **모양을 맞춘다**: 어떤 회사의 모델이든 같은 메시지로 부른다.\n- **값으로 받는다**: 다음 코드에 넘길 답은 구조화 출력으로.\n- **실행은 우리가**: 모델은 도구를 부탁만 한다. 권한 확인도 우리 몫이다.\n- **멈출 곳을 정한다**: 반복 횟수를 직접 제한한다.\n- **들여다본다**: 보낸 글과 토큰을 기록한다.\n- **얇게 쓴다**: 업무 규칙은 프레임워크 밖에 둔다."
+    "- **공통 인터페이스**: 어떤 provider의 모델이든 같은 Message로 호출한다.\n- **Structured Output**: 다음 코드에 넘길 답은 schema로 받는다.\n- **Tool Calling**: 모델은 tool call만 돌려준다. 실행과 인가는 우리 몫이다.\n- **종료 조건**: agent loop의 호출 횟수를 직접 제한한다.\n- **Tracing**: 보낸 prompt와 토큰을 기록한다.\n- **얇게 쓴다**: 비즈니스 로직은 프레임워크 밖에 둔다."
    ],
    "callout": {
     "kind": "tip",
@@ -898,13 +898,13 @@
    },
    "changes": [
     "~ 호출 코드 → 1벌",
-    "~ 모델 호출 → 최대 5번"
+    "~ LLM 호출 → 최대 5번"
    ],
    "show": [
     "app",
     {
      "id": "lc",
-     "pill": "횟수 제한 · 기록",
+     "pill": "호출 제한 · Trace",
      "tone": "ok",
      "sub": ""
     },
