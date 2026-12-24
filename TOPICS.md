@@ -64,7 +64,7 @@
 - [x] Spring Batch
 - [x] WebClient와 WebFlux
 - [x] Spring Cache와 Caffeine
-- [ ] OpenAPI와 Swagger
+- [x] OpenAPI와 Swagger
 - [x] Gradle
 - [x] Flyway
 - [x] JUnit과 Mockito (AssertJ, ArchUnit)

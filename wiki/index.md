@@ -43,6 +43,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Spring Batch](entities/spring-batch.md) - 대량 작업을 chunk로 나눠 commit하고 실패한 곳부터 restart하는 batch 프레임워크. Job과 JobRepository, Skip과 Retry, Paging의 함정, Partitioning, Spring Batch 6까지.
 * [WebClient와 WebFlux](entities/webclient.md) - RestClient와 WebClient 고르기, subscribe와 event loop, timeout·retry·커넥션 풀 사고, SSE 받기, WebFlux 서버와 Virtual Thread 시대의 선택 기준까지 정리한 전체.
 * [Spring Cache와 Caffeine](entities/spring-cache.md) - annotation으로 메서드 결과를 캐시하는 Spring의 cache abstraction과 Local Cache 라이브러리 Caffeine. Proxy와 self-invocation, Cache Key, Cache Stampede, evict 시점, Redis 연결까지.
+* [OpenAPI와 Swagger](entities/openapi-swagger.md) - HTTP API를 기계가 읽는 문서로 적는 표준과 그 도구들. springdoc으로 문서 만들기, required와 null의 함정, TypeScript client 생성, breaking change 검사, 운영 노출 막기까지.
 * [Gradle](entities/gradle.md) - build script로 compile, 테스트, 패키징을 자동화하는 build tool. 세 phase와 task graph, input·output 기반 Build Cache, implementation과 api, version conflict 해결까지.
 * [Flyway](entities/flyway.md) - 번호 붙은 SQL 파일과 flyway_schema_history로 DB 구조를 버전 관리하고, checksum 불일치와 migration 실패, 무중단 변경을 다루는 법.
 * [JUnit과 Mockito](entities/junit-mockito.md) - Java 테스트를 쓰고 실행하는 도구. Unit·Integration·E2E test 나누기, test lifecycle, Test Double과 over-mocking, flaky test, Testcontainers, coverage와 mutation testing까지.
