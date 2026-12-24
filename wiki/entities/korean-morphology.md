@@ -418,6 +418,7 @@ GPL은 프로그램을 **배포**할 때 소스 공개 조건이 붙는다. 설�
 - [Hybrid Search](../concepts/hybrid-search.md): BM25와 벡터 검색 결과를 합치기
 - [Embedding 모델](embedding-models.md): 단어가 달라도 뜻으로 찾기
 - [PyMuPDF와 문서 parsing](pymupdf.md): 색인할 텍스트를 PDF에서 꺼내기
+- [벡터 DB](vector-db.md): 단어가 달라도 뜻이 같은 문서 찾기
 
 [^kiwi]: kiwipiepy README
 [^kiwicore]: Kiwi README

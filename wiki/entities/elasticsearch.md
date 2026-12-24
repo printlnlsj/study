@@ -632,6 +632,7 @@ red는 primary shard가 빠진 것이라 일부 문서를 찾을 수 없다. yel
 - [한국어 형태소 분석](korean-morphology.md): nori 같은 분석기가 단어를 쪼개는 원리
 - [배치 처리](../concepts/batch-processing.md): 원본에서 인덱스를 다시 만드는 작업
 - [PostgreSQL](postgresql.md): 저장소를 늘리지 않고 full-text search를 하는 방법
+- [벡터 DB](vector-db.md): HNSW와 kNN 검색을 전용 DB와 비교
 
 [^index-modules]: Elasticsearch: Index modules
 [^nrt]: Elasticsearch: Near real-time search

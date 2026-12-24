@@ -677,6 +677,7 @@ cloud 자격 증명은 OIDC로 바꿔 오래가는 key를 없앤다. 남는 secr
 - [Flyway](flyway.md): 배포와 함께 DB schema를 바꾸는 방법
 - [JUnit과 Mockito](junit-mockito.md): CI에서 돌릴 test를 쓰는 방법
 - [Google Cloud](google-cloud.md): OIDC로 배포할 cloud 쪽 준비
+- [Vitest와 Testing Library](vitest-testing-library.md): CI에서 돌릴 프론트엔드 테스트
 
 [^gbranch]: Pro Git: Branches in a Nutshell
 [^prebase]: Pro Git: Rebasing

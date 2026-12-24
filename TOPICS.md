@@ -51,7 +51,7 @@
 
 - [x] Java
 - [x] Python
-- [ ] SQL
+- [x] SQL
 - [x] JavaScript
 - [x] TypeScript
 
@@ -94,7 +94,7 @@
 - [x] Vite
 - [x] Vitest와 Testing Library
 - [x] jQuery와 Tabulator
-- [ ] ECharts
+- [x] ECharts
 - [x] 웹 스프레드시트 (Univer, ExcelJS)
 
 ### AI·데이터
@@ -105,9 +105,9 @@
 - [x] MCP
 - [x] 임베딩 모델 (Sentence Transformers, Hugging Face)
 - [x] 한국어 형태소 분석과 BM25 (KoNLPy)
-- [ ] PyMuPDF
+- [x] PyMuPDF
 - [x] pandas와 NumPy
-- [ ] scikit-learn (XGBoost)
+- [x] scikit-learn (XGBoost)
 - [x] Streamlit과 Plotly
 - [x] OpenTelemetry와 LLM 추적
 - [x] Apache Superset

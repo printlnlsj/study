@@ -536,6 +536,8 @@ CPU라면 GIL 때문이다. 한 프로세스에서 한 사람의 계산이 다�
 - [OpenAI API](openai-api.md): chat UI 뒤에서 답을 만드는 방법
 - [nginx](nginx.md): WebSocket을 통과시키는 reverse proxy 설정
 - [React](react.md): 고객이 쓰는 화면으로 옮길 때
+- [Apache Superset](superset.md): 코드 없이 SQL로 만드는 dashboard
+- [Apache ECharts](echarts.md): 서비스 화면에 넣는 JavaScript 차트
 
 [^arch]: Streamlit: Client-server architecture
 [^run]: Streamlit: Running your app
