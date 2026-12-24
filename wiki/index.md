@@ -29,7 +29,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 # 언어
 
 * [SQL](entities/sql.md) - 원하는 결과만 적는 언어 SQL의 처리 순서, JOIN fan-out으로 틀리는 합계, NOT IN과 NULL의 함정, 윈도우 함수, SQL Injection까지.
-* [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
+* [Java](entities/java.md) - Bytecode가 JVM에서 실행되는 과정부터 Stack과 Heap, GC, 컨테이너 메모리, thread-per-request와 Virtual Thread까지 서버 개발자가 알아야 할 JVM 내부.
 * [Python](entities/python.md) - GIL과 이벤트 루프의 동작 원리, 이벤트 루프를 막는 blocking call, I/O bound와 CPU bound에 맞는 concurrency 모델을 고르는 기준.
 * [JavaScript](entities/javascript.md) - Event Loop와 비동기, 클로저, 참조와 this로 이해하고 Browser API, Node.js, 보안, 최신 ECMAScript까지 정리한 JavaScript.
 * [TypeScript](entities/typescript.md) - 실행 전에 타입 오류를 찾고 실행할 때는 타입이 사라지는 TypeScript의 원리와 타입 문법, tsconfig, Runtime Validation, 7.x Native Compiler까지.
@@ -54,4 +54,8 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 # AI·데이터 도구
 
 * [LangChain](entities/langchain.md) - provider마다 다른 LLM API를 공통 인터페이스로 맞추고, tool을 쓰는 agent loop를 대신 돌려주는 프레임워크와 그 트레이드오프.
-* [LangGraph](entities/langgraph.md) - AI의 일하는 순서를 상태, 노드, 엣지로 그리고, 꺼져도 이어서 실행하고, 중간에 사람의 확인을 받는 실행기.
+* [LangGraph](entities/langgraph.md) - AI workflow를 State, Node, Edge로 된 graph로 적고, Reducer·Checkpointer·interrupt로 병렬 실행, resume, human-in-the-loop를 다루는 runtime.
+
+# 인프라
+
+* [Docker](entities/docker.md) - 코드와 실행 환경을 Image로 묶어 어디서나 같게 돌리는 Docker의 Layer와 Build Cache, Volume, PID 1과 SIGTERM, 운영에 필요한 설정 전부.

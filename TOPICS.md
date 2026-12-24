@@ -114,7 +114,7 @@
 
 ### 인프라
 
-- [ ] Docker (Compose)
+- [x] Docker (Compose)
 - [ ] nginx
 - [ ] Git과 GitHub Actions
 - [ ] Google Cloud (Storage, IAM)

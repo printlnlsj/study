@@ -1,0 +1,820 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "build",
+   "label": "rebuild 시간 (실험)",
+   "unit": "초"
+  },
+  {
+   "id": "size",
+   "label": "Image 크기 (실험)",
+   "unit": "MB"
+  },
+  {
+   "id": "stop",
+   "label": "docker stop (실험)",
+   "unit": "초"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "static",
+   "label": "Image"
+  },
+  {
+   "kind": "write",
+   "label": "쓰기"
+  },
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Container가 VM이 아니라 격리된 프로세스라는 말의 뜻을 설명한다",
+   "step": 3
+  },
+  {
+   "text": "COPY 순서로 Build Cache를 살린다",
+   "step": 5
+  },
+  {
+   "text": "Multi-stage Build로 Image를 줄인다",
+   "step": 6
+  },
+  {
+   "text": "데이터를 Volume에 두는 이유를 말한다",
+   "step": 7
+  },
+  {
+   "text": "PID 1과 SIGTERM으로 graceful shutdown이 실패하는 이유를 설명한다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "dev": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "내 노트북"
+  },
+  "srv": {
+   "type": "block",
+   "color": "indigo",
+   "x": 6.6,
+   "y": 0,
+   "label": "운영 서버"
+  },
+  "reg": {
+   "type": "db",
+   "color": "violet",
+   "x": 3.6,
+   "y": 0,
+   "label": "Registry",
+   "sub": "Image 보관"
+  },
+  "s1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.4,
+   "y": -2,
+   "label": "운영 서버 1"
+  },
+  "s2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.4,
+   "y": 2,
+   "label": "운영 서버 2"
+  },
+  "v1": {
+   "type": "block",
+   "color": "slate",
+   "x": 3.6,
+   "y": -2,
+   "label": "Container v1"
+  },
+  "v2": {
+   "type": "block",
+   "color": "teal",
+   "x": 3.6,
+   "y": 2,
+   "label": "Container v2"
+  },
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "vol": {
+   "type": "db",
+   "color": "amber",
+   "x": 8,
+   "y": 0,
+   "label": "Volume",
+   "sub": "orders-data"
+  },
+  "api": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.9,
+   "y": 0,
+   "label": "api",
+   "sub": "PID 1 = python"
+  },
+  "data": {
+   "type": "db",
+   "color": "amber",
+   "x": 10.4,
+   "y": 0,
+   "label": "Volume"
+  }
+ },
+ "steps": [
+  {
+   "short": "Works on my machine",
+   "chapter": "background",
+   "title": "내 컴퓨터에서는 됐는데 서버에서 죽는다",
+   "body": [
+    "주문 API를 만들어 내 노트북에서 확인했다. 같은 코드를 서버에 올리자 시작도 못 하고 죽는다. 코드는 같지만 **실행 환경**이 다르기 때문이다.",
+    "Python 버전, 설치된 라이브러리, OS 패키지, 환경 변수가 조금씩 다르다. 서버가 늘어날수록 어긋날 곳도 늘어난다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "배포해야 하는 것은 코드만이 아니다. 코드가 기대하는 **파일 시스템 전체**다."
+   },
+   "changes": [
+    "+ 노트북 Python 3.12",
+    "+ 서버 Python 3.9"
+   ],
+   "show": [
+    {
+     "id": "dev",
+     "pill": "Python 3.12",
+     "tone": "ok"
+    },
+    {
+     "id": "srv",
+     "pill": "Python 3.9",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "dev",
+     "to": "srv",
+     "label": "코드만 복사"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "srv"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Image",
+   "chapter": "solution",
+   "title": "Image: 실행 환경까지 묶어서 보낸다",
+   "body": [
+    "**이미지(Image)**는 코드, 런타임, 라이브러리, 설정을 담은 읽기 전용 파일 묶음이다. `Dockerfile`에 만드는 순서를 적고 `docker build`로 만든다.",
+    "만든 Image를 **레지스트리(Registry)**에 `docker push`하면 어느 서버든 `docker pull`로 같은 것을 받는다. Image를 실행한 것이 **컨테이너(Container)**다.[^overview]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Image는 class, Container는 instance와 비슷하다. Image 하나로 Container를 여러 개 띄운다."
+   },
+   "changes": [
+    "+ Registry",
+    "~ 모든 서버가 같은 Image"
+   ],
+   "show": [
+    {
+     "id": "dev",
+     "pill": "docker build"
+    },
+    "reg",
+    {
+     "id": "s1",
+     "pill": "Python 3.12",
+     "tone": "ok"
+    },
+    {
+     "id": "s2",
+     "pill": "Python 3.12",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "dev",
+     "to": "reg",
+     "label": "push"
+    },
+    {
+     "from": "reg",
+     "to": "s1",
+     "bend": "y",
+     "label": "pull"
+    },
+    {
+     "from": "reg",
+     "to": "s2",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "reg",
+      "s1"
+     ],
+     "kind": "static",
+     "rate": 0.7,
+     "back": false
+    },
+    {
+     "route": [
+      "reg",
+      "s2"
+     ],
+     "kind": "static",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "Container = 프로세스",
+   "chapter": "solution",
+   "title": "Container는 격리된 프로세스다",
+   "body": [
+    "Container 안에 작은 컴퓨터가 들어 있는 것이 아니다. **Host의 프로세스**인데, Linux kernel이 보이는 것과 쓸 수 있는 양을 제한한 것이다.",
+    "**Namespace**는 프로세스 목록, 네트워크, 파일 시스템처럼 **보이는 것**을 나눈다. **cgroup**은 CPU와 메모리처럼 **쓸 수 있는 양**을 제한한다.[^sec] kernel은 새로 띄우지 않고 함께 쓴다. 그래서 VM보다 빨리 켜진다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Mac과 Windows에서는 Docker Desktop이 Linux VM을 하나 띄우고, 그 안에서 Container를 돌린다. 아래 `linuxkit`이 그 VM의 kernel이다."
+   },
+   "changes": [
+    "+ Namespace",
+    "+ cgroup"
+   ],
+   "view": {
+    "type": "code",
+    "title": "같은 프로세스를 밖과 안에서 본다",
+    "files": [
+     {
+      "name": "Host에서 — 평범한 프로세스 하나",
+      "tone": "info",
+      "code": "docker run -d --name api --memory 128m shop-api\ndocker top api -eo pid,user,args",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "밖에서 보면 PID가 79922인 보통 프로세스다. 기본 사용자는 root다."
+       }
+      ],
+      "out": "PID                 USER                COMMAND\n79922               root                python handler.py"
+     },
+     {
+      "name": "Container 안에서 — 혼자 있는 것처럼 보인다",
+      "tone": "ok",
+      "code": "docker exec api sh -c 'tr \"\\0\" \" \" < /proc/1/cmdline'\ndocker exec api cat /sys/fs/cgroup/memory.max\ndocker exec api uname -r",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "PID namespace 덕분에 자기가 PID 1이다."
+       },
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "cgroup이 건 메모리 한도 128MB다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "다른 Container에서 쳐도 같은 kernel 버전이 나온다."
+       }
+      ],
+      "out": "python handler.py\n134217728\n7.0.14-linuxkit"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Build Cache",
+   "chapter": "problem",
+   "title": "app.py 한 줄을 고치면 무엇이 다시 실행될까?",
+   "body": [
+    "`Dockerfile`의 명령은 저마다 **Layer**를 만든다. Layer는 앞 단계에서 바뀐 파일만 담은 읽기 전용 조각이고, Image는 이 Layer를 차례로 쌓은 것이다.",
+    "다시 build할 때 바뀌지 않은 Layer는 **Build Cache**에서 가져온다. 한 Layer의 cache가 깨지면 **그 뒤의 Layer는 전부 다시** 만든다.[^cacheinv]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`COPY . .`는 폴더 안의 파일이 하나만 바뀌어도 cache가 깨진다. README를 고쳐도 마찬가지다."
+   },
+   "changes": [
+    "+ Layer",
+    "~ pip install 매번 실행"
+   ],
+   "metrics": {
+    "build": {
+     "v": 13.5,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "`app.py`만 고치고 다시 build했다. 어떤 일이 생길까?",
+    "code": "FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nRUN pip install --no-cache-dir -r requirements.txt\nCMD [\"python\", \"app.py\"]",
+    "options": [
+     {
+      "t": "`COPY`만 다시 한다. `requirements.txt`는 그대로이기 때문이다",
+      "why": "Docker는 `pip install`이 어떤 파일을 읽는지 모른다. 앞 Layer가 바뀌었으면 뒤는 무조건 다시 한다."
+     },
+     {
+      "t": "`COPY`와 `pip install`을 모두 다시 한다",
+      "ok": true,
+      "why": "`COPY . .`의 cache가 깨졌고, 그 뒤에 있는 `RUN`도 다시 실행된다. 실험에서는 `pip install`과 Layer 저장에 13초가 걸렸다."
+     },
+     {
+      "t": "`FROM`부터 전부 다시 한다",
+      "why": "바뀐 줄보다 앞은 그대로다. `FROM`과 `WORKDIR`은 `CACHED`로 나온다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "COPY 순서",
+   "chapter": "solution",
+   "title": "덜 바뀌는 것을 먼저 COPY한다",
+   "body": [
+    "라이브러리 목록은 가끔, 코드는 매일 바뀐다. 목록만 먼저 `COPY`해서 설치하고 코드는 그 뒤에 `COPY`한다.",
+    "코드를 고쳐도 `pip install`의 앞쪽이 그대로라 cache를 쓴다. npm의 `package-lock.json`, Gradle의 `build.gradle`도 같은 방법을 쓴다.[^cacheopt]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`.dockerignore`에 `.git`, `node_modules`, `.env`를 적는다. 쓸데없이 cache가 깨지는 일과 비밀값이 Image에 들어가는 일을 함께 막는다."
+   },
+   "changes": [
+    "~ rebuild 13.5초 → 0.3초"
+   ],
+   "metrics": {
+    "build": {
+     "v": 0.3,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전 — app.py만 바꾸고 build",
+      "tone": "bad",
+      "code": "COPY . .\nRUN pip install --no-cache-dir -r requirements.txt",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "코드가 바뀌면 여기서 cache가 깨진다."
+       }
+      ],
+      "out": "#7 [3/4] COPY . .\n#7 DONE 0.2s\n#8 [4/4] RUN pip install --no-cache-dir -r requirements.txt\n#8 DONE 9.1s",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤 — 같은 변경, 같은 build",
+      "tone": "ok",
+      "code": "COPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "라이브러리 목록이 바뀔 때만 깨진다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "자주 바뀌는 코드는 맨 뒤에 둔다."
+       }
+      ],
+      "out": "#7 [3/5] COPY requirements.txt .\n#7 CACHED\n#8 [4/5] RUN pip install --no-cache-dir -r requirements.txt\n#8 CACHED\n#9 [5/5] COPY . .\n#9 DONE 0.2s",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Multi-stage Build",
+   "chapter": "technique",
+   "title": "Multi-stage Build로 결과물만 남긴다",
+   "body": [
+    "화면을 build하려면 Node.js와 npm 패키지가 필요하다. 하지만 실행할 때는 만들어진 HTML과 JS 파일만 있으면 된다. **Multi-stage Build**는 `FROM`을 여러 번 쓰고, 마지막 stage로 필요한 파일만 `COPY --from`한다.[^ms]",
+    "뒤 Layer에서 `RUN rm`으로 지우는 방법은 통하지 않는다. 앞 Layer에는 파일이 그대로 남아 있어 크기가 줄지 않는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Image가 작으면 pull이 빠르고, 취약점이 나올 패키지도 줄어든다. 결과 Image에는 `node`도 `npm`도 없다."
+   },
+   "changes": [
+    "+ build stage",
+    "~ Image 1,676MB → 102MB"
+   ],
+   "metrics": {
+    "size": {
+     "v": 102,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Single-stage — 도구까지 전부 배포한다",
+      "tone": "bad",
+      "code": "FROM node:22-bookworm\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build",
+      "out": "study-web:single   1.68GB",
+      "outTone": "bad"
+     },
+     {
+      "name": "Multi-stage — 마지막 stage만 Image가 된다",
+      "tone": "ok",
+      "code": "FROM node:22-bookworm AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build\n\nFROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html",
+      "notes": [
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "여기서 새로 시작한다. 앞 stage의 Layer는 결과에 들어가지 않는다."
+       },
+       {
+        "line": 9,
+        "tone": "ok",
+        "text": "build stage에서 결과 폴더만 가져온다."
+       }
+      ],
+      "out": "study-web:multi    102MB",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Volume",
+   "chapter": "problem",
+   "title": "Container를 지우면 데이터도 사라진다",
+   "body": [
+    "Container가 쓴 파일은 Image 위에 얹힌 **writable layer**에 들어간다. `docker restart`로는 남지만 `docker rm`하면 함께 지워진다. 배포는 새 Container로 바꾸는 일이라, 결국 배포할 때마다 사라진다.",
+    "**볼륨(Volume)**은 Docker가 Container 밖에 따로 관리하는 저장 공간이다. Container를 바꿔도 같은 Volume을 다시 붙이면 데이터가 이어진다.[^vol]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "DB Container에 Volume이 없으면 새 버전으로 바꾸는 순간 데이터가 사라진다. `docker compose down -v`의 `-v`는 Volume까지 지운다."
+   },
+   "changes": [
+    "+ Volume",
+    "~ Container v1 → v2"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "v1",
+     "pill": "docker rm",
+     "tone": "bad"
+    },
+    {
+     "id": "v2",
+     "pill": "새 배포",
+     "tone": "ok"
+    },
+    {
+     "id": "vol",
+     "pill": "주문 데이터 유지",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "v1",
+     "bend": "y",
+     "dashed": true
+    },
+    {
+     "from": "users",
+     "to": "v2",
+     "bend": "y"
+    },
+    {
+     "from": "v1",
+     "to": "vol",
+     "bend": "y",
+     "dashed": true
+    },
+    {
+     "from": "v2",
+     "to": "vol",
+     "bend": "y",
+     "label": "-v"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "v2",
+      "vol"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "v1"
+     ],
+     "kind": "fail",
+     "rate": 0.5,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "PID 1과 SIGTERM",
+   "chapter": "problem",
+   "title": "SIGTERM이 앱에 닿지 않는다",
+   "body": [
+    "`docker stop`은 Container의 **PID 1**에 **SIGTERM**을 보낸다. 정리하고 끝내라는 신호다. Grace Period 안에 끝나지 않으면 **SIGKILL**로 강제로 끊는다. Linux Engine의 기본값은 10초다.[^stop]",
+    "shell form(`CMD python app.py && …`)이나 start script로 띄우면 PID 1은 `sh`가 된다. `sh`는 SIGTERM을 자식인 `python`에게 넘겨주지 않는다. 앱은 신호를 받은 적도 없이 끊긴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "exit code `137`은 128 + 9(SIGKILL)다. 배포할 때마다 10초씩 멈추고 `137`이 찍히면 이 문제를 먼저 의심한다."
+   },
+   "changes": [
+    "~ PID 1 = sh",
+    "~ 처리 중인 주문이 끊김"
+   ],
+   "metrics": {
+    "stop": {
+     "v": 10.1,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "title": "실험: `docker stop -t 10`",
+    "actors": [
+     "docker stop",
+     "sh (PID 1)",
+     "python (PID 7)"
+    ],
+    "messages": [
+     {
+      "at": "python (PID 7)",
+      "text": "주문을 처리하는 중"
+     },
+     {
+      "from": "docker stop",
+      "to": "sh (PID 1)",
+      "text": "SIGTERM",
+      "tone": "info"
+     },
+     {
+      "at": "sh (PID 1)",
+      "text": "자식에게 전달하지 않는다",
+      "tone": "bad"
+     },
+     {
+      "at": "python (PID 7)",
+      "text": "아무것도 모르고 계속 일한다",
+      "tone": "warn"
+     },
+     {
+      "gap": "10초 (Grace Period)"
+     },
+     {
+      "from": "docker stop",
+      "to": "sh (PID 1)",
+      "text": "SIGKILL",
+      "tone": "bad"
+     },
+     {
+      "at": "python (PID 7)",
+      "text": "정리할 틈 없이 함께 종료 — exit 137",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Graceful Shutdown",
+   "chapter": "solution",
+   "title": "exec form과 signal handler로 Graceful Shutdown을 만든다",
+   "body": [
+    "두 가지를 모두 해야 한다. 첫째, **exec form**(`CMD [\"python\", \"app.py\"]`)으로 앱을 PID 1로 만든다. start script가 필요하면 마지막 줄에 `exec`를 붙여 `sh`를 앱으로 바꿔치기한다.[^df]",
+    "둘째, 앱이 SIGTERM을 **처리**해야 한다. kernel은 handler가 없는 신호를 PID 1에게는 적용하지 않는다. handler가 없으면 exec form이어도 SIGKILL까지 기다린다.[^run]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "웹 프레임워크는 대부분 handler가 이미 있다. 직접 만든 worker가 문제다. handler를 넣기 어려우면 `docker run --init`으로 작은 init 프로세스를 PID 1에 둔다."
+   },
+   "changes": [
+    "~ stop 10.1초 → 0.1초",
+    "~ exit 137 → 0"
+   ],
+   "metrics": {
+    "stop": {
+     "v": 0.1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "worker.py",
+      "tone": "ok",
+      "code": "import os, signal, sys, time\n\ndef bye(sig, frame):\n    print(\"SIGTERM received, closing orders\", flush=True)\n    sys.exit(0)\n\nsignal.signal(signal.SIGTERM, bye)\nprint(\"pid\", os.getpid(), flush=True)\nwhile True:\n    time.sleep(1)",
+      "notes": [
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "이 줄이 없으면 PID 1인 python은 SIGTERM을 무시한다."
+       }
+      ],
+      "out": "pid 1\nSIGTERM received, closing orders",
+      "outTone": "ok"
+     },
+     {
+      "name": "start.sh — script가 필요할 때",
+      "tone": "info",
+      "code": "#!/bin/sh\npython migrate.py\nexec python worker.py",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "`exec`가 없으면 `sh`가 PID 1로 남는다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "kernel을 함께 쓰는 만큼 격리는 약하다",
+   "body": [
+    "가볍고 빠른 이유가 곧 약점이다. kernel에 구멍이 있으면 Container 밖으로 나올 수 있다. 서로 믿지 못하는 사용자의 코드를 돌린다면 VM이 낫다.",
+    "Container는 한 서버 안의 일만 해결한다. 여러 서버에 나눠 띄우고, 죽으면 다른 곳에 살리는 일은 Kubernetes 같은 **orchestrator**가 맡는다. 서버 한두 대라면 Compose로 충분하다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "root가 아닌 `USER`로 돌리고, 메모리 한도를 걸고, 포트는 필요한 주소에만 연다. 셋 다 기본값이 아니다."
+   },
+   "changes": [
+    "+ VM과 비교"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Container",
+     "VM"
+    ],
+    "rows": [
+     [
+      "격리하는 곳",
+      {
+       "t": "Namespace와 cgroup. kernel을 공유",
+       "tone": "warn"
+      },
+      {
+       "t": "Hypervisor. OS와 kernel까지 따로",
+       "tone": "ok"
+      }
+     ],
+     [
+      "시작할 때",
+      {
+       "t": "프로세스를 띄운다",
+       "tone": "ok"
+      },
+      {
+       "t": "OS를 부팅한다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "들어 있는 것",
+      {
+       "t": "앱과 라이브러리",
+       "tone": "ok"
+      },
+      "OS 전체"
+     ],
+     [
+      "다른 kernel이 필요할 때",
+      {
+       "t": "안 된다",
+       "tone": "bad"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "맞는 곳",
+      "우리가 만든 서비스 배포, 개발 환경, CI",
+      "서로 믿지 못하는 workload, OS까지 다른 환경"
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Image는 바꾸고, 데이터는 밖에 두고, 신호는 받는다",
+   "body": [
+    "- **Image**: 코드와 실행 환경을 묶는다. 어디서나 같은 것이 돈다.\n- **Container**: Namespace와 cgroup으로 격리한 Host의 프로세스다.\n- **Build Cache**: 덜 바뀌는 것을 먼저 `COPY`한다.\n- **Multi-stage Build**: 실행에 필요한 파일만 마지막 stage에 남긴다.\n- **Volume**: 남아야 하는 데이터는 Container 밖에 둔다.\n- **PID 1**: exec form으로 띄우고 SIGTERM을 처리한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"Docker로 배포했습니다\" 다음에 Image를 어떻게 줄였는지, 배포 중 요청이 끊기지 않게 무엇을 했는지까지 말한다."
+   },
+   "changes": [
+    "~ rebuild 13.5초 → 0.3초",
+    "~ stop 10.1초 → 0.1초"
+   ],
+   "show": [
+    {
+     "id": "dev",
+     "pill": "COPY 순서"
+    },
+    {
+     "id": "reg",
+     "pill": "102MB",
+     "tone": "ok"
+    },
+    {
+     "id": "api",
+     "pill": "SIGTERM 처리",
+     "tone": "ok"
+    },
+    {
+     "id": "data",
+     "pill": "-v",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "dev>reg",
+    "reg>api",
+    "api>data"
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "reg",
+      "api"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "api",
+      "data"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}
