@@ -1,0 +1,1243 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "mem",
+   "label": "프로세스 메모리 (예시)",
+   "unit": "MB"
+  },
+  {
+   "id": "conc",
+   "label": "동시에 맡는 요청 (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청 · 실행"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "JVM이 뒤에서 하는 일"
+  },
+  {
+   "kind": "write",
+   "label": "객체 만들기 · 고치기"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "바이트코드와 JIT로 코드가 실행되는 과정을 말한다",
+   "step": 2
+  },
+  {
+   "text": "스택과 힙, GC가 하는 일을 설명한다",
+   "step": 4
+  },
+  {
+   "text": "메모리 누수와 컨테이너 종료를 구분한다",
+   "step": 6
+  },
+  {
+   "text": "요청당 스레드와 가상 스레드의 차이를 말한다",
+   "step": 8
+  },
+  {
+   "text": "싱글턴 객체의 필드가 위험한 이유를 설명한다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "src": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "Order.java",
+   "sub": "사람이 쓴 코드"
+  },
+  "cls": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": 0,
+   "h": 20,
+   "label": "바이트코드",
+   "sub": "Order.class"
+  },
+  "jvm1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.2,
+   "y": -2.2,
+   "label": "내 노트북의 JVM"
+  },
+  "jvm2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 7.2,
+   "y": 2.2,
+   "label": "서버의 JVM"
+  },
+  "interp": {
+   "type": "block",
+   "color": "slate",
+   "x": 6.6,
+   "y": -2,
+   "label": "인터프리터",
+   "sub": "한 줄씩 해석"
+  },
+  "jit": {
+   "type": "block",
+   "color": "amber",
+   "x": 10,
+   "y": 0,
+   "label": "JIT 컴파일러",
+   "sub": "자주 쓰는 곳만"
+  },
+  "native": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.6,
+   "y": 2,
+   "label": "기계어",
+   "sub": "바로 실행"
+  },
+  "users": {
+   "type": "crowd",
+   "x": 0,
+   "y": 0,
+   "label": "사용자"
+  },
+  "t1": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": -2,
+   "h": 34,
+   "label": "스레드 1의 스택",
+   "sub": "내 지역 변수"
+  },
+  "t2": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": 2,
+   "h": 34,
+   "label": "스레드 2의 스택",
+   "sub": "내 지역 변수"
+  },
+  "heap": {
+   "type": "db",
+   "color": "coral",
+   "x": 7.4,
+   "y": 0,
+   "label": "힙",
+   "sub": "모두가 함께 씀"
+  },
+  "young": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.8,
+   "y": -1.8,
+   "w": 1.4,
+   "d": 1.4,
+   "h": 26,
+   "label": "젊은 영역",
+   "sub": "새 객체"
+  },
+  "old": {
+   "type": "block",
+   "color": "coral",
+   "x": 10.6,
+   "y": -1.8,
+   "w": 1.4,
+   "d": 1.4,
+   "h": 26,
+   "label": "오래된 영역",
+   "sub": "살아남은 객체"
+  },
+  "gc": {
+   "type": "block",
+   "color": "amber",
+   "x": 6.8,
+   "y": 2.4,
+   "label": "가비지 컬렉터",
+   "sub": "안 쓰는 것 치우기"
+  },
+  "map": {
+   "type": "block",
+   "color": "pink",
+   "x": 10.6,
+   "y": 2,
+   "label": "static Map",
+   "sub": "넣기만 함"
+  },
+  "box": {
+   "type": "zone",
+   "color": "slate",
+   "x": 7,
+   "y": 0,
+   "w": 7.4,
+   "d": 5.8,
+   "label": "한도 2,048MB"
+  },
+  "hp": {
+   "type": "db",
+   "color": "coral",
+   "x": 5.2,
+   "y": 0,
+   "label": "힙",
+   "sub": "-Xmx 2,048MB"
+  },
+  "meta": {
+   "type": "block",
+   "color": "violet",
+   "x": 8.8,
+   "y": -1.8,
+   "h": 24,
+   "label": "메타스페이스",
+   "sub": "클래스 정보"
+  },
+  "stk": {
+   "type": "block",
+   "color": "sky",
+   "x": 8.8,
+   "y": 1.8,
+   "h": 24,
+   "label": "스레드 스택들"
+  },
+  "os": {
+   "type": "block",
+   "color": "slate",
+   "x": 0,
+   "y": 0,
+   "label": "운영체제"
+  },
+  "pool": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.6,
+   "y": 0,
+   "w": 1.4,
+   "d": 1.4,
+   "label": "스레드 200개",
+   "sub": "요청당 하나"
+  },
+  "vt": {
+   "type": "block",
+   "color": "teal",
+   "x": 3.6,
+   "y": 0,
+   "w": 1.8,
+   "d": 1.8,
+   "h": 20,
+   "label": "가상 스레드",
+   "sub": "요청마다 새로"
+  },
+  "os8": {
+   "type": "block",
+   "color": "sky",
+   "x": 7.4,
+   "y": -2.4,
+   "label": "실제 스레드",
+   "sub": "코어 수만큼"
+  },
+  "db": {
+   "type": "db",
+   "color": "slate",
+   "x": 7.6,
+   "y": 0,
+   "label": "데이터베이스"
+  },
+  "bean": {
+   "type": "block",
+   "color": "coral",
+   "x": 7.4,
+   "y": 0,
+   "label": "OrderService",
+   "sub": "객체는 하나뿐"
+  },
+  "pay": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "label": "결제"
+  },
+  "sw": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.6,
+   "y": 0,
+   "h": 24,
+   "label": "switch",
+   "sub": "종류로 나눔"
+  },
+  "k1": {
+   "type": "block",
+   "color": "teal",
+   "x": 7.4,
+   "y": -2.6,
+   "h": 26,
+   "label": "Card",
+   "sub": "record"
+  },
+  "k2": {
+   "type": "block",
+   "color": "teal",
+   "x": 7.4,
+   "y": 0,
+   "h": 26,
+   "label": "Transfer",
+   "sub": "record"
+  },
+  "k3": {
+   "type": "block",
+   "color": "teal",
+   "x": 7.4,
+   "y": 2.6,
+   "h": 26,
+   "label": "Point",
+   "sub": "record"
+  },
+  "v17": {
+   "type": "block",
+   "color": "slate",
+   "x": 2.4,
+   "y": 2.6,
+   "h": 28,
+   "label": "Java 17",
+   "sub": "2021년 9월"
+  },
+  "v21": {
+   "type": "block",
+   "color": "sky",
+   "x": 5.4,
+   "y": 1.2,
+   "h": 50,
+   "label": "Java 21",
+   "sub": "2023년 9월"
+  },
+  "v25": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": -0.2,
+   "h": 74,
+   "label": "Java 25",
+   "sub": "2025년 9월"
+  },
+  "race": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.2,
+   "title": "재고 1개, 주문 2개",
+   "lines": [
+    "스레드 1: 읽음 1 → 0으로 저장",
+    "스레드 2: 읽음 1 → 0으로 저장",
+    {
+     "t": "둘 다 성공 — 하나는 없는 상품",
+     "tone": "bad"
+    }
+   ]
+  },
+  "rec": {
+   "type": "card",
+   "x": 7.6,
+   "y": -5.2,
+   "title": "record 한 줄",
+   "lines": [
+    "record Card(String no, int amount) {}",
+    "생성자, equals, toString이 따라옴",
+    {
+     "t": "만든 뒤에는 바꿀 수 없음",
+     "tone": "ok"
+    }
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "한 번 쓰고 어디서나",
+   "chapter": "background",
+   "title": "자바 코드는 가상의 컴퓨터를 위한 코드가 된다",
+   "body": [
+    "자바 파일을 컴파일하면 기계어가 아니라 **바이트코드(Bytecode)**가 나온다. 어떤 진짜 컴퓨터도 이 코드를 직접 알아듣지 못한다.",
+    "대신 컴퓨터마다 **JVM(Java Virtual Machine)**이 있어 바이트코드를 그 기계에 맞게 실행한다. 그래서 노트북에서 만든 파일이 리눅스 서버에서 그대로 돈다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "도커로 배포할 때 빌드 단계에는 컴파일러가 든 JDK를, 실행 단계에는 JVM만 든 JRE를 쓰는 이유가 이것이다."
+   },
+   "changes": [
+    "+ 바이트코드",
+    "+ JVM"
+   ],
+   "show": [
+    "src",
+    "cls",
+    "jvm1",
+    "jvm2"
+   ],
+   "links": [
+    {
+     "from": "src",
+     "to": "cls",
+     "label": "javac"
+    },
+    {
+     "from": "cls",
+     "to": "jvm1",
+     "bend": "y"
+    },
+    {
+     "from": "cls",
+     "to": "jvm2",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "cls",
+      "jvm1"
+     ],
+     "kind": "request",
+     "rate": 0.9,
+     "back": false
+    },
+    {
+     "route": [
+      "cls",
+      "jvm2"
+     ],
+     "kind": "request",
+     "rate": 0.9,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "점점 빨라진다",
+   "chapter": "technique",
+   "title": "자주 도는 코드만 기계어로 바꾼다",
+   "body": [
+    "JVM은 처음에 바이트코드를 한 줄씩 해석한다. 바로 시작하지만 느리다. 돌리면서 **자주 불리는 곳**을 찾아 그곳만 기계어로 바꾼다. 이것이 **JIT(Just-In-Time) 컴파일**이다.[^hotspot]",
+    "그래서 막 켠 서버는 느리고, 몇 분 뒤에 빨라진다. 배포 직후 첫 요청들이 유난히 오래 걸리는 이유 중 하나다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "성능을 잴 때 첫 몇 초를 버리지 않으면 해석하는 속도를 재게 된다. 배포 뒤에는 준비 요청을 먼저 보내 데워 두기도 한다."
+   },
+   "changes": [
+    "+ JIT 컴파일러",
+    "~ 자주 쓰는 코드 → 기계어"
+   ],
+   "show": [
+    {
+     "id": "cls",
+     "x": 2.6
+    },
+    {
+     "id": "interp",
+     "pill": "처음",
+     "tone": "warn"
+    },
+    "jit",
+    {
+     "id": "native",
+     "pill": "몇 분 뒤",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "cls",
+     "to": "interp",
+     "bend": "y"
+    },
+    {
+     "from": "interp",
+     "to": "jit",
+     "label": "자주 불림"
+    },
+    {
+     "from": "jit",
+     "to": "native",
+     "bend": "y"
+    },
+    {
+     "from": "cls",
+     "to": "native",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "cls",
+      "interp"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "interp",
+      "jit",
+      "native"
+     ],
+     "kind": "static",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "cls",
+      "native"
+     ],
+     "kind": "request",
+     "rate": 1.6
+    }
+   ]
+  },
+  {
+   "short": "스택과 힙",
+   "chapter": "solution",
+   "title": "혼자 쓰는 책상과 함께 쓰는 창고",
+   "body": [
+    "요청이 오면 스레드가 맡는다. 스레드마다 자기 **스택(Stack)**이 있어 지역 변수와 \"어디까지 했는지\"를 둔다. 남이 못 본다. 메서드가 끝나면 바로 비워진다.",
+    "`new`로 만든 객체는 **힙(Heap)**에 놓인다. 힙은 모든 스레드가 함께 쓴다.[^jvms] 스택에는 객체가 아니라 객체가 있는 **주소**가 있다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "오류 이름이 힌트다. 끝없이 자기를 부르면 `StackOverflowError`, 창고가 가득 차면 `OutOfMemoryError: Java heap space`."
+   },
+   "changes": [
+    "+ 스택 2개",
+    "+ 힙"
+   ],
+   "metrics": {
+    "mem": {
+     "v": 900,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "t1",
+    "t2",
+    "heap"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "t1",
+     "bend": "y"
+    },
+    {
+     "from": "users",
+     "to": "t2",
+     "bend": "y"
+    },
+    "t1>heap",
+    "t2>heap"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "t1",
+      "heap"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "t2",
+      "heap"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "가비지 컬렉션",
+   "chapter": "technique",
+   "title": "아무도 안 쓰는 객체를 치운다",
+   "body": [
+    "자바에서는 객체를 직접 지우지 않는다. **가비지 컬렉터(Garbage Collector, GC)**가 아무도 가리키지 않는 객체를 찾아 치운다.",
+    "객체 대부분은 만들자마자 쓸모없어진다. 그래서 새 객체를 **젊은 영역**에 모아 자주, 빨리 치우고, 여러 번 살아남은 것만 **오래된 영역**으로 옮긴다.[^gc]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "치우는 동안 앱이 잠깐 멈춘다. 기본으로 많이 쓰는 G1은 멈춤을 200ms 안으로 맞추려 **노력**한다. 보장은 아니다.[^g1] 멈춤이 더 짧아야 하면 ZGC를 본다."
+   },
+   "changes": [
+    "+ 가비지 컬렉터"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "t1",
+     "y": 0,
+     "label": "스레드"
+    },
+    "young",
+    "old",
+    "gc"
+   ],
+   "links": [
+    "users>t1",
+    {
+     "from": "t1",
+     "to": "young",
+     "bend": "y"
+    },
+    {
+     "from": "young",
+     "to": "old",
+     "label": "살아남음"
+    },
+    {
+     "from": "gc",
+     "to": "young",
+     "dashed": true
+    },
+    {
+     "from": "gc",
+     "to": "old",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "t1",
+      "young"
+     ],
+     "kind": "write",
+     "rate": 1.6,
+     "back": false
+    },
+    {
+     "route": [
+      "young",
+      "old"
+     ],
+     "kind": "static",
+     "rate": 0.3,
+     "back": false
+    },
+    {
+     "route": [
+      "gc",
+      "young"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "메모리 누수",
+   "chapter": "problem",
+   "title": "GC가 있어도 샌다",
+   "body": [
+    "조회 결과를 `static Map`에 넣어 두고 빼지 않았다. GC가 보기에 Map은 계속 쓰이는 중이고, 그 안의 객체도 모두 **누군가 가리키는** 객체다. 치울 수 없다.",
+    "며칠에 걸쳐 오래된 영역이 차오른다. GC는 점점 자주 돌고 앱은 느려지다가 `OutOfMemoryError`로 끝난다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "재시작하면 낫는 듯 보여 오래 숨는다. `-XX:+HeapDumpOnOutOfMemoryError`를 미리 켜 둔다. 기본은 꺼져 있다.[^leak] 죽는 순간의 힙을 파일로 남겨 무엇이 가득한지 볼 수 있다."
+   },
+   "changes": [
+    "+ static Map",
+    "~ 오래된 영역 → 98%"
+   ],
+   "metrics": {
+    "mem": {
+     "v": 2000,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "users",
+    {
+     "id": "t1",
+     "y": 0,
+     "label": "스레드"
+    },
+    "young",
+    {
+     "id": "old",
+     "load": 98
+    },
+    {
+     "id": "gc",
+     "pill": "치울 것이 없음",
+     "tone": "bad",
+     "y": 2.9
+    },
+    "map"
+   ],
+   "links": [
+    "users>t1",
+    {
+     "from": "t1",
+     "to": "young",
+     "bend": "y"
+    },
+    "young>old",
+    {
+     "from": "map",
+     "to": "old",
+     "label": "계속 가리킴"
+    },
+    {
+     "from": "gc",
+     "to": "young",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "t1",
+      "young",
+      "old"
+     ],
+     "kind": "write",
+     "rate": 1.2,
+     "back": false
+    },
+    {
+     "route": [
+      "map",
+      "old"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "gc",
+      "young"
+     ],
+     "kind": "fail",
+     "rate": 0.7,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "컨테이너가 죽인다",
+   "chapter": "problem",
+   "title": "자바 오류도 없이 서버가 사라졌다",
+   "body": [
+    "컨테이너 한도가 2,048MB라서 힙도 `-Xmx2048m`으로 줬다. 그런데 `-Xmx`는 **힙만** 제한한다. 클래스 정보, 스레드 스택, JIT가 만든 기계어는 힙 밖에 따로 있다. (추론)[^nmt]",
+    "합계가 한도를 넘는 순간 운영체제가 프로세스를 강제로 끝낸다. 자바는 끼어들 틈이 없어 로그에 아무것도 남지 않는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "힙을 한도의 일부로 잡는다. `-XX:MaxRAMPercentage`로 비율을 줄 수 있고 기본은 25%다.[^java-opt] 얼마가 맞는지는 실제 사용량을 보고 정한다."
+   },
+   "changes": [
+    "+ 컨테이너 한도",
+    "~ 합계 2,048 → 2,400MB"
+   ],
+   "metrics": {
+    "mem": {
+     "v": 2400,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "box",
+    {
+     "id": "os",
+     "pill": "강제 종료",
+     "tone": "bad"
+    },
+    {
+     "id": "hp",
+     "pill": "2,048MB",
+     "tone": "bad"
+    },
+    {
+     "id": "meta",
+     "pill": "+ 150MB",
+     "tone": "warn"
+    },
+    {
+     "id": "stk",
+     "pill": "+ 200MB",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "os>hp",
+    {
+     "from": "hp",
+     "to": "meta",
+     "bend": "y",
+     "dashed": true
+    },
+    {
+     "from": "hp",
+     "to": "stk",
+     "bend": "y",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "os",
+      "hp"
+     ],
+     "kind": "fail",
+     "rate": 0.8,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "기다리는 스레드",
+   "chapter": "problem",
+   "title": "200명이 기다리면 201번째는 문 앞에 선다",
+   "body": [
+    "서버는 요청 하나에 스레드 하나를 붙인다. 톰캣의 기본 최대는 200개다.[^tomcat] DB가 1초 걸리면 스레드는 그 1초 동안 **아무 일도 안 하고** 기다린다.",
+    "느린 요청 200개가 차면 가벼운 요청까지 줄을 선다. CPU는 한가한데 서비스는 멈춘 것처럼 보인다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "스레드를 2,000개로 늘리는 것은 답이 아닐 때가 많다. 운영체제 스레드는 스택 메모리를 차지하고, DB 연결 수는 그대로라 줄이 뒤로 옮겨 갈 뿐이다."
+   },
+   "changes": [
+    "+ 스레드 200개",
+    "~ 201번째 → 대기"
+   ],
+   "metrics": {
+    "conc": {
+     "v": 200,
+     "tone": "bad"
+    },
+    "mem": {
+     "v": 1100,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "users",
+     "pill": "201번째 대기",
+     "tone": "bad"
+    },
+    {
+     "id": "pool",
+     "pill": "모두 기다리는 중",
+     "tone": "bad"
+    },
+    {
+     "id": "db",
+     "pill": "1초",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "users>pool",
+    "pool>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "pool"
+     ],
+     "kind": "fail",
+     "rate": 1.2,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "pool",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "가상 스레드",
+   "chapter": "solution",
+   "title": "기다릴 때는 자리를 비켜 준다",
+   "body": [
+    "**가상 스레드(Virtual Thread)**는 JVM이 만드는 가벼운 스레드다. DB를 기다리는 동안 실제 스레드에서 내려오고, 그 자리에 다른 가상 스레드가 올라탄다. 답이 오면 다시 올라탄다. Java 21에서 정식이 됐다.[^jep444]",
+    "코드는 예전처럼 위에서 아래로 쓴다. 스프링 부트는 `spring.threads.virtual.enabled=true`로 켠다. 기본은 꺼져 있다.[^boot-vt]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "**빨라지는 것이 아니라 많이 받는 것**이다. 계산이 오래 걸리는 일에는 도움이 안 된다. DB 연결이 10개면 나머지는 그 앞에서 기다린다."
+   },
+   "changes": [
+    "+ 가상 스레드",
+    "~ 동시 요청 200 → 5,000"
+   ],
+   "metrics": {
+    "conc": {
+     "v": 5000,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    {
+     "id": "vt",
+     "pill": "5,000개",
+     "tone": "ok"
+    },
+    {
+     "id": "os8",
+     "pill": "8개",
+     "tone": "info"
+    },
+    {
+     "id": "db",
+     "pill": "연결 수가 새 한도",
+     "tone": "warn",
+     "x": 7.6,
+     "y": 2.6
+    }
+   ],
+   "links": [
+    "users>vt",
+    {
+     "from": "vt",
+     "to": "os8",
+     "bend": "y",
+     "label": "올라탐"
+    },
+    {
+     "from": "vt",
+     "to": "db",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "vt"
+     ],
+     "kind": "request",
+     "rate": 2.2
+    },
+    {
+     "route": [
+      "vt",
+      "os8"
+     ],
+     "kind": "static",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "vt",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.4
+    }
+   ]
+  },
+  {
+   "short": "함께 쓰는 필드",
+   "chapter": "problem",
+   "title": "하나뿐인 객체에 손님별 값을 적었다",
+   "body": [
+    "스프링이 만드는 서비스 객체는 보통 **하나**고 모든 스레드가 함께 쓴다. 여기에 `private int stock` 같은 바뀌는 필드를 두면 동시에 읽고 고친다. `stock--`은 읽기, 빼기, 쓰기 세 동작이라 사이에 남이 끼어든다.[^interfere]",
+    "혼자 시험할 때는 절대 안 나오고, 손님이 몰릴 때만 나온다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "필드에는 바뀌지 않는 것만 둔다. 요청마다 다른 값은 지역 변수로 옮긴다. 꼭 함께 써야 하면 `ConcurrentHashMap.merge`처럼 한 번에 끝나는 것을 쓰고, 서버가 여럿이면 DB나 [Redis](redis.md)에 맡긴다."
+   },
+   "changes": [
+    "+ OrderService",
+    "~ 재고 1개를 둘에게 팖"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "t1",
+     "pill": "재고 1을 봄",
+     "tone": "warn"
+    },
+    {
+     "id": "t2",
+     "pill": "재고 1을 봄",
+     "tone": "warn"
+    },
+    {
+     "id": "bean",
+     "pill": "stock = 0",
+     "tone": "bad"
+    },
+    "race"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "t1",
+     "bend": "y"
+    },
+    {
+     "from": "users",
+     "to": "t2",
+     "bend": "y"
+    },
+    "t1>bean",
+    "t2>bean"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "t1",
+      "bean"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "t2",
+      "bean"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "요즘 자바 문법",
+   "chapter": "technique",
+   "title": "틀린 값을 만들기 어렵게 적는다",
+   "body": [
+    "**레코드(Record)**는 값만 담는 불변 클래스를 한 줄로 만든다. `sealed`로 \"결제는 이 셋뿐\"이라고 적고 `switch`로 나누면, 넷째 종류를 더했을 때 **빠뜨린 곳을 컴파일러가 알려준다**.[^jep441]",
+    "`Optional`은 \"없을 수 있음\"을 반환 타입에 적는 도구다. 필드나 매개변수용이 아니다.[^optional] 스트림은 \"무엇을 할지\"를 이어 적는 방법이고, 자동으로 빨라지지는 않는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "바뀌지 않는 객체는 여러 스레드가 함께 봐도 안전하다. 앞 단계의 문제를 문법으로 줄이는 셈이다."
+   },
+   "changes": [
+    "+ 레코드 3개",
+    "+ switch"
+   ],
+   "show": [
+    "pay",
+    "sw",
+    "k1",
+    "k2",
+    "k3",
+    "rec"
+   ],
+   "links": [
+    "pay>sw",
+    {
+     "from": "sw",
+     "to": "k1",
+     "bend": "y"
+    },
+    "sw>k2",
+    {
+     "from": "sw",
+     "to": "k3",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "pay",
+      "sw",
+      "k1"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "sw",
+      "k2"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "sw",
+      "k3"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "오래 지원되는 버전을 고르고 옮겨 간다",
+   "body": [
+    "새 버전은 6개월마다 나오고, 오래 지원하는 **LTS**는 2년마다 나온다. 17, 21, 25가 LTS다.[^roadmap] 운영은 보통 LTS에 머문다. 올리면 코드를 안 고쳐도 GC와 시작 속도가 좋아지지만, 라이브러리가 따라와야 한다.",
+    "자바 자체의 값도 있다. 켜지는 데 시간이 걸리고 메모리를 넉넉히 쓴다. 잠깐 돌고 끝나는 작은 작업에는 다른 언어가 가벼울 수 있다. (추론)"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "가상 스레드를 쓸 생각이면 21보다 25가 낫다. 21에서는 `synchronized` 안에서 기다리면 실제 스레드까지 붙잡혔고, 24부터 거의 풀렸다.[^jep491]"
+   },
+   "changes": [
+    "+ LTS 세 버전"
+   ],
+   "show": [
+    {
+     "id": "v17",
+     "pill": "레코드 · sealed",
+     "tone": "neutral"
+    },
+    {
+     "id": "v21",
+     "pill": "가상 스레드",
+     "tone": "info"
+    },
+    {
+     "id": "v25",
+     "pill": "붙잡힘 해소",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "v17>v21",
+    "v21>v25"
+   ],
+   "flows": [
+    {
+     "route": [
+      "v17",
+      "v21",
+      "v25"
+     ],
+     "kind": "static",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "어디에 놓이고, 누가 기다리고, 누가 함께 쓰나",
+   "body": [
+    "- **실행**: 바이트코드를 JVM이 해석하고, 자주 쓰는 곳만 기계어로 바꾼다.\n- **메모리**: 지역 변수는 스택, 객체는 힙. 누가 가리키면 GC도 못 치운다.\n- **한도**: 컨테이너 한도 = 힙 + 힙 밖. 힙을 꽉 채워 주지 않는다.\n- **기다림**: 스레드가 기다리는 일이 많으면 가상 스레드를 본다.\n- **공유**: 하나뿐인 객체의 바뀌는 필드를 없앤다.\n- **버전**: LTS를 따라 옮겨 간다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"서버가 갑자기 죽었어요\"를 물으면 `OutOfMemoryError` 로그가 있는지부터 나눈다. 있으면 힙, 없으면 컨테이너 한도를 먼저 의심한다."
+   },
+   "changes": [
+    "~ 동시 요청 200 → 5,000"
+   ],
+   "metrics": {
+    "mem": {
+     "v": 1500,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    {
+     "id": "vt",
+     "pill": "많이 기다려도 됨",
+     "tone": "ok"
+    },
+    {
+     "id": "heap",
+     "pill": "한도보다 작게",
+     "tone": "ok",
+     "x": 7.4,
+     "y": -2
+    },
+    {
+     "id": "db",
+     "x": 7.4,
+     "y": 2
+    }
+   ],
+   "links": [
+    "users>vt",
+    {
+     "from": "vt",
+     "to": "heap",
+     "bend": "y"
+    },
+    {
+     "from": "vt",
+     "to": "db",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "vt"
+     ],
+     "kind": "request",
+     "rate": 1.8
+    },
+    {
+     "route": [
+      "vt",
+      "heap"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "vt",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}
