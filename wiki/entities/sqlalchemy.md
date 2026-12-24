@@ -468,7 +468,7 @@ def upgrade() -> None:
 
 `server_default` 변경은 옵션을 켜야 찾는다.[^autogen]
 
-- `Base.metadata.create_all()`은 이미 있는 테이블을 고치지 않는다. 시험용으로만 쓴다.
+- `Base.metadata.create_all()`은 이미 있는 테이블을 고치지 않는다. 테스트용으로만 쓴다.
 - 운영 중에 컬럼 이름을 바꿀 때는 추가 → 복사 → 코드 전환 → 삭제로 나눈다. 옛 코드와 새 코드가 함께 도는 시간이 있기 때문이다. [데이터 이관](../concepts/data-migration.md)에서 다룬다.
 - 둘이 동시에 버전을 만들면 head가 둘이 된다. `alembic merge`로 합친다.
 - worker가 여럿인 앱의 시작 코드에서 `upgrade`를 돌리지 않는다. 배포 단계에서 한 번만 돌린다.
@@ -515,7 +515,7 @@ def client():
         outer.rollback()
 ```
 
-운영과 **같은 종류의 DB**로 시험한다. SQLite는 타입 검사, Lock, `ON CONFLICT`의 동작이 달라 통과한 테스트가 운영에서 깨진다. 컨테이너로 PostgreSQL을 띄우면 된다.
+운영과 **같은 종류의 DB**로 테스트한다. SQLite는 타입 검사, Lock, `ON CONFLICT`의 동작이 달라 통과한 테스트가 운영에서 깨진다. 컨테이너로 PostgreSQL을 띄우면 된다.
 
 ## 더 깊이
 

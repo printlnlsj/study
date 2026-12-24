@@ -460,7 +460,7 @@ LTS와 Innovation 두 갈래로 나온다. 8.4가 첫 LTS다.[^my-rel]
 3. `UNIQUE`가 아닌 컬럼을 가리키는 `FOREIGN KEY`를 새로 만들 수 없다.
 4. InnoDB 기본값이 많이 바뀌었다. `innodb_io_capacity`는 200에서 10,000, `innodb_adaptive_hash_index`는 ON에서 OFF다.
 
-순서는 이렇다. MySQL Shell의 Upgrade Checker로 검사한다. 백업으로 만든 시험 서버를 올려 실제 쿼리를 돌린다. replica부터 올리고 승격한다. 올린 데이터 파일을 옛 버전으로 **그대로 열 수는 없다**. 올리기 직전의 백업을 남겨 둔다.
+순서는 이렇다. MySQL Shell의 Upgrade Checker로 검사한다. 백업으로 만든 테스트 서버를 올려 실제 쿼리를 돌린다. replica부터 올리고 승격한다. 올린 데이터 파일을 옛 버전으로 **그대로 열 수는 없다**. 올리기 직전의 백업을 남겨 둔다.
 
 ## 더 깊이
 

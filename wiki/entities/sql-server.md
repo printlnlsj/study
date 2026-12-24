@@ -293,12 +293,12 @@ BEGIN
         BEGIN TRAN;
         UPDATE orders SET status = 'CANCELED'
         WHERE id = @OrderId AND status = 'PAID';
-        IF @@ROWCOUNT = 0 THROW 50001, N'취소할 수 없는 주문', 1;
+        IF 시험을 책ROWCOUNT = 0 THROW 50001, N'취소할 수 없는 주문', 1;
         INSERT INTO order_history (order_id, event) VALUES (@OrderId, 'CANCEL');
         COMMIT;
     END TRY
     BEGIN CATCH
-        IF @@TRANCOUNT > 0 ROLLBACK;
+        IF 시험을 책TRANCOUNT > 0 ROLLBACK;
         THROW;
     END CATCH
 END
@@ -525,7 +525,7 @@ WITH STOPAT = '2026-12-24T10:12:00', RECOVERY;
 | Availability Group | 전체 | Basic | 안 된다 |
 | SQL Server Agent | 된다 | 된다 | 안 된다 |
 
-개발과 시험에는 무료인 Developer Edition을 쓴다. 2025부터 Enterprise Developer와 Standard Developer로 나뉘었다. 운영이 Standard라면 **Standard Developer로 시험**해야 "개발에서는 되던 기능이 운영에서 안 된다"를 피한다.
+개발과 테스트에는 무료인 Developer Edition을 쓴다. 2025부터 Enterprise Developer와 Standard Developer로 나뉘었다. 운영이 Standard라면 **Standard Developer로 테스트**해야 "개발에서는 되던 기능이 운영에서 안 된다"를 피한다.
 
 버전은 이름과 내부 번호가 다르다. 2016은 13.x, 2019는 15.x, 2022는 16.x, 2025는 17.x다. **Compatibility Level**은 DB마다 옵티마이저와 문법의 동작 버전을 정하는 값이다. 서버를 올려도 옛 DB의 level은 그대로 남아 새 기능이 안 켜질 수 있다. 예를 들어 파라미터 값에 따라 계획을 여러 개 두는 PSP optimization은 160(2022) 이상이어야 한다.[^psp]
 

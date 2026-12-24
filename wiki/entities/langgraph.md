@@ -368,7 +368,7 @@ print(graph.invoke(None, forked))
 {'log': ['n1', '고침', 'n2']}
 ```
 
-디버깅에 좋다. "분류가 틀렸을 때 어떻게 됐을까"를 앞 단계의 LLM 호출 없이 시험한다.
+디버깅에 좋다. "분류가 틀렸을 때 어떻게 됐을까"를 앞 단계의 LLM 호출 없이 테스트한다.
 
 조심할 것이 둘 있다. Replay는 기록을 읽는 것이 아니라 **node를 정말 다시 실행한다**. 메일도 다시 나간다. 그리고 Fork는 rollback이 아니다. 새 가지를 만들 뿐이고 원래 이력은 그대로 남는다.
 
@@ -483,7 +483,7 @@ assert graph.invoke({"tries": 0, "docs": []}, other_config)["tries"] == 3
 - LLM은 정해 둔 답을 내는 가짜 모델로 바꾼다.
 - 테스트마다 `InMemorySaver`와 `thread_id`를 새로 만든다. 섞이면 앞 테스트의 State가 남는다.
 - `recursion_limit`을 작게 주면 무한 loop를 `GraphRecursionError`로 바로 잡는다.
-- 꼭 시험할 경로는 정상 흐름이 아니라 **실패 경로**다. 결과 0건, node 오류 뒤 resume, 승인 거절, 같은 요청 두 번.
+- 꼭 테스트할 경로는 정상 흐름이 아니라 **실패 경로**다. 결과 0건, node 오류 뒤 resume, 승인 거절, 같은 요청 두 번.
 
 답의 품질은 테스트가 아니라 dataset으로 하는 evaluation으로 잰다.
 

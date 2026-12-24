@@ -589,7 +589,7 @@
    "title": "Upload한 파일은 믿지 않는다",
    "body": [
     "xlsx는 zip이므로 **zip bomb**이 된다. 작은 파일이 압축을 풀면 수 GB로 불어나는 공격이다.",
-    "POI는 풀면서 압축률을 잰다. 압축된 크기가 푼 크기의 1%보다 작으면 멈춘다. `ZipSecureFile`의 `MIN_INFLATE_RATIO` 기본값 0.01이 이 기준이다. 301KB짜리 파일로 시험하니 아래 문구로 막혔다.",
+    "POI는 풀면서 압축률을 잰다. 압축된 크기가 푼 크기의 1%보다 작으면 멈춘다. `ZipSecureFile`의 `MIN_INFLATE_RATIO` 기본값 0.01이 이 기준이다. 301KB짜리 파일로 테스트하니 아래 문구로 막혔다.",
     "POI 공식 보안 안내도 모르는 곳에서 온 파일에는 예외 처리, timeout, 별도 process를 권한다.[^security]"
    ],
    "callout": {

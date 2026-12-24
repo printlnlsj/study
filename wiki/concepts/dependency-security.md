@@ -463,7 +463,7 @@ docker build --pull --no-cache -t shop-api:1.4.1 .
 
 ## Transitive dependency에 취약점이 있는데 direct dependency가 업데이트를 안 합니다. 어떻게 하나요?
 
-`package.json`의 `overrides`로 그 패키지의 버전만 지정한다.[^overrides] Gradle이면 `constraints`, Spring Boot면 BOM의 version property다. direct dependency가 시험하지 않은 조합이므로 관련 기능을 직접 확인한다.
+`package.json`의 `overrides`로 그 패키지의 버전만 지정한다.[^overrides] Gradle이면 `constraints`, Spring Boot면 BOM의 version property다. direct dependency가 테스트하지 않은 조합이므로 관련 기능을 직접 확인한다.
 
 임시 조치라는 점도 말한다. direct dependency가 새 버전을 내면 overrides를 지운다.
 
@@ -502,6 +502,7 @@ docker build --pull --no-cache -t shop-api:1.4.1 .
 - [Docker](../entities/docker.md): base Image를 고르고 검사하는 방법
 - [Spring Boot](../entities/spring-boot.md): BOM으로 버전을 관리하고 EOL 전에 올리는 방법
 - [MCP](../entities/mcp.md): 남의 코드를 내 컴퓨터에서 실행하는 로컬 MCP Server의 위험
+- [Gradle](../entities/gradle.md): dependency locking과 constraints
 
 [^npm-ci]: npm Docs, npm ci
 [^npm-audit]: npm Docs, npm audit

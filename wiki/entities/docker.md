@@ -577,6 +577,7 @@ ENTRYPOINT는 항상 실행되는 명령, CMD는 기본값이다. `docker run` �
 - [Git과 GitHub Actions](github-actions.md): push하면 Image를 만들어 배포하는 workflow
 - [의존성 보안](../concepts/dependency-security.md): base Image와 패키지의 취약점을 다루는 방법
 - [Google Cloud](google-cloud.md): 만든 Image를 cloud에서 돌리는 방법
+- [JUnit과 Mockito](junit-mockito.md): Testcontainers로 진짜 DB를 띄워 테스트하는 방법
 
 [^overview]: Docker: What is Docker?
 [^sec]: Docker: Docker Engine security

@@ -426,7 +426,7 @@ Kubernetes용으로 `/actuator/health/liveness`와 `/readiness`가 기본으로 
 
 ## 테스트: slice와 전체
 
-시험하려는 만큼만 ApplicationContext를 띄운다. 작을수록 빠르고, 실패했을 때 원인이 좁다.
+테스트하려는 만큼만 ApplicationContext를 띄운다. 작을수록 빠르고, 실패했을 때 원인이 좁다.
 
 | 방법 | 띄우는 것 | 확인하는 것 |
 |---|---|---|

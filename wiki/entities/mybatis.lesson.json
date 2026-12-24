@@ -398,7 +398,7 @@
    "chapter": "problem",
    "title": "foreach로 수천 건 INSERT: parameter 한도",
    "body": [
-    "엑셀로 올린 상품을 `<foreach>`로 `values (?,?), (?,?), …`처럼 SQL 하나에 넣는다. 1,000건으로 시험할 때는 빠르고 잘 된다.",
+    "엑셀로 올린 상품을 `<foreach>`로 `values (?,?), (?,?), …`처럼 SQL 하나에 넣는다. 1,000건으로 테스트할 때는 빠르고 잘 된다.",
     "`?`의 수는 **건수 × 컬럼 수**다. DB와 드라이버에는 한 문장에 넣을 수 있는 parameter 한도가 있다. PostgreSQL은 65,535개다.[^pglim] 컬럼이 2개일 때 32,767건은 들어갔고 32,768건은 `PreparedStatement can have at most 65,535 parameters`로 실패했다."
    ],
    "callout": {
@@ -471,7 +471,7 @@
      {
       "if": "rows * cols > cap",
       "tone": "bad",
-      "text": "**실패한다.** 시험 데이터가 적으면 배포 뒤 큰 파일이 올라온 날 처음 터진다. 컬럼이 하나 늘어도 한도가 가까워진다."
+      "text": "**실패한다.** 테스트 데이터가 적으면 배포 뒤 큰 파일이 올라온 날 처음 터진다. 컬럼이 하나 늘어도 한도가 가까워진다."
      },
      {
       "if": "rows * cols > cap * 0.8",

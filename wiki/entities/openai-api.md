@@ -435,7 +435,7 @@ print(repr(text), "완성" if done else "중간에 끊겼다")
 
 ## Evals, Prompt Injection, Data Retention
 
-**Evals**는 같은 질문 묶음으로 prompt나 모델을 바꾸기 전과 후를 재는 시험이다. 실제 질문, 드문 경우, 공격하는 질문을 섞고, 정답 비교나 분류처럼 자동으로 채점되는 것부터 만든다.[^evalbp] OpenAI의 Evals API와 화면은 2026년 11월 30일에 종료됐고, 문서는 Promptfoo로 옮기는 길을 안내한다.[^evals]
+**Evals**는 같은 질문 묶음으로 prompt나 모델을 바꾸기 전과 후를 재는 테스트다. 실제 질문, 드문 경우, 공격하는 질문을 섞고, 정답 비교나 분류처럼 자동으로 채점되는 것부터 만든다.[^evalbp] OpenAI의 Evals API와 화면은 2026년 11월 30일에 종료됐고, 문서는 Promptfoo로 옮기는 길을 안내한다.[^evals]
 
 **Prompt Injection**은 사용자 글이나 웹 페이지, 문서에 섞인 지시문을 모델이 따르는 공격이다. prompt로 완전히 막을 수 없다고 보고 **당해도 피해가 작게** 만든다.
 
@@ -466,7 +466,7 @@ Claude와 Gemini도 OpenAI SDK로 부를 수 있는 호환 주소를 준다. `ba
 | OpenAI SDK 호환 | 원래 것 | Chat Completions만[^claude] | 있음[^gemini] |
 | Reasoning Effort | `reasoning.effort` | `output_config.effort` | `thinking_level` |
 
-호환 주소는 **비교 시험용**으로 보는 편이 안전하다. Claude 문서도 대부분의 경우 장기 운영용은 아니라고 적는다. Responses API가 없고, `strict`와 `reasoning_effort`가 무시되며, Prompt Caching도 안 된다.[^claude] 오류 없이 무시되는 매개변수가 가장 위험하다.
+호환 주소는 **비교 테스트용**으로 보는 편이 안전하다. Claude 문서도 대부분의 경우 장기 운영용은 아니라고 적는다. Responses API가 없고, `strict`와 `reasoning_effort`가 무시되며, Prompt Caching도 안 된다.[^claude] 오류 없이 무시되는 매개변수가 가장 위험하다.
 
 바꾸기 쉽게 만드는 방법은 이렇다.
 

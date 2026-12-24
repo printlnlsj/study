@@ -349,9 +349,9 @@ FAILED test_authz.py::test_matrix[mina-GET-/orders/1025-404] - AssertionError...
 1 failed, 4 passed, 1 warning in 0.30s
 ```
 
-- 사용자를 최소 **둘** 만든다. 서로 다른 매장의 A와 B가 있어야 BOLA를 시험할 수 있다. 조회뿐 아니라 수정, 삭제, export에도 돌린다.[^idor]
+- 사용자를 최소 **둘** 만든다. 서로 다른 매장의 A와 B가 있어야 BOLA를 테스트할 수 있다. 조회뿐 아니라 수정, 삭제, export에도 돌린다.[^idor]
 - 새 endpoint가 matrix에 없으면 실패하는 테스트를 하나 둔다. framework가 주는 route 목록과 비교하면 된다.
-- 권한을 뺀 직후의 요청이 정한 시간 안에 막히는지도 시험한다.
+- 권한을 뺀 직후의 요청이 정한 시간 안에 막히는지도 테스트한다.
 
 ## 더 깊이
 

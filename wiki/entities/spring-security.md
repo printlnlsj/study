@@ -434,7 +434,7 @@ class PostSecurityTest {
 | `jwt()` | 서명 없이 JWT 인증을 흉내 낸다 |
 
 - 4.x에서는 `spring-boot-starter-security-test`가 필요하다. `spring-security-test`만 있으면 `@WithMockUser`가 제대로 안 될 수 있다.[^bootmig]
-- `@WebMvcTest`에 설정 클래스를 `@Import`하지 않으면 우리 규칙이 아니라 기본 규칙을 시험하게 된다.
+- `@WebMvcTest`에 설정 클래스를 `@Import`하지 않으면 우리 규칙이 아니라 기본 규칙을 테스트하게 된다.
 
 ## 흔한 취약 설정과 디버깅
 

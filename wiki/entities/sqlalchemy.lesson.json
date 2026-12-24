@@ -247,7 +247,7 @@
    "chapter": "problem",
    "title": "요청 A와 B가 Session 하나를 함께 쓰면",
    "body": [
-    "Session을 모듈 맨 위에 하나 만들고 모든 요청이 함께 쓰는 코드가 있다. 한 명이 시험할 때는 잘 된다.",
+    "Session을 모듈 맨 위에 하나 만들고 모든 요청이 함께 쓰는 코드가 있다. 한 명이 테스트할 때는 잘 된다.",
     "Session은 **트랜잭션 하나**다. A가 결제 API를 기다리는 사이 B가 rollback하면 A의 INSERT까지 취소된다. A의 `commit()`은 할 일이 없어 오류 없이 끝난다."
    ],
    "callout": {

@@ -345,7 +345,7 @@ HTTP Server의 인증은 선택이지만, 하려면 이 규격을 따르는 것�
 3. 브라우저를 열어 로그인하고 동의를 받는다. **PKCE**와 `resource` 인자를 함께 보낸다.
 4. 받은 access token을 요청마다 `Authorization: Bearer`로 보낸다.
 
-token 세 가지로 시험한 결과다. `validate_token_resource=True`를 켰을 때다.
+token 세 가지로 테스트한 결과다. `validate_token_resource=True`를 켰을 때다.
 
 | 보낸 token | 결과 |
 |---|---|

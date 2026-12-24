@@ -226,7 +226,7 @@ typeMismatch.qty=숫자만 입력할 수 있습니다
 <p>숫자만 입력할 수 있습니다</p>
 ```
 
-`abc`를 보냈는데 `value`가 1로 돌아온 것도 보인다. `type="number"`에 `th:errorclass`를 쓴 이 시험에서는 잘못된 입력이 남지 않았다.
+`abc`를 보냈는데 `value`가 1로 돌아온 것도 보인다. `type="number"`에 `th:errorclass`를 쓴 이 테스트에서는 잘못된 입력이 남지 않았다.
 
 - 처음 여는 GET에서도 빈 form 객체를 Model에 넣는다. 없으면 `th:object`에서 오류가 난다.
 - form 객체에는 entity를 쓰지 않는다. 화면에 없는 field까지 요청으로 바꿀 수 있다. 화면 전용 class를 만든다.

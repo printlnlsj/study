@@ -547,20 +547,20 @@ graph DB를 들이면 DB가 하나 늘고, 원본과 맞추는 일이 생긴다.
 | 본문 검색 | [Elasticsearch](elasticsearch.md) |
 | key 하나로 읽는다 | [Redis](redis.md) |
 
-반대로 이런 신호가 여럿이면 graph DB를 시험해 볼 만하다.
+반대로 이런 신호가 여럿이면 graph DB를 테스트해 볼 만하다.
 
 - 3 hop 이상을 자주 묻고, hop 수가 요청마다 다르다.
 - 관계의 종류가 계속 늘어 연결 table이 쌓인다.
 - "이 둘이 어떻게 이어지나"처럼 **path 자체**가 답이다. 부정 결제 탐지, 권한 상속, 영향 범위 분석이 그렇다.
 
-시험은 실제 데이터에서 가장 느린 query 하나로 한다. 먼저 관계형 DB에서 `UNION`으로 중복을 없앤 재귀 query와 견준다. 그걸로 충분한 경우가 많다(추론).
+테스트는 실제 데이터에서 가장 느린 query 하나로 한다. 먼저 관계형 DB에서 `UNION`으로 중복을 없앤 재귀 query와 견준다. 그걸로 충분한 경우가 많다(추론).
 
 ## 더 깊이
 
 - [Cypher cheat sheet](https://neo4j.com/docs/cypher-manual/current/cheat-sheet/): 문법을 한 장으로 훑기
 - [Data modeling](https://neo4j.com/docs/getting-started/data-modeling/): 관계형 모델을 graph로 옮기는 연습
 - [Planning and tuning](https://neo4j.com/docs/cypher-manual/current/planning-and-tuning/): operator 전체와 index hint
-- [Full-text index](https://neo4j.com/docs/cypher-manual/current/indexes/search-indexes/full-text-indexes/): analyzer 고르기. 한글은 `cjk`를 시험해 본다
+- [Full-text index](https://neo4j.com/docs/cypher-manual/current/indexes/search-indexes/full-text-indexes/): analyzer 고르기. 한글은 `cjk`를 테스트해 본다
 - [APOC Core](https://neo4j.com/docs/apoc/current/): 자주 쓰는 procedure 모음
 - [Change Data Capture](https://neo4j.com/docs/cdc/current/): 바뀐 것을 다른 시스템으로 흘리기(Enterprise)
 - [Java driver](https://neo4j.com/docs/java-manual/current/)와 [Spring Data Neo4j](https://docs.spring.io/spring-data/neo4j/reference/): 스프링에서 쓰기

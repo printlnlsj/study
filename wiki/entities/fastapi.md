@@ -537,7 +537,7 @@ def test_order_when_in_stock():
 - TestClient는 `httpx2`를 쓴다. 예전 `httpx`는 deprecated다.[^testclient]
 - 테스트 안에서도 `await`가 필요하면 `httpx2.AsyncClient`와 `ASGITransport(app=app)`를 쓴다.
 
-Service는 FastAPI 없이 평범한 함수로 시험하고, Endpoint 테스트는 주소, 권한, 상태 코드, 422에 집중한다. OpenAPI 문서를 파일로 저장해 비교하면 의도하지 않은 API 변경을 잡을 수 있다.
+Service는 FastAPI 없이 평범한 함수로 테스트하고, Endpoint 테스트는 주소, 권한, 상태 코드, 422에 집중한다. OpenAPI 문서를 파일로 저장해 비교하면 의도하지 않은 API 변경을 잡을 수 있다.
 
 ## 배포: Uvicorn, Gunicorn, Proxy Header
 

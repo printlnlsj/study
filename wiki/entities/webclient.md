@@ -405,7 +405,7 @@ spring.reactor.context-propagation: auto
 
 ## 테스트
 
-client를 mock으로 바꾸면 주소, JSON 변환, timeout이 시험되지 않는다. 진짜 HTTP를 받는 가짜 서버를 띄운다. 공식 문서는 **MockWebServer**와 WireMock을 권한다.[^wc-test]
+client를 mock으로 바꾸면 주소, JSON 변환, timeout이 테스트되지 않는다. 진짜 HTTP를 받는 가짜 서버를 띄운다. 공식 문서는 **MockWebServer**와 WireMock을 권한다.[^wc-test]
 
 ```java
 // testImplementation 'com.squareup.okhttp3:mockwebserver3:5.5.1'
@@ -421,7 +421,7 @@ assertThat(server.getRequestCount()).isEqualTo(2);
 
 - **`StepVerifier`**는 `Mono`, `Flux`를 subscribe해 값과 끝을 순서대로 확인한다. 마지막에 `verify...`를 부르지 않으면 아무것도 검사하지 않는다.
 - 한 시간짜리 delay는 `StepVerifier.withVirtualTime`으로 바로 넘긴다.[^rtest] `Mono`를 그 supplier 안에서 만들어야 한다.
-- 느린 서버는 `headersDelay(2, TimeUnit.SECONDS)`로 흉내 낸다. timeout이 정말 걸리는지 꼭 한 번 시험한다.
+- 느린 서버는 `headersDelay(2, TimeUnit.SECONDS)`로 흉내 낸다. timeout이 정말 걸리는지 꼭 한 번 테스트한다.
 - WebFlux Controller는 `@WebFluxTest`와 `WebTestClient`로 본다. RestClient는 `@RestClientTest`를 쓴다.
 
 기본 도구는 [JUnit과 Mockito](junit-mockito.md)에서 다룬다.

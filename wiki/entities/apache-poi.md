@@ -370,7 +370,7 @@ content-disposition: attachment; filename="_____ ______.xlsx"; filename*=UTF-8''
 ```
 
 - **StreamingResponseBody**는 응답 stream에 바로 쓰는 return type이다.[^srb] `byte[]`로 모으지 않아 Heap을 아낀다.
-- 쓰는 도중 예외가 나면 이미 200을 보낸 뒤다. 시험에서도 client는 오류 응답이 아니라 끊긴 연결을 받았다. 권한 확인과 조회 가능 여부는 streaming을 시작하기 전에 검사한다.
+- 쓰는 도중 예외가 나면 이미 200을 보낸 뒤다. 테스트에서도 client는 오류 응답이 아니라 끊긴 연결을 받았다. 권한 확인과 조회 가능 여부는 streaming을 시작하기 전에 검사한다.
 - 다른 origin의 JavaScript에서 파일 이름을 읽으려면 `Access-Control-Expose-Headers: Content-Disposition`이 필요하다.
 
 ## Upload 검증과 Formula Injection
@@ -432,7 +432,7 @@ void export_writes_all_rows() throws Exception {
 
 DataFormatter로 읽으면 값과 style의 숫자 형식을 함께 확인한다.
 
-| 시험할 것 | 방법 |
+| 테스트할 것 | 방법 |
 |---|---|
 | Heap 한도 | 운영 최대 row 수로 만들고 test JVM에 `-Xmx128m` |
 | CellStyle 누적 | `wb.getNumCellStyles()`가 row 수와 상관없이 일정한지 |

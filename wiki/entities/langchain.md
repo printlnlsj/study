@@ -520,7 +520,7 @@ print([type(m).__name__ for m in result["messages"]])
 ['HumanMessage', 'AIMessage', 'ToolMessage', 'AIMessage']
 ```
 
-이 방법으로 권한 검사, 호출 제한, 승인 흐름을 API key 없이 시험한다.
+이 방법으로 권한 검사, 호출 제한, 승인 흐름을 API key 없이 테스트한다.
 
 Evaluation은 `agentevals`로 **trajectory**(message와 tool call의 순서)를 정답과 견주거나, LLM에게 채점을 맡긴다.[^evals] 배포 전에는 정답이 있는 dataset으로 하는 offline evaluation, 배포 뒤에는 실제 요청을 보는 online evaluation을 돌린다.[^lseval] 처음에는 직접 고른 예시 5~10개로 충분하다.
 

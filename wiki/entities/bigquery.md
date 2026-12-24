@@ -183,7 +183,7 @@ bq query --use_legacy_sql=false --dry_run \
 | View | 없음. SQL만 저장 | 권한 나누기, 쿼리 재사용 |
 | Materialized View | 결과를 저장 | 같은 집계를 자주 읽을 때 |
 | External table, BigLake table | Cloud Storage 같은 바깥 | 옮기지 않고 바로 조회할 때 |
-| Snapshot, Clone | 원본과 다른 부분만 | 어떤 시점의 보관, 시험용 사본 |
+| Snapshot, Clone | 원본과 다른 부분만 | 어떤 시점의 보관, 테스트용 사본 |
 
 data type의 크기가 곧 요금이다. `INT64`, `FLOAT64`, `DATE`, `TIMESTAMP`는 8바이트, `NUMERIC`은 16바이트, `STRING`은 2바이트 + UTF-8 길이다. `NULL`은 0바이트다.[^types] 한글은 UTF-8로 한 글자에 3바이트다.
 
@@ -470,7 +470,7 @@ FROM VECTOR_SEARCH(
   top_k => 5, distance_type => 'COSINE');
 ```
 
-**AI 함수**는 SQL 안에서 Gemini를 부른다. `AI.IF`(조건에 맞나), `AI.CLASSIFY`(분류), `AI.GENERATE`(생성), `AI.EMBED`(embedding)가 있다.[^release] row마다 모델을 부르므로 100만 row에 걸면 token 요금이 그만큼 나온다. 먼저 `LIMIT`이 아니라 `WHERE`와 표본 table로 row 수를 줄여서 시험한다.
+**AI 함수**는 SQL 안에서 Gemini를 부른다. `AI.IF`(조건에 맞나), `AI.CLASSIFY`(분류), `AI.GENERATE`(생성), `AI.EMBED`(embedding)가 있다.[^release] row마다 모델을 부르므로 100만 row에 걸면 token 요금이 그만큼 나온다. 먼저 `LIMIT`이 아니라 `WHERE`와 표본 table로 row 수를 줄여서 테스트한다.
 
 사용자 요청마다 수십 ms 안에 답해야 하는 검색이라면 BigQuery가 아니라 전용 저장소를 쓴다. [벡터 DB](vector-db.md)
 

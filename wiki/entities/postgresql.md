@@ -245,7 +245,7 @@ JOIN 방법은 셋이다. **Nested Loop**는 바깥이 적고 안쪽에 인덱�
 
 planner의 추정은 통계에서 나온다. autovacuum이 `ANALYZE`도 함께 돌리지만, 대량으로 넣은 직후에는 직접 `ANALYZE`를 돌린다. 함께 움직이는 column(시와 구 같은 것)은 `CREATE STATISTICS`로 알려 준다. 18부터는 `EXPLAIN ANALYZE`에 `BUFFERS`가 자동으로 붙는다.[^pg18]
 
-인덱스를 시험하려고 `enable_seqscan = off`를 쓸 수 있다. 진단용이다. 운영 설정에 남기지 않는다.
+인덱스를 테스트하려고 `enable_seqscan = off`를 쓸 수 있다. 진단용이다. 운영 설정에 남기지 않는다.
 
 ## MVCC, VACUUM, Freeze
 
@@ -310,7 +310,7 @@ ORDER BY id LIMIT 2 FOR UPDATE SKIP LOCKED;
 | | Full Text Search | `pg_trgm` | pgvector |
 |---|---|---|---|
 | 찾는 것 | 단어(lexeme) | 글자 조각, 오타 | 뜻이 비슷한 것 |
-| 연산자 | `@@` | `LIKE '%…%'`, `%`, `similarity()` | `<=>` (cosine) |
+| 연산자 | `시험을 책` | `LIKE '%…%'`, `%`, `similarity()` | `<=>` (cosine) |
 | 인덱스 | GIN | GIN, GiST | HNSW, IVFFlat |
 | 한국어 | 기본 사전이 없다 | 3글자부터 잘 된다 | embedding 모델에 달렸다 |
 
@@ -436,7 +436,7 @@ createdb -U postgres shop_test
 pg_restore -U postgres -d shop_test shop.dump
 ```
 
-백업은 복원해 본 것만 백업이다. 복원 시험을 예약해 둔다.
+백업은 복원해 본 것만 백업이다. 복원 테스트를 예약해 둔다.
 
 **Streaming Replication**은 WAL을 standby로 계속 보낸다. cluster 전체가 똑같이 복제되고 standby는 읽기에 쓸 수 있다. 기본은 비동기라 primary가 죽는 순간의 마지막 변경은 잃을 수 있다.[^pg-standby] **Logical Replication**은 table을 골라 보낼 수 있고 major 버전이 달라도 되어 무중단 이전에 쓴다.
 
