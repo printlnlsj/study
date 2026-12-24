@@ -1,0 +1,751 @@
+{
+ "minutes": 14,
+ "level": "입문",
+ "metrics": [
+  {
+   "id": "sales",
+   "label": "보고서의 11월 매출",
+   "unit": "원"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "SQL"
+  },
+  {
+   "kind": "response",
+   "label": "결과 row"
+  }
+ ],
+ "goals": [
+  {
+   "text": "SELECT 문의 Logical Processing Order를 말하고 alias 오류를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "JOIN fan-out으로 합계가 틀리는 이유와 고치는 법을 설명한다",
+   "step": 6
+  },
+  {
+   "text": "NOT IN과 NULL의 함정을 Three-valued Logic으로 설명한다",
+   "step": 8
+  },
+  {
+   "text": "GROUP BY와 윈도우 함수를 구분해 쓴다",
+   "step": 9
+  },
+  {
+   "text": "N+1과 큰 SQL 한 문장의 트레이드오프를 말한다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "admin": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "관리자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.8,
+   "y": 0,
+   "label": "서버"
+  },
+  "planner": {
+   "type": "block",
+   "color": "violet",
+   "x": 6.2,
+   "y": 0,
+   "label": "Query Planner"
+  },
+  "orders": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.2,
+   "y": -2,
+   "label": "orders"
+  },
+  "items": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.2,
+   "y": 2,
+   "label": "order_items"
+  }
+ },
+ "steps": [
+  {
+   "short": "SQL",
+   "chapter": "background",
+   "title": "SQL에는 원하는 결과만 적는다",
+   "body": [
+    "쇼핑몰 관리자가 11월 매출을 보고 싶어 한다. 서버는 table을 어떤 순서로 읽을지 적지 않는다. **무엇을 원하는지**만 SQL로 적는다. 이런 언어를 **선언형(Declarative)** 언어라고 한다.",
+    "어떤 인덱스를 쓰고 어떤 table부터 읽을지는 DB 안의 **Query Planner**가 정한다. 그래서 SQL을 잘 쓴다는 말은 두 가지다. 원하는 결과를 **정확히** 적는 것, 그리고 planner가 고른 방법을 읽을 줄 아는 것이다. 이 레슨은 앞의 것을 다룬다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "SQL이 문법 오류 없이 돌았다고 답이 맞은 것은 아니다. 틀린 SQL은 대개 오류가 아니라 **틀린 숫자**를 돌려준다."
+   },
+   "changes": [
+    "+ Query Planner",
+    "+ orders · order_items"
+   ],
+   "metrics": {
+    "sales": {
+     "v": 70000,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "admin",
+    "app",
+    "planner",
+    "orders",
+    "items"
+   ],
+   "links": [
+    "admin>app",
+    "app>planner",
+    {
+     "from": "planner",
+     "to": "orders",
+     "bend": "y"
+    },
+    {
+     "from": "planner",
+     "to": "items",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "admin",
+      "app",
+      "planner",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "planner",
+      "items"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "Alias",
+   "chapter": "problem",
+   "title": "SELECT에서 붙인 alias를 WHERE에서 쓰면",
+   "body": [
+    "**Alias**는 `AS`로 붙이는 column의 별명이다. 두 배 가격에 `double_price`라는 alias를 붙이고, 같은 문장의 `WHERE`에서 그 이름으로 거르려고 한다.",
+    "이 문장은 `column \"double_price\" does not exist`로 실패한다. 그런데 `ORDER BY double_price`는 된다. 이유는 다음 단계의 **Logical Processing Order**에 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`WHERE price * 2 > 50000`처럼 식을 다시 쓰거나, 서브쿼리나 CTE에서 이름을 붙인 뒤 바깥에서 거른다."
+   },
+   "view": {
+    "type": "quiz",
+    "q": "PostgreSQL에서 실행하면?",
+    "code": "SELECT price * 2 AS double_price\nFROM order_items\nWHERE double_price > 50000;",
+    "options": [
+     {
+      "t": "50,000보다 큰 row만 나온다",
+      "why": "`SELECT`가 맨 위에 있으니 먼저 계산될 것 같지만, `WHERE`가 `SELECT`보다 먼저 처리된다. 그때는 alias가 아직 없다."
+     },
+     {
+      "t": "column이 없다는 오류가 난다",
+      "ok": true,
+      "why": "`WHERE`를 처리할 때 `double_price`라는 이름은 아직 만들어지지 않았다."
+     },
+     {
+      "t": "조건이 무시되고 모든 row가 나온다",
+      "why": "모르는 이름을 조용히 넘기지 않는다. 실행 전에 오류로 멈춘다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Logical Processing Order",
+   "chapter": "solution",
+   "title": "쓰는 순서와 처리되는 순서가 다르다",
+   "body": [
+    "`SELECT`는 맨 위에 쓰지만 처리는 `FROM`부터 시작한다.[^pg-select] 이 순서를 **Logical Processing Order**라고 한다. 앞 단계에서 만든 것만 뒤 단계에서 쓸 수 있다.",
+    "이 순서 하나로 많은 규칙이 설명된다. 집계 결과는 `GROUP BY` 뒤에 생기므로 `WHERE`가 아니라 `HAVING`으로 거른다. 윈도우 함수도 `SELECT` 단계에서 계산되므로 `WHERE`에서 쓸 수 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "이것은 **결과를 정하는** 순서다. 실제 실행은 결과가 같다면 planner가 바꿀 수 있다. 예를 들어 `WHERE` 조건을 JOIN보다 먼저 적용해 읽는 row를 줄인다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "처리 순서",
+     "하는 일",
+     "여기서 쓸 수 없는 것"
+    ],
+    "rows": [
+     [
+      "1. `FROM`, `JOIN`, `ON`",
+      "table을 잇는다",
+      "`SELECT`의 alias"
+     ],
+     [
+      "2. `WHERE`",
+      "row를 거른다",
+      {
+       "t": "alias, 집계 함수, 윈도우 함수",
+       "tone": "warn"
+      }
+     ],
+     [
+      "3. `GROUP BY`",
+      "row를 group으로 접는다",
+      "윈도우 함수"
+     ],
+     [
+      "4. `HAVING`",
+      "group을 거른다",
+      "윈도우 함수"
+     ],
+     [
+      "5. `SELECT`",
+      "column과 윈도우 함수를 계산한다",
+      "같은 `SELECT`의 다른 alias"
+     ],
+     [
+      "6. `DISTINCT`",
+      "같은 row를 하나로 만든다",
+      ""
+     ],
+     [
+      "7. `ORDER BY`",
+      "정렬한다",
+      {
+       "t": "없음. alias도 된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "8. `LIMIT` / `FETCH FIRST`",
+      "앞의 몇 row만 남긴다",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "short": "JOIN Fan-out",
+   "chapter": "problem",
+   "title": "JOIN을 하나 더했더니 매출이 늘었다",
+   "body": [
+    "매출 보고서에 결제 금액도 보여 달라고 한다. `payments`를 JOIN했더니 11월 매출이 70,000원에서 **90,000원**이 됐다. 오류는 없다.",
+    "JOIN은 조건에 맞는 **모든 짝**을 만든다. 주문 1은 상품이 2 row, 결제가 2 row(카드, 포인트)라서 2 × 2 = 4 row가 된다. 그래서 상품 가격이 두 번씩 더해진다. 이렇게 1:N JOIN에서 row가 불어나는 것을 **Fan-out**이라고 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "1:N 관계를 **두 방향으로** JOIN한 뒤 `SUM`이나 `COUNT`를 하면 거의 항상 틀린다. 집계 전에 `SELECT *`로 row 수부터 본다."
+   },
+   "changes": [
+    "+ payments JOIN",
+    "~ 매출 70,000원 → 90,000원"
+   ],
+   "metrics": {
+    "sales": {
+     "v": 90000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "집계하기 전의 row",
+      "tone": "bad",
+      "code": "SELECT o.id, i.product, i.price, p.method, p.amount\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nJOIN payments p ON p.order_id = o.id\nWHERE o.month = '11'\nORDER BY 1, 2, 4;",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "`order_items`와 `payments`는 서로 관계가 없다. 주문 번호만 같으면 전부 짝지어진다."
+       }
+      ],
+      "out": " id | product | price | method | amount\n----+---------+-------+--------+--------\n  1 | 마우스  | 10000 | 카드   |  15000\n  1 | 마우스  | 10000 | 포인트 |   5000\n  1 | 키보드  | 10000 | 카드   |  15000\n  1 | 키보드  | 10000 | 포인트 |   5000\n  2 | 모니터  | 50000 | 카드   |  50000\n(5 rows)",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "SUM(DISTINCT)",
+   "chapter": "problem",
+   "title": "DISTINCT로 막으면 이번에는 모자란다",
+   "body": [
+    "중복이 문제라면 `DISTINCT`를 붙이면 될 것 같다. `sum(DISTINCT i.price)`로 바꾸니 90,000원이 **60,000원**이 됐다. 역시 틀렸다.",
+    "`DISTINCT`는 \"같은 row\"가 아니라 **같은 값**을 하나로 만든다. 키보드와 마우스는 둘 다 10,000원이라 하나로 합쳐졌다. 가격이 모두 달랐다면 시험에서는 맞았을 것이고, 운영에서 틀렸을 것이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이유를 모르고 붙인 `DISTINCT`는 fan-out을 가린다. `DISTINCT`가 필요해 보이면 어느 JOIN이 row를 늘렸는지부터 찾는다."
+   },
+   "changes": [
+    "~ 매출 90,000원 → 60,000원"
+   ],
+   "metrics": {
+    "sales": {
+     "v": 60000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "값이 같으면 다른 상품도 합쳐진다",
+      "tone": "bad",
+      "code": "SELECT sum(DISTINCT i.price) AS sales\nFROM orders o\nJOIN order_items i ON i.order_id = o.id\nJOIN payments p ON p.order_id = o.id\nWHERE o.month = '11';",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "10,000(마우스)과 10,000(키보드)이 하나가 된다."
+       }
+      ],
+      "out": " sales\n-------\n 60000\n(1 row)",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Pre-aggregation",
+   "chapter": "solution",
+   "title": "집계한 다음에 JOIN한다",
+   "body": [
+    "JOIN하기 전에 table마다 **주문당 1 row**로 먼저 집계한다. 그러면 1:1 JOIN이 되어 row가 불어날 수 없다.",
+    "`WITH`로 이름 붙인 서브쿼리를 **CTE(Common Table Expression)**라고 한다. 중간 결과에 이름이 생겨 위에서 아래로 읽힌다. `i`와 `p`를 따로 실행해 각각 맞는지 확인할 수도 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "JOIN마다 \"이 table은 JOIN key 하나에 몇 row인가\"를 말해 본다. 답이 1이 아니면 먼저 집계하거나 `EXISTS`를 쓴다."
+   },
+   "changes": [
+    "+ CTE 두 개",
+    "~ 매출 60,000원 → 70,000원"
+   ],
+   "metrics": {
+    "sales": {
+     "v": 70000,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "먼저 집계하고 JOIN한다",
+      "tone": "ok",
+      "code": "WITH i AS (\n  SELECT order_id, sum(price) AS sales\n  FROM order_items GROUP BY order_id\n), p AS (\n  SELECT order_id, sum(amount) AS paid\n  FROM payments GROUP BY order_id\n)\nSELECT sum(i.sales) AS sales, sum(p.paid) AS paid\nFROM orders o\nJOIN i ON i.order_id = o.id\nJOIN p ON p.order_id = o.id\nWHERE o.month = '11';",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "주문 하나에 1 row가 된다."
+       },
+       {
+        "line": 10,
+        "tone": "ok",
+        "text": "1:1 JOIN이라 row 수가 그대로다."
+       }
+      ],
+      "out": " sales | paid\n-------+-------\n 70000 | 70000\n(1 row)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "NOT IN",
+   "chapter": "problem",
+   "title": "추천한 적 없는 회원을 찾는다",
+   "body": [
+    "회원 4명 중 추천인으로 적힌 사람은 가온뿐이다. 그러니 추천한 적 없는 회원은 3명이다. `NOT IN`으로 찾았더니 **0 rows**다.",
+    "`referrer_id`에 `NULL`이 섞여 있기 때문이다. `2 NOT IN (1, NULL)`은 `2 <> 1 AND 2 <> NULL`과 같다. 뒤쪽은 참도 거짓도 아닌 **UNKNOWN**이고, `WHERE`는 참인 row만 남긴다.[^pg-notin]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "개발 DB에는 `NULL`이 없어서 잘 돌다가, 운영에서 `NULL`이 한 row 들어온 날부터 목록이 통째로 빈다."
+   },
+   "view": {
+    "type": "quiz",
+    "q": "몇 명이 나올까?",
+    "code": "-- members: (1 가온, NULL) (2 나래, 1) (3 다온, 1) (4 라온, NULL)\nSELECT name FROM members\nWHERE id NOT IN (SELECT referrer_id FROM members);",
+    "options": [
+     {
+      "t": "3명 (나래, 다온, 라온)",
+      "why": "사람이 읽는 뜻으로는 맞다. 하지만 목록에 `NULL`이 있으면 `NOT IN`은 참이 될 수 없다."
+     },
+     {
+      "t": "0명",
+      "ok": true,
+      "why": "`NULL`과 비교한 결과는 UNKNOWN이다. 가온은 거짓, 나머지는 UNKNOWN이라 아무도 남지 않는다."
+     },
+     {
+      "t": "오류",
+      "why": "문법도 자료형도 맞다. 그래서 더 찾기 어렵다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Three-valued Logic",
+   "chapter": "solution",
+   "title": "NULL이 있으면 답은 셋이다",
+   "body": [
+    "`NULL`은 \"값을 모른다\"는 표시다. 모르는 값과의 비교는 결과도 모른다. 그래서 SQL의 조건은 TRUE, FALSE, UNKNOWN 셋 중 하나다. 이것을 **Three-valued Logic**이라고 한다.",
+    "\"없는 것\"을 찾을 때는 `NOT EXISTS`를 쓴다. `EXISTS`는 값을 비교한 결과가 아니라 **row가 있는지**만 보므로 항상 TRUE 아니면 FALSE다.[^pg-notin] 앞의 문장을 `NOT EXISTS`로 바꾸면 3명이 나온다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`WHERE status <> 'paid'`는 `status`가 `NULL`인 row를 **빠뜨린다**. 그 row도 원하면 `status IS DISTINCT FROM 'paid'`를 쓴다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "식",
+     "결과",
+     "`WHERE`에서"
+    ],
+    "rows": [
+     [
+      "`NULL = NULL`",
+      {
+       "t": "UNKNOWN",
+       "tone": "warn"
+      },
+      "버려진다"
+     ],
+     [
+      "`NULL <> 1`",
+      {
+       "t": "UNKNOWN",
+       "tone": "warn"
+      },
+      "버려진다"
+     ],
+     [
+      "`NOT (UNKNOWN)`",
+      {
+       "t": "UNKNOWN",
+       "tone": "warn"
+      },
+      "버려진다. 뒤집어도 참이 되지 않는다"
+     ],
+     [
+      "`TRUE OR UNKNOWN`",
+      {
+       "t": "TRUE",
+       "tone": "ok"
+      },
+      "남는다"
+     ],
+     [
+      "`FALSE AND UNKNOWN`",
+      {
+       "t": "FALSE",
+       "tone": "bad"
+      },
+      "버려진다"
+     ],
+     [
+      "`NULL IS NULL`",
+      {
+       "t": "TRUE",
+       "tone": "ok"
+      },
+      "남는다"
+     ],
+     [
+      "`NULL IS DISTINCT FROM 1`",
+      {
+       "t": "TRUE",
+       "tone": "ok"
+      },
+      "남는다"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Window Function",
+   "chapter": "technique",
+   "title": "GROUP BY는 row를 접고, 윈도우 함수는 row를 남긴다",
+   "body": [
+    "\"상품마다 가격과 그 주문의 합계를 나란히\" 보고 싶다. `GROUP BY`는 group마다 1 row로 접으므로 상품이 사라진다.",
+    "**윈도우 함수(Window Function)**는 row를 그대로 두고, 관련된 row들(window)을 보고 계산한 값을 옆에 붙인다. `OVER` 안의 `PARTITION BY`가 묶는 기준, `ORDER BY`가 그 안의 순서다. 순위, 누적 합, 직전 row와의 차이가 모두 이것으로 된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`WHERE rn = 1`처럼 윈도우 함수 결과로 거르려면 서브쿼리나 CTE로 한 번 감싼다. Logical Processing Order에서 `WHERE`가 먼저이기 때문이다."
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "GROUP BY: 주문마다 1 row",
+      "code": "SELECT order_id, sum(price) AS total\nFROM order_items\nGROUP BY order_id ORDER BY 1;",
+      "out": " order_id | total\n----------+-------\n        1 | 20000\n        2 | 50000\n        3 | 30000\n(3 rows)"
+     },
+     {
+      "name": "윈도우 함수: 상품 row가 그대로",
+      "tone": "ok",
+      "code": "SELECT order_id, product, price,\n  sum(price) OVER (PARTITION BY order_id) AS total,\n  rank() OVER (ORDER BY price DESC) AS rnk\nFROM order_items ORDER BY 1, 2;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "같은 주문의 합계를 row마다 붙인다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "전체에서 가격 순위. 값이 같으면 같은 순위다."
+       }
+      ],
+      "out": " order_id | product | price | total | rnk\n----------+---------+-------+-------+-----\n        1 | 마우스  | 10000 | 20000 |   3\n        1 | 키보드  | 10000 | 20000 |   3\n        2 | 모니터  | 50000 | 50000 |   1\n        3 | 의자    | 30000 | 30000 |   2\n(4 rows)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "결과 디버깅",
+   "chapter": "technique",
+   "title": "row 수로 원인을 좁힌다",
+   "body": [
+    "SQL의 결과가 이상하면 숫자를 보지 말고 **row 수**를 먼저 본다. 집계를 빼고 `SELECT *`로 바꾼 뒤, JOIN을 하나씩 붙이며 `count(*)`가 언제 달라지는지 본다.",
+    "많아졌으면 fan-out, 적어졌으면 INNER JOIN이나 `NULL`이 원인일 때가 많다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`count(*)`는 row 수, `count(column)`은 그 column이 `NULL`이 아닌 row 수다. 둘이 다르면 `NULL`이 있다는 뜻이다."
+   },
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "집계를 뺀 row 수가 예상과 어떻게 다른가?",
+      "options": [
+       [
+        "예상보다 많다",
+        "b"
+       ],
+       [
+        "예상보다 적다",
+        "c"
+       ],
+       [
+        "row 수는 맞는데 값이 다르다",
+        "d"
+       ]
+      ]
+     },
+     "b": {
+      "result": "JOIN fan-out",
+      "why": "JOIN key 하나에 여러 row가 있는 table이 있다. 먼저 집계하거나, 있는지만 볼 거라면 `EXISTS`로 바꾼다.",
+      "tone": "bad"
+     },
+     "c": {
+      "q": "어디에서 줄었나?",
+      "options": [
+       [
+        "JOIN을 붙였을 때",
+        "e"
+       ],
+       [
+        "`NOT IN`이나 `<>` 조건에서",
+        "f"
+       ],
+       [
+        "LEFT JOIN을 썼는데도 줄었다",
+        "g"
+       ]
+      ]
+     },
+     "d": {
+      "result": "NULL 또는 정수 나눗셈",
+      "why": "`AVG`는 `NULL`을 빼고 나눈다. PostgreSQL에서 `7/2`는 3이다. `COALESCE`로 0으로 볼지 정하고, 나눗셈은 numeric으로 바꾼다.",
+      "tone": "warn"
+     },
+     "e": {
+      "result": "INNER JOIN이 짝 없는 row를 버렸다",
+      "why": "주문이 없는 회원도 보여야 하면 `LEFT JOIN`을 쓴다.",
+      "tone": "warn"
+     },
+     "f": {
+      "result": "NULL 비교가 UNKNOWN이 됐다",
+      "why": "`NOT EXISTS`나 `IS DISTINCT FROM`으로 바꾼다.",
+      "tone": "bad"
+     },
+     "g": {
+      "result": "오른쪽 table의 조건을 WHERE에 썼다",
+      "why": "짝이 없는 row는 오른쪽이 `NULL`이라 `WHERE`에서 버려진다. 조건을 `ON`으로 옮긴다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "N+1 vs JOIN",
+   "chapter": "tradeoff",
+   "title": "한 문장으로 쓸까, 나눠서 물을까",
+   "body": [
+    "주문 목록을 읽고 주문마다 상품을 다시 조회하면 쿼리가 1 + N번 나간다. 이것이 **N+1 문제**다. 쿼리 하나하나는 빨라도 네트워크 **RTT(Round Trip Time)**가 N번 쌓인다.",
+    "그렇다고 모든 것을 한 문장에 담는 것도 답은 아니다. 300줄짜리 SQL은 고치기 어렵고, fan-out이 숨기 쉽고, 무거운 계산이 늘리기 어려운 DB에 몰린다. **데이터를 거르고 묶는 일은 SQL에, 화면에 맞추는 일은 애플리케이션에** 두는 것이 무난한 출발점이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`WHERE order_id IN (...)`으로 두 번에 나눠 읽는 방법이 중간 답이다. RTT는 2번이고 fan-out도 없다. ORM의 batch fetch가 이렇게 한다."
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "주문 수 N",
+      "min": 1,
+      "max": 500,
+      "step": 1,
+      "value": 50,
+      "unit": "건"
+     },
+     {
+      "id": "rtt",
+      "label": "RTT",
+      "values": [
+       0.2,
+       0.5,
+       1,
+       2,
+       5
+      ],
+      "value": 1,
+      "unit": "ms"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "N+1: 네트워크 대기",
+      "expr": "(1+n)*rtt",
+      "unit": "ms",
+      "max": 1000,
+      "warn": 50,
+      "bad": 200,
+      "digits": 1
+     },
+     {
+      "label": "IN으로 2번: 네트워크 대기",
+      "expr": "2*rtt",
+      "unit": "ms",
+      "max": 1000,
+      "warn": 50,
+      "bad": 200,
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "(1+n)*rtt > 200",
+      "tone": "bad",
+      "text": "쿼리가 아무리 빨라도 기다리는 시간만 0.2초가 넘는다. 느린 쿼리 로그에는 아무것도 남지 않는다."
+     },
+     {
+      "if": "(1+n)*rtt > 50",
+      "tone": "warn",
+      "text": "개발할 때는 데이터가 적어 안 보인다. 주문이 늘면 그대로 늘어난다."
+     },
+     {
+      "tone": "ok",
+      "text": "지금은 티가 나지 않는다. N을 끝까지 올려 본다."
+     }
+    ],
+    "note": "쿼리 실행 시간은 0으로 두고 RTT만 센 값이다."
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "row가 몇 개인지 말할 수 있으면 틀리지 않는다",
+   "body": [
+    "- **Logical Processing Order**: `FROM` → `WHERE` → `GROUP BY` → `HAVING` → `SELECT` → `ORDER BY` → `LIMIT`.\n- **Fan-out**: 1:N JOIN을 두 방향으로 하면 row가 곱해진다. 먼저 집계하고 JOIN한다.\n- **Three-valued Logic**: `NULL`과의 비교는 UNKNOWN이다. `NOT IN` 대신 `NOT EXISTS`를 쓴다.\n- **Window Function**: row를 남긴 채 합계, 순위, 이전 값을 붙인다.\n- **N+1**: 반복문 안의 쿼리는 `IN`이나 JOIN으로 모은다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 문법보다 \"이 JOIN 뒤에 row가 몇 개가 되는가\"를 먼저 말한다. 그 한마디가 fan-out과 `NULL`을 아는지 보여 준다."
+   },
+   "show": [
+    "admin",
+    "app",
+    {
+     "id": "planner",
+     "pill": "결과가 같으면 순서를 바꾼다",
+     "tone": "info"
+    },
+    {
+     "id": "orders",
+     "pill": "key당 1 row",
+     "tone": "ok"
+    },
+    {
+     "id": "items",
+     "pill": "먼저 집계",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "admin>app",
+    "app>planner",
+    {
+     "from": "planner",
+     "to": "orders",
+     "bend": "y"
+    },
+    {
+     "from": "planner",
+     "to": "items",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "admin",
+      "app",
+      "planner",
+      "orders"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "planner",
+      "items"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    }
+   ]
+  }
+ ]
+}

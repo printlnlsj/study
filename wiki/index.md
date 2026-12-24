@@ -28,8 +28,9 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # 언어
 
+* [SQL](entities/sql.md) - 원하는 결과만 적는 언어 SQL의 처리 순서, JOIN fan-out으로 틀리는 합계, NOT IN과 NULL의 함정, 윈도우 함수, SQL Injection까지.
 * [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
-* [Python](entities/python.md) - GIL과 이벤트 루프가 동작하는 방법, 서버가 통째로 멈추는 코드, 기다리는 일과 계산하는 일에 맞는 동시 실행을 고르는 기준.
+* [Python](entities/python.md) - GIL과 이벤트 루프의 동작 원리, 이벤트 루프를 막는 blocking call, I/O bound와 CPU bound에 맞는 concurrency 모델을 고르는 기준.
 * [JavaScript](entities/javascript.md) - Event Loop와 비동기, 클로저, 참조와 this로 이해하고 Browser API, Node.js, 보안, 최신 ECMAScript까지 정리한 JavaScript.
 * [TypeScript](entities/typescript.md) - 실행 전에 타입 오류를 찾고 실행할 때는 타입이 사라지는 TypeScript의 원리와 타입 문법, tsconfig, Runtime Validation, 7.x Native Compiler까지.
 
@@ -50,5 +51,5 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # AI·데이터 도구
 
-* [LangChain](entities/langchain.md) - 회사마다 다른 LLM 호출을 한 모양으로 맞추고, 도구를 쓰는 에이전트의 반복을 대신 돌려주는 프레임워크와 그 값.
+* [LangChain](entities/langchain.md) - provider마다 다른 LLM API를 공통 인터페이스로 맞추고, tool을 쓰는 agent loop를 대신 돌려주는 프레임워크와 그 트레이드오프.
 * [LangGraph](entities/langgraph.md) - AI의 일하는 순서를 상태, 노드, 엣지로 그리고, 꺼져도 이어서 실행하고, 중간에 사람의 확인을 받는 실행기.
