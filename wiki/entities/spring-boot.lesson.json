@@ -1,0 +1,873 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "rows",
+   "label": "exception 뒤에 남은 orders row (예시 앱)",
+   "unit": "건"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청 · 호출"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "SQL"
+  },
+  {
+   "kind": "static",
+   "label": "Bean 등록 · 주입"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Auto-configuration이 Bean을 만드는 조건과 물러나는 조건을 말한다",
+   "step": 2
+  },
+  {
+   "text": "요청이 Filter, Interceptor, Controller, AOP를 지나는 순서를 말한다",
+   "step": 4
+  },
+  {
+   "text": "self-invocation에서 @Transactional이 걸리지 않는 이유와 고치는 법을 설명한다",
+   "step": 7
+  },
+  {
+   "text": "checked exception의 기본 rollback 규칙을 말한다",
+   "step": 8
+  },
+  {
+   "text": "트랜잭션 안의 외부 호출이 커넥션 풀을 고갈시키는 과정을 계산한다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "jar": {
+   "type": "block",
+   "color": "sky",
+   "x": -0.6,
+   "y": 0,
+   "h": 24,
+   "label": "classpath",
+   "sub": "starter가 넣은 jar"
+  },
+  "auto": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.4,
+   "y": 0,
+   "label": "Auto-configuration",
+   "sub": "@Conditional 검사"
+  },
+  "zone": {
+   "type": "zone",
+   "x": 8,
+   "y": 0,
+   "w": 3.4,
+   "d": 6.6,
+   "label": "ApplicationContext"
+  },
+  "pool": {
+   "type": "block",
+   "color": "teal",
+   "x": 8,
+   "y": -2.4,
+   "h": 30,
+   "label": "HikariDataSource"
+  },
+  "txm": {
+   "type": "block",
+   "color": "teal",
+   "x": 8,
+   "y": 0,
+   "h": 30,
+   "label": "TransactionManager"
+  },
+  "mvc": {
+   "type": "block",
+   "color": "teal",
+   "x": 8,
+   "y": 2.4,
+   "h": 30,
+   "label": "DispatcherServlet"
+  },
+  "mine": {
+   "type": "card",
+   "x": 3.6,
+   "y": -5,
+   "title": "내가 만든 Bean이 있으면",
+   "lines": [
+    "@ConditionalOnMissingBean",
+    "→ 기본 Bean은 만들지 않는다"
+   ]
+  },
+  "ctrl": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0.4,
+   "y": 0,
+   "label": "OrderController"
+  },
+  "svc": {
+   "type": "block",
+   "color": "violet",
+   "x": 4.4,
+   "y": 0,
+   "label": "OrderService"
+  },
+  "repo": {
+   "type": "block",
+   "color": "sky",
+   "x": 8.4,
+   "y": 0,
+   "label": "OrderRepository"
+  },
+  "ctx": {
+   "type": "zone",
+   "x": 4.4,
+   "y": 0,
+   "w": 11.2,
+   "d": 3.6,
+   "label": "ApplicationContext"
+  },
+  "users": {
+   "type": "crowd",
+   "x": -2.6,
+   "y": 0,
+   "label": "Client"
+  },
+  "proxy": {
+   "type": "block",
+   "color": "amber",
+   "x": 4,
+   "y": 0,
+   "label": "Proxy",
+   "sub": "OrderService$$SpringCGLIB"
+  },
+  "target": {
+   "type": "block",
+   "color": "violet",
+   "x": 7.6,
+   "y": 0,
+   "label": "OrderService",
+   "sub": "실제 객체"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 11.2,
+   "y": 0,
+   "label": "DB"
+  },
+  "web": {
+   "type": "block",
+   "color": "slate",
+   "x": 0.8,
+   "y": 0,
+   "label": "Filter · MVC",
+   "sub": "Controller까지"
+  }
+ },
+ "steps": [
+  {
+   "short": "Spring과 Spring Boot",
+   "chapter": "background",
+   "title": "Spring Boot는 Spring Framework 설정을 대신 적어 준다",
+   "body": [
+    "**Spring Framework**는 객체를 만들어 서로 이어 주고 트랜잭션, 웹, 데이터 접근을 돕는 프레임워크다. 대신 무엇을 어떻게 만들지 설정을 직접 적어야 했다.",
+    "**Spring Boot**는 그 위에서 세 가지를 더한다. 버전이 맞는 라이브러리 묶음(**starter**), 설정을 자동으로 채우는 **Auto-configuration**, 서버까지 넣어 `java -jar`로 실행하는 **executable jar**다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Spring Boot가 새로운 웹 프레임워크인 것은 아니다. 요청을 처리하는 것은 여전히 Spring Framework의 Spring MVC다."
+   },
+   "changes": [
+    "+ starter",
+    "+ Auto-configuration",
+    "+ embedded Tomcat"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Spring Framework만 쓸 때",
+      "tone": "warn",
+      "code": "@Configuration\n@EnableTransactionManagement\nclass DataConfig {\n  @Bean DataSource dataSource() { /* URL, 계정, 풀 크기 */ }\n  @Bean LocalContainerEntityManagerFactoryBean emf(DataSource ds) { /* JPA 설정 */ }\n  @Bean PlatformTransactionManager tx(EntityManagerFactory emf) {\n    return new JpaTransactionManager(emf);\n  }\n}\n// 여기에 DispatcherServlet 등록과 Tomcat 배포가 더 필요하다",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "어느 프로젝트에서나 거의 같은 코드를 다시 쓴다."
+       }
+      ]
+     },
+     {
+      "name": "Spring Boot",
+      "tone": "ok",
+      "code": "// build.gradle\nimplementation 'org.springframework.boot:spring-boot-starter-webmvc'\nimplementation 'org.springframework.boot:spring-boot-starter-data-jpa'\n\n// ShopApplication.java\n@SpringBootApplication\npublic class ShopApplication {\n  public static void main(String[] args) {\n    SpringApplication.run(ShopApplication.class, args);\n  }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "이 starter가 HikariCP와 Hibernate를 가져오고, 위의 Bean들은 Auto-configuration이 만든다."
+       },
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "`@Configuration` + component scan + `@EnableAutoConfiguration`을 합친 annotation이다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Auto-configuration",
+   "chapter": "solution",
+   "title": "Auto-configuration은 조건이 맞을 때만 Bean을 만든다",
+   "body": [
+    "**Auto-configuration**은 classpath에 있는 jar와 이미 등록된 Bean을 보고 필요한 Bean을 등록하는 기능이다.[^autoconfig] \"HikariCP가 있고, 내가 만든 `DataSource`가 없으면 `HikariDataSource`를 만든다\"처럼 조건이 붙어 있다.",
+    "조건은 `@ConditionalOnClass`, `@ConditionalOnMissingBean`, `@ConditionalOnProperty` 같은 annotation이다. 그래서 **같은 타입의 Bean을 직접 등록하면 기본 Bean은 물러난다**(back off)."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "왜 이 Bean이 생겼는지, 왜 안 생겼는지 모르겠으면 `--debug`로 실행한다. 조건마다 통과 여부를 적은 **conditions report**가 나온다.[^autoconfig]"
+   },
+   "changes": [
+    "+ @ConditionalOnClass",
+    "+ @ConditionalOnMissingBean"
+   ],
+   "show": [
+    "zone",
+    "jar",
+    "auto",
+    "pool",
+    "txm",
+    "mvc",
+    "mine"
+   ],
+   "links": [
+    "jar>auto",
+    "auto>pool",
+    "auto>txm",
+    "auto>mvc"
+   ],
+   "flows": [
+    {
+     "route": [
+      "jar",
+      "auto",
+      "pool"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "jar",
+      "auto",
+      "txm"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "jar",
+      "auto",
+      "mvc"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "DI와 Bean",
+   "chapter": "solution",
+   "title": "의존성 주입(DI): ApplicationContext가 Bean을 만들고 이어 준다",
+   "body": [
+    "**Bean**은 Spring이 만들고 관리하는 객체다. Bean을 담아 두는 컨테이너가 **ApplicationContext**다. `@Component`, `@Service`, `@Repository`, `@Controller`가 붙은 클래스나 `@Bean` method가 돌려준 객체가 Bean이 된다.",
+    "**의존성 주입(Dependency Injection, DI)**은 필요한 객체를 스스로 `new` 하지 않고 밖에서 받는 것이다. Spring은 constructor의 파라미터 타입을 보고 맞는 Bean을 넣는다. 공식 문서도 constructor injection을 권한다.[^di]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Bean의 기본 scope는 **singleton**이다. ApplicationContext 안에 객체가 하나뿐이고 모든 요청 스레드가 함께 쓴다.[^scopes] 요청마다 다른 값을 필드에 두면 race condition이 생긴다."
+   },
+   "changes": [
+    "+ ApplicationContext",
+    "+ constructor injection"
+   ],
+   "show": [
+    "ctx",
+    {
+     "id": "ctrl",
+     "pill": "singleton"
+    },
+    {
+     "id": "svc",
+     "pill": "singleton"
+    },
+    {
+     "id": "repo",
+     "pill": "singleton"
+    }
+   ],
+   "links": [
+    {
+     "from": "repo",
+     "to": "svc",
+     "label": "inject"
+    },
+    {
+     "from": "svc",
+     "to": "ctrl",
+     "label": "inject"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "repo",
+      "svc"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "svc",
+      "ctrl"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "요청 처리 순서",
+   "chapter": "solution",
+   "title": "요청은 Filter → DispatcherServlet → Interceptor → Controller → AOP 순서로 들어간다",
+   "body": [
+    "**Filter**는 Servlet 컨테이너(Tomcat)의 것이라 Spring MVC보다 바깥에 있다. **DispatcherServlet**은 모든 요청을 받아 맞는 Controller method를 찾아 부르는 Spring MVC의 입구다. **Interceptor**는 DispatcherServlet 안에서 Controller 앞뒤에 끼어든다.",
+    "**AOP**는 웹과 상관없이 Bean의 method 호출에 끼어든다. `@Transactional`도 여기서 동작한다. 나갈 때는 거꾸로 돌아온다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`@RestControllerAdvice`는 DispatcherServlet 안에서 난 exception만 받는다. **Filter에서 던진 exception은 받지 못한다.** 예시 앱에서 같은 exception을 Controller에서 던지면 404, Filter에서 던지면 500이 나왔다."
+   },
+   "changes": [
+    "+ Filter",
+    "+ Interceptor",
+    "+ AOP"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Client",
+     "Filter",
+     "DispatcherServlet",
+     "Controller",
+     {
+      "t": "Service",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "from": "Client",
+      "to": "Filter",
+      "text": "`POST /orders`"
+     },
+     {
+      "from": "Filter",
+      "to": "DispatcherServlet",
+      "text": "`chain.doFilter()`"
+     },
+     {
+      "at": "DispatcherServlet",
+      "text": "Interceptor `preHandle`"
+     },
+     {
+      "from": "DispatcherServlet",
+      "to": "Controller",
+      "text": "JSON 변환, `@Valid` 검사 뒤 호출"
+     },
+     {
+      "from": "Controller",
+      "to": "Service",
+      "text": "AOP proxy를 거쳐 호출",
+      "tone": "info"
+     },
+     {
+      "from": "Service",
+      "to": "Controller",
+      "text": "결과 (commit 뒤)",
+      "tone": "ok"
+     },
+     {
+      "from": "Controller",
+      "to": "DispatcherServlet",
+      "text": "반환값을 JSON으로"
+     },
+     {
+      "at": "DispatcherServlet",
+      "text": "`postHandle` → `afterCompletion`"
+     },
+     {
+      "from": "DispatcherServlet",
+      "to": "Filter",
+      "text": "exception이었다면 `@RestControllerAdvice`가 만든 response",
+      "tone": "warn"
+     },
+     {
+      "from": "Filter",
+      "to": "Client",
+      "text": "`201 Created`",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "@Transactional proxy",
+   "chapter": "solution",
+   "title": "@Transactional은 proxy가 처리한다",
+   "body": [
+    "**트랜잭션(Transaction)**은 여러 SQL을 전부 반영(commit)하거나 전부 취소(rollback)하는 단위다. `@Transactional`은 표시일 뿐이고, 일을 하는 것은 **proxy**다.",
+    "Spring은 `OrderService`를 상속한 proxy 객체를 만들어 원래 객체 대신 주입한다. 예시 앱에서 `service.getClass()`를 찍으면 `OrderService$$SpringCGLIB$$0`이 나온다. 이 proxy가 method를 부르기 전에 트랜잭션을 열고, 끝나면 commit이나 rollback을 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`@Async`, `@Cacheable`, `@Retryable`, `@PreAuthorize`도 같은 proxy 방식이다. 하나를 이해하면 나머지의 함정도 같이 풀린다."
+   },
+   "changes": [
+    "+ CGLIB proxy",
+    "+ BEGIN / COMMIT"
+   ],
+   "show": [
+    "ctrl",
+    {
+     "id": "proxy",
+     "pill": "BEGIN … COMMIT",
+     "tone": "ok"
+    },
+    "target",
+    "db"
+   ],
+   "links": [
+    "ctrl>proxy",
+    "proxy>target",
+    "target>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "ctrl",
+      "proxy",
+      "target"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "target",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "rollback 퀴즈 1",
+   "chapter": "problem",
+   "title": "exception이 났는데 orders에 row가 몇 건 남을까?",
+   "body": [
+    "남는다. `importAll()`이 부른 `place()`는 `this.place()`다. **proxy를 거치지 않고** 실제 객체의 method를 바로 불렀으므로 트랜잭션을 여는 코드가 실행되지 않는다. 이것이 **self-invocation** 문제다.",
+    "트랜잭션이 없으니 `save()`가 자기 트랜잭션으로 바로 commit했고, 그 뒤의 exception은 되돌릴 것이 없다. 로그에 찍어 보면 `tx active = false`다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "오류도 경고도 없다. 공식 문서는 이 method가 `@Transactional`이어도 \"실제 트랜잭션으로 이어지지 않는다\"고 적는다.[^txann]"
+   },
+   "changes": [
+    "~ rollback되지 않음"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 1,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "Controller가 `service.importAll()`을 불렀다. exception이 난 뒤 `orders`의 row는?",
+    "code": "@Service\npublic class OrderService {\n  public void importAll() {\n    place(\"keyboard\");\n  }\n\n  @Transactional\n  public void place(String product) {\n    orders.save(new Order(product, 1));\n    throw new IllegalStateException(\"재고 없음\");\n  }\n}",
+    "options": [
+     {
+      "t": "0건. `@Transactional`이 rollback한다",
+      "why": "`importAll()`을 거치지 않고 Controller가 `place()`를 바로 불렀다면 0건이 맞다. 여기서는 같은 객체 안에서 불렀다."
+     },
+     {
+      "t": "1건. 그대로 남는다",
+      "ok": true,
+      "why": "`this.place()`는 proxy를 지나지 않는다. 트랜잭션이 없으므로 `save()`는 그 자리에서 commit된다."
+     },
+     {
+      "t": "`TransactionRequiredException`이 나고 0건",
+      "why": "트랜잭션이 없다고 알려 주는 것은 아무것도 없다. `save()`는 자기 트랜잭션을 따로 열어 성공한다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "self-invocation 해결",
+   "chapter": "solution",
+   "title": "self-invocation은 호출이 proxy를 지나게 고친다",
+   "body": [
+    "가장 단순한 방법은 트랜잭션이 필요한 method를 **다른 Bean으로 옮기는 것**이다. 주입받은 Bean은 proxy이므로 그 호출은 반드시 proxy를 지난다.",
+    "`importAll()` 자체가 한 단위로 묶여야 한다면 `importAll()`에 `@Transactional`을 붙인다. 코드 일부만 묶고 싶으면 `TransactionTemplate`으로 직접 연다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`private`이나 `final` method도 proxy가 override할 수 없어 걸리지 않는다.[^proxying] `@PostConstruct` 안에서 부르는 것도 기대하면 안 된다.[^txann]"
+   },
+   "changes": [
+    "~ 남은 row 1건 → 0건"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": "@Service\npublic class OrderService {\n  public void importAll() {\n    place(\"keyboard\");      // this.place()\n  }\n  @Transactional\n  public void place(String product) { ... }\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "실제 객체가 자기 method를 부른다. proxy는 이 호출을 모른다."
+       }
+      ],
+      "out": "tx active = false\n남은 주문 1건",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "@Service\npublic class OrderImporter {\n  private final OrderService orders;   // proxy가 주입된다\n\n  public OrderImporter(OrderService orders) {\n    this.orders = orders;\n  }\n  public void importAll() {\n    orders.place(\"keyboard\");\n  }\n}",
+      "notes": [
+       {
+        "line": 9,
+        "tone": "ok",
+        "text": "다른 Bean을 거치므로 proxy가 트랜잭션을 열고, exception이 나면 rollback한다."
+       }
+      ],
+      "out": "tx active = true\n남은 주문 0건",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "rollback 퀴즈 2",
+   "chapter": "problem",
+   "title": "이번에는 proxy를 지났다. IOException이 나면?",
+   "body": [
+    "1건이 남는다. Spring의 기본값은 **unchecked exception**(`RuntimeException`과 `Error`)에서만 rollback하는 것이다. `IOException` 같은 **checked exception**은 commit한다.[^rollback]",
+    "`@Transactional(rollbackFor = Exception.class)`을 붙이면 0건이 된다. 매번 붙이기 싫으면 `@EnableTransactionManagement(rollbackOn = ALL_EXCEPTIONS)`로 전체 기본값을 바꾼다. 공식 문서도 이쪽을 권한다.[^txann]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "exception을 `catch`하고 삼켜도 commit된다. proxy에게는 method가 정상으로 끝난 것으로 보인다."
+   },
+   "changes": [
+    "~ checked exception → commit"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 1,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "Controller가 `placeChecked()`를 바로 불렀다. exception이 난 뒤 `orders`의 row는?",
+    "code": "@Transactional\npublic void placeChecked(String product) throws IOException {\n  orders.save(new Order(product, 1));\n  throw new IOException(\"결제 서버 응답 없음\");\n}",
+    "options": [
+     {
+      "t": "0건. exception이 밖으로 나갔으니 rollback한다",
+      "why": "`RuntimeException`이었다면 맞다. 기본 규칙은 checked exception을 다르게 다룬다."
+     },
+     {
+      "t": "1건. commit된다",
+      "ok": true,
+      "why": "기본 rollback 대상은 `RuntimeException`과 `Error`뿐이다. `IOException`은 checked exception이라 commit된다."
+     },
+     {
+      "t": "`UnexpectedRollbackException`이 나고 0건",
+      "why": "그 exception은 안쪽 트랜잭션이 rollback-only로 표시했는데 바깥이 commit하려 할 때 난다. 여기에는 트랜잭션이 하나뿐이다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "커넥션 풀 고갈",
+   "chapter": "problem",
+   "title": "트랜잭션 안에서 외부 API를 부르면 커넥션 풀이 고갈된다",
+   "body": [
+    "**커넥션 풀(Connection Pool)**은 DB 커넥션을 미리 열어 두고 빌려주는 곳이다. Spring Boot는 **HikariCP**를 쓰고 기본 크기는 10이다.[^hikari] 트랜잭션은 끝날 때까지 커넥션 하나를 붙잡는다.",
+    "필요한 커넥션 수는 `초당 요청 수 × 붙잡는 시간(초)`이다. SQL은 20ms인데 트랜잭션 안에서 500ms짜리 결제 API를 기다리면 520ms를 붙잡는다. 아래에서 외부 API 시간을 0으로 내려 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "외부 호출은 트랜잭션 **밖으로** 뺀다. 풀을 키우는 것은 그다음이다. 커넥션이 너무 많으면 DB가 느려진다.[^poolsize]"
+   },
+   "changes": [
+    "~ 커넥션 점유 20ms → 520ms"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "rps",
+      "label": "초당 요청",
+      "min": 10,
+      "max": 300,
+      "step": 10,
+      "value": 100,
+      "unit": "건"
+     },
+     {
+      "id": "sql",
+      "label": "SQL 시간",
+      "min": 5,
+      "max": 100,
+      "step": 5,
+      "value": 20,
+      "unit": "ms"
+     },
+     {
+      "id": "api",
+      "label": "트랜잭션 안의 외부 API",
+      "min": 0,
+      "max": 2000,
+      "step": 50,
+      "value": 500,
+      "unit": "ms"
+     },
+     {
+      "id": "pool",
+      "label": "maximumPoolSize",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "value": 10,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "커넥션 하나를 붙잡는 시간",
+      "expr": "sql+api",
+      "unit": "ms",
+      "max": 2100,
+      "warn": 200,
+      "bad": 500,
+      "digits": 0
+     },
+     {
+      "label": "필요한 커넥션",
+      "expr": "rps*(sql+api)/1000",
+      "unit": "개",
+      "max": 100,
+      "warn": "pool*0.7",
+      "bad": "pool",
+      "digits": 1
+     },
+     {
+      "label": "이 풀이 감당하는 요청",
+      "expr": "pool*1000/(sql+api)",
+      "unit": "건/초",
+      "max": 1000,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "rps*(sql+api)/1000 > pool && api > 0",
+      "tone": "bad",
+      "text": "풀이 모자란다. 뒤에 온 요청은 기다리다가 `Connection is not available, request timed out`으로 실패한다. 외부 API를 트랜잭션 밖으로 빼면 어떻게 되는지 0ms로 내려 본다."
+     },
+     {
+      "if": "rps*(sql+api)/1000 > pool",
+      "tone": "bad",
+      "text": "SQL만으로도 풀이 모자란다. 쿼리를 빠르게 하거나 DB가 감당하는 만큼 풀을 늘린다."
+     },
+     {
+      "if": "rps*(sql+api)/1000 > pool*0.7",
+      "tone": "warn",
+      "text": "평균으로는 버티지만 요청이 몰리면 바로 기다린다."
+     },
+     {
+      "tone": "ok",
+      "text": "여유가 있다. 붙잡는 시간이 짧으면 작은 풀로도 충분하다."
+     }
+    ],
+    "note": "요청마다 트랜잭션 하나, 요청이 고르게 온다고 가정한 평균 계산"
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "Auto-configuration과 proxy의 트레이드오프",
+   "body": [
+    "Spring Boot는 적게 쓰고 많이 얻는다. 대신 눈에 보이지 않는 곳에서 많은 일이 일어난다. 문제가 났을 때 볼 곳을 알고 있어야 한다.",
+    "짧게 살고 자주 켜지는 함수나 아주 작은 도구라면 시작 시간과 메모리가 부담이다. 그때는 더 가벼운 도구나 GraalVM native image를 견준다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"알아서 된다\"는 말로 끝내지 않는다. 어떤 조건으로 생긴 Bean인지, 호출이 proxy를 지나는지 두 가지만 물어도 문제 대부분이 좁혀진다. (추론)"
+   },
+   "changes": [
+    "~ 편리함 ↔ 보이지 않는 동작"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "얻는 것",
+     "치르는 것",
+     "확인하는 방법"
+    ],
+    "rows": [
+     [
+      "설정 없이 Bean이 생긴다",
+      {
+       "t": "왜 생겼는지 안 보인다",
+       "tone": "warn"
+      },
+      "`--debug`의 conditions report"
+     ],
+     [
+      "annotation 하나로 트랜잭션",
+      {
+       "t": "self-invocation이면 조용히 안 걸린다",
+       "tone": "bad"
+      },
+      "`isActualTransactionActive()` 로그, rollback 테스트"
+     ],
+     [
+      "starter가 버전을 맞춘다",
+      {
+       "t": "major 업그레이드가 한꺼번에 온다",
+       "tone": "warn"
+      },
+      "release notes, properties migrator"
+     ],
+     [
+      "Spring MVC, JPA가 켜져 있다",
+      {
+       "t": "원치 않는 기본값도 켜진다. 예: `open-in-view=true`",
+       "tone": "warn"
+      },
+      "시작할 때의 WARN 로그"
+     ],
+     [
+      "jar 하나로 실행",
+      {
+       "t": "시작이 느리고 메모리를 쓴다",
+       "tone": "warn"
+      },
+      "jar extract, AOT cache, native image"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Auto-configuration, Bean, proxy, 커넥션 풀",
+   "body": [
+    "- **Auto-configuration**: 조건이 맞으면 Bean을 만들고, 내가 만든 Bean이 있으면 물러난다.\n- **DI**: constructor로 받는다. singleton Bean의 필드에 요청 값을 두지 않는다.\n- **요청 순서**: Filter → DispatcherServlet → Interceptor → Controller → AOP proxy → Service.\n- **`@Transactional`**: proxy를 지나는 호출에만 걸린다. checked exception은 기본이 commit이다.\n- **커넥션 풀**: 트랜잭션은 짧게, 외부 호출은 밖에서."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 `@Transactional`을 물으면 proxy → self-invocation → checked exception → 커넥션 점유 시간 순서로 말하면 이야기가 이어진다."
+   },
+   "changes": [
+    "~ 실패한 주문 row 0건"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "web",
+    {
+     "id": "proxy",
+     "pill": "트랜잭션",
+     "tone": "ok"
+    },
+    "target",
+    {
+     "id": "db",
+     "pill": "HikariCP 10개",
+     "tone": "info"
+    }
+   ],
+   "links": [
+    "users>web",
+    "web>proxy",
+    "proxy>target",
+    "target>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "web",
+      "proxy",
+      "target"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "target",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}

@@ -57,7 +57,7 @@
 
 ### 백엔드
 
-- [ ] Spring Boot
+- [x] Spring Boot
 - [ ] Spring Security
 - [ ] JPA와 Hibernate (Querydsl)
 - [ ] MyBatis
