@@ -22,7 +22,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # 인증·보안
 
-* [SSO와 SAML](concepts/saml-sso.md) - 한 번 로그인해 여러 서비스를 쓰는 SSO가 SAML로 동작하는 순서와, 증명서 검증과 쿠키에서 자주 막히는 지점.
+* [SSO와 SAML](concepts/saml-sso.md) - 한 번 로그인해 여러 서비스를 쓰는 SSO가 SAML로 동작하는 순서와, Assertion 검증, SameSite 쿠키, 인증서 교체, OIDC와의 비교까지.
 * [RBAC](concepts/rbac.md) - 사람과 권한 사이에 역할을 두어 권한을 관리하고, 서버에서 요청마다 확인하고, 회수가 제때 듣게 만드는 방법.
 * [의존성 취약점 관리](concepts/dependency-security.md) - 앱에 들어온 남의 코드에서 취약점을 찾아 배포를 막고, 버전 올리기부터 예외 처리까지 순서대로 고치는 방법.
 
