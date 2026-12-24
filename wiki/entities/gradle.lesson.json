@@ -1,0 +1,876 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "run",
+   "label": "실제로 실행한 task (실습)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "실행 순서"
+  },
+  {
+   "kind": "static",
+   "label": "dependency"
+  },
+  {
+   "kind": "cache",
+   "label": "cache에서 가져온 output"
+  },
+  {
+   "kind": "write",
+   "label": "output 저장"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Initialization, Configuration, Execution phase를 구분한다",
+   "step": 3
+  },
+  {
+   "text": "UP-TO-DATE와 FROM-CACHE의 차이를 말한다",
+   "step": 7
+  },
+  {
+   "text": "input을 선언하지 않은 task가 왜 위험한지 설명한다",
+   "step": 6
+  },
+  {
+   "text": "implementation과 api 중 하나를 이유를 대고 고른다",
+   "step": 8
+  },
+  {
+   "text": "version conflict를 찾아 고치는 순서를 말한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "dev": {
+   "type": "device",
+   "x": -1,
+   "y": 0,
+   "label": "내 노트북"
+  },
+  "gr": {
+   "type": "block",
+   "color": "teal",
+   "x": 3,
+   "y": 0,
+   "label": "Gradle",
+   "sub": "./gradlew build"
+  },
+  "repo": {
+   "type": "db",
+   "color": "amber",
+   "x": 7,
+   "y": -2,
+   "label": "Maven Central",
+   "sub": "라이브러리 jar"
+  },
+  "jar": {
+   "type": "db",
+   "color": "indigo",
+   "x": 7,
+   "y": 2,
+   "h": 28,
+   "label": "app.jar",
+   "sub": "build/libs"
+  },
+  "comp": {
+   "type": "block",
+   "color": "indigo",
+   "x": -1,
+   "y": 0,
+   "label": "compileJava"
+  },
+  "cls": {
+   "type": "block",
+   "color": "slate",
+   "x": 2,
+   "y": 0,
+   "label": "classes"
+  },
+  "tjar": {
+   "type": "block",
+   "color": "teal",
+   "x": 5.4,
+   "y": -2,
+   "label": "jar"
+  },
+  "test": {
+   "type": "block",
+   "color": "amber",
+   "x": 5.4,
+   "y": 2,
+   "label": "test"
+  },
+  "build": {
+   "type": "block",
+   "color": "violet",
+   "x": 8.8,
+   "y": 0,
+   "label": "build"
+  },
+  "ci": {
+   "type": "block",
+   "color": "violet",
+   "x": 0,
+   "y": -2.2,
+   "label": "CI",
+   "sub": "main 브랜치 build"
+  },
+  "rc": {
+   "type": "db",
+   "color": "coral",
+   "x": 4.4,
+   "y": 0,
+   "label": "remote build cache",
+   "sub": "key = input의 hash"
+  },
+  "me": {
+   "type": "device",
+   "x": 8.6,
+   "y": 2.2,
+   "label": "내 노트북"
+  }
+ },
+ "steps": [
+  {
+   "short": "build",
+   "chapter": "background",
+   "title": "빌드는 task 여러 개를 순서대로 실행하는 일이다",
+   "body": [
+    "Java 파일이 실행할 수 있는 jar가 되려면 라이브러리를 내려받고, compile하고, 테스트하고, 묶어야 한다. 이 일을 사람마다 손으로 하면 순서와 버전이 달라진다. **Gradle**은 이 과정을 코드로 적어 두고 자동으로 실행하는 build tool이다.",
+    "`./gradlew`는 **Gradle Wrapper**다. 프로젝트에 적힌 버전의 Gradle을 내려받아 실행하는 script라서, 모두가 같은 버전으로 빌드한다.[^wrapper]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Gradle이 실행하는 일의 단위가 **task**다. `compileJava`, `test`, `jar`가 모두 task다."
+   },
+   "changes": [
+    "+ Gradle Wrapper",
+    "+ Maven Central"
+   ],
+   "metrics": {
+    "run": {
+     "v": 9,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    "dev",
+    {
+     "id": "gr",
+     "pill": "task 9개 실행",
+     "tone": "info"
+    },
+    "repo",
+    "jar"
+   ],
+   "links": [
+    "dev>gr",
+    {
+     "from": "gr",
+     "to": "repo",
+     "bend": "y"
+    },
+    {
+     "from": "gr",
+     "to": "jar",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "gr"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "repo",
+      "gr"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "gr",
+      "jar"
+     ],
+     "kind": "write",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "phase 3개",
+   "chapter": "background",
+   "title": "빌드는 Initialization, Configuration, Execution 순서로 돈다",
+   "body": [
+    "**Initialization phase**는 `settings.gradle.kts`를 읽어 어떤 project가 있는지 정한다. **Configuration phase**는 모든 project의 `build.gradle.kts`를 실행해 task graph를 만든다. **Execution phase**는 요청한 task와 그 앞에 필요한 task만 실행한다.[^lifecycle]",
+    "그래서 `build.gradle.kts`는 \"빌드할 때 하는 일\"이 아니라 \"**무슨 일을 할지 준비하는 코드**\"다. 실제로 하는 일은 task의 action, 곧 `doLast { }` 안에 적는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`build.gradle.kts`의 맨 바깥에 DB 조회나 HTTP 호출을 적으면, 어떤 task를 실행하든 매번 실행된다. IDE가 project를 불러올 때도 마찬가지다."
+   },
+   "changes": [
+    "+ settings.gradle.kts",
+    "+ build.gradle.kts"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "",
+    "ticks": [
+     0,
+     2,
+     5,
+     10
+    ],
+    "labels": {
+     "0": "시작",
+     "2": "",
+     "5": "",
+     "10": "시간 →"
+    },
+    "title": "`./gradlew :app:test`를 쳤을 때 (길이는 예시)",
+    "panels": [
+     {
+      "lanes": [
+       {
+        "label": "Initialization",
+        "bars": [
+         [
+          0,
+          2,
+          "settings",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "Configuration",
+        "bars": [
+         [
+          2,
+          3.5,
+          ":core",
+          "warn"
+         ],
+         [
+          3.5,
+          5,
+          ":app",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "Execution",
+        "bars": [
+         [
+          5,
+          7,
+          "compileJava",
+          "ok"
+         ],
+         [
+          7,
+          10,
+          "test",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        5,
+        "Configuration phase가 끝나면 task graph가 완성된다",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Configuration phase",
+   "chapter": "problem",
+   "title": "./gradlew help만 실행하면 무엇이 출력될까?",
+   "body": [
+    "task를 등록하는 방법은 두 가지다. `tasks.register`는 이름만 적어 두고, `tasks.create`는 바로 만든다. `help`는 아래의 두 task와 아무 관계가 없는 내장 task다.",
+    "세 `println`이 각각 어느 phase의 코드인지 먼저 나눠 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "직접 만드는 task는 늘 `tasks.register`로 등록한다. 쓰지 않는 task의 설정 비용이 없다. 이 방식을 task configuration avoidance라고 한다.[^avoid]"
+   },
+   "changes": [
+    "+ task 2개"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "출력되는 것은?",
+    "code": "tasks.register(\"hello\") {\n    println(\"A\")\n    doLast { println(\"B\") }\n}\n\ntasks.create(\"eager\") {\n    println(\"C\")\n}",
+    "options": [
+     {
+      "t": "아무것도 출력되지 않는다",
+      "why": "`help`만 요청했으니 그럴 것 같지만, `tasks.create`의 block은 Configuration phase에 바로 실행된다."
+     },
+     {
+      "t": "C만 출력된다",
+      "ok": true,
+      "why": "`create`는 바로 설정되어 C가 나온다. `register`는 그 task가 필요할 때만 설정되므로 A가 나오지 않는다. B는 `hello`가 실행될 때만 나온다."
+     },
+     {
+      "t": "A와 C가 출력된다",
+      "why": "예전 방식이라면 맞다. `register`는 lazy라서 `hello`를 요청하지 않으면 block을 실행하지 않는다."
+     },
+     {
+      "t": "A, B, C 모두 출력된다",
+      "why": "B는 `doLast` 안에 있어 Execution phase의 코드다. `hello`를 실행하지 않았으니 나올 수 없다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "task graph",
+   "chapter": "solution",
+   "title": "task graph가 실행할 것과 순서를 정한다",
+   "body": [
+    "`build`를 요청하면 Gradle은 그 task가 의존하는 task를 거꾸로 따라간다. `build`는 `jar`와 `test`가 필요하고, 둘은 compile된 class가 필요하다. 이 관계가 **task graph**다. 방향이 있고 순환이 없는 **DAG(Directed Acyclic Graph)**다.",
+    "순서를 직접 적는 일은 드물다. 한 task의 output을 다른 task의 input으로 연결하면 의존 관계가 저절로 생긴다.[^incremental]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`./gradlew build --task-graph`는 실행하지 않고 graph만 보여 준다.[^rn91] `test`만 빼려면 `-x test`를 붙인다."
+   },
+   "changes": [
+    "+ task graph"
+   ],
+   "show": [
+    {
+     "id": "comp",
+     "pill": "1"
+    },
+    {
+     "id": "cls",
+     "pill": "2"
+    },
+    {
+     "id": "tjar",
+     "pill": "3"
+    },
+    {
+     "id": "test",
+     "pill": "3"
+    },
+    {
+     "id": "build",
+     "pill": "요청한 task",
+     "tone": "info"
+    }
+   ],
+   "links": [
+    "comp>cls",
+    {
+     "from": "cls",
+     "to": "tjar",
+     "bend": "y"
+    },
+    {
+     "from": "cls",
+     "to": "test",
+     "bend": "y"
+    },
+    {
+     "from": "tjar",
+     "to": "build",
+     "bend": "x"
+    },
+    {
+     "from": "test",
+     "to": "build",
+     "bend": "x"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "comp",
+      "cls",
+      "tjar",
+      "build"
+     ],
+     "kind": "request",
+     "rate": 0.7,
+     "back": false
+    },
+    {
+     "route": [
+      "comp",
+      "cls",
+      "test",
+      "build"
+     ],
+     "kind": "request",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "UP-TO-DATE",
+   "chapter": "solution",
+   "title": "input과 output이 그대로면 실행하지 않는다",
+   "body": [
+    "같은 빌드를 두 번 하면 두 번째는 할 일이 없다. Gradle은 task마다 **input**(소스, classpath, 옵션)과 **output**(class 파일, jar)의 hash를 기억한다. 둘 다 바뀌지 않았으면 **UP-TO-DATE**로 표시하고 건너뛴다. 이것이 **Incremental Build**다.[^incremental]",
+    "한 줄을 고치면 영향을 받는 task만 다시 돈다. `core`의 method 안쪽만 바꿨더니 `app`은 다시 compile하지 않고 테스트만 다시 돌았다. 밖에서 보이는 모양(**ABI**)이 그대로이기 때문이다.[^javaplugin]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`clean`을 습관처럼 붙이면 이 이점을 전부 버린다. `clean`이 있어야만 되는 빌드는 어딘가 input 선언이 빠져 있다는 신호다."
+   },
+   "changes": [
+    "~ 실행한 task 9개 → 0개"
+   ],
+   "metrics": {
+    "run": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "아무것도 고치지 않고 다시 build",
+      "tone": "ok",
+      "code": "./gradlew build",
+      "out": "> Task :core:compileJava UP-TO-DATE\n> Task :app:compileJava UP-TO-DATE\n> Task :app:test UP-TO-DATE\n...\n9 actionable tasks: 9 up-to-date\n(줄인 출력)",
+      "outTone": "ok"
+     },
+     {
+      "name": "core의 method body 한 줄을 고치고 test",
+      "tone": "info",
+      "code": "./gradlew :app:test",
+      "out": "> Task :core:compileJava\n> Task :app:compileJava UP-TO-DATE\n> Task :app:compileTestJava UP-TO-DATE\n> Task :core:jar\n> Task :app:test\n5 actionable tasks: 3 executed, 2 up-to-date\n(줄인 출력)",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "input 누락",
+   "chapter": "problem",
+   "title": "input을 선언하지 않으면 옛 결과가 남는다",
+   "body": [
+    "Gradle은 **선언된 것만** 비교한다. `message.txt`를 읽는 task를 만들고 output만 선언했다. 파일을 고쳐도 Gradle은 그 사실을 모른다. UP-TO-DATE라며 건너뛰고, 옛 내용이 배포된다.",
+    "오류가 나지 않아서 더 위험하다. `inputs.file(...)` 한 줄이면 고쳐진다. 환경 변수, 현재 시각, 설정 파일처럼 결과를 바꾸는 것은 모두 input이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "실제로 자주 만난다. `lombok.config`를 고쳐도 `compileJava`는 UP-TO-DATE였다. Gradle이 모르는 파일이기 때문이다. `inputs.file(\"lombok.config\")`를 더하면 해결된다."
+   },
+   "changes": [
+    "~ 옛 output이 남음",
+    "+ inputs.file"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Before — output만 선언",
+      "tone": "bad",
+      "code": "tasks.register(\"notice\") {\n    val out = layout.buildDirectory.file(\"notice.txt\")\n    val msg = file(\"message.txt\")\n    outputs.file(out)\n    doLast { out.get().asFile.writeText(msg.readText()) }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "읽기만 하고 input이라고 알리지 않았다."
+       }
+      ],
+      "out": "(message.txt를 \"20% 할인\"에서 \"30% 할인\"으로 고친 뒤)\n> Task :notice UP-TO-DATE\nnotice.txt: 20% 할인",
+      "outTone": "bad"
+     },
+     {
+      "name": "After — input도 선언",
+      "tone": "ok",
+      "code": "tasks.register(\"notice\") {\n    val out = layout.buildDirectory.file(\"notice.txt\")\n    val msg = file(\"message.txt\")\n    inputs.file(msg)\n    outputs.file(out)\n    doLast { out.get().asFile.writeText(msg.readText()) }\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "이제 파일 내용이 바뀌면 task가 다시 돈다."
+       }
+      ],
+      "out": "> Task :notice\nnotice.txt: 30% 할인",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Build Cache",
+   "chapter": "technique",
+   "title": "Build Cache는 다른 곳에서 만든 output을 가져온다",
+   "body": [
+    "UP-TO-DATE는 **이 폴더의 직전 빌드**하고만 비교한다. `clean`을 하거나 브랜치를 새로 받으면 처음부터 다시 한다. **Build Cache**는 input의 hash를 key로 output을 따로 저장한다. key가 같으면 저장해 둔 output을 꺼내 오고 **FROM-CACHE**라고 표시한다.[^buildcache]",
+    "remote build cache를 두면 CI가 만든 output을 노트북에서 받아 쓴다. 기본은 꺼져 있어서 `org.gradle.caching=true`로 켠다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "앞 단계의 input 누락이 여기서는 더 커진다. 틀린 output이 **팀 전체로** 퍼진다. 보통 CI만 쓰고 개발자는 읽기만 하게 한다."
+   },
+   "changes": [
+    "+ remote build cache",
+    "~ clean 뒤 실행 5개 → 1개"
+   ],
+   "metrics": {
+    "run": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    {
+     "id": "ci",
+     "pill": "compile · test 실행",
+     "tone": "info"
+    },
+    "rc",
+    {
+     "id": "me",
+     "pill": "FROM-CACHE",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "ci",
+     "to": "rc",
+     "bend": "y",
+     "label": "output 저장"
+    },
+    {
+     "from": "rc",
+     "to": "me",
+     "bend": "y",
+     "label": "같은 key"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "ci",
+      "rc"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "rc",
+      "me"
+     ],
+     "kind": "cache",
+     "rate": 1.2,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "implementation · api",
+   "chapter": "solution",
+   "title": "implementation은 compile classpath로 새지 않는다",
+   "body": [
+    "`core` 모듈이 commons-lang3를 쓰고, `app`이 `core`를 쓴다. `core`에서 **implementation**으로 선언하면 commons-lang3는 `core`의 내부 사정이다. `app`의 compile classpath에는 없다. **api**로 선언하면 `app`까지 전달된다.[^javalib]",
+    "`api`를 남발하면 `app`이 선언하지도 않은 라이브러리를 우연히 쓰게 된다. 나중에 `core`가 그것을 빼면 `app`이 깨진다. 버전 하나를 올려도 `app`까지 다시 compile한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "기본은 `implementation`이다. `core`의 public method가 그 라이브러리의 타입을 **parameter, 반환값, 상위 클래스**로 드러낼 때만 `api`를 쓴다."
+   },
+   "changes": [
+    "+ core · app 모듈"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "core/build.gradle.kts",
+      "tone": "ok",
+      "code": "plugins { `java-library` }\n\ndependencies {\n    implementation(\"org.apache.commons:commons-lang3:3.18.0\")\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "실행할 때는 `app`의 runtime classpath에 들어간다. compile할 때만 숨긴다."
+       }
+      ]
+     },
+     {
+      "name": "app의 코드에서 commons-lang3를 바로 썼을 때",
+      "tone": "bad",
+      "code": "import org.apache.commons.lang3.StringUtils;",
+      "out": "> Task :app:compileJava FAILED\nerror: package org.apache.commons.lang3 does not exist",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "version conflict",
+   "chapter": "problem",
+   "title": "같은 라이브러리를 두 버전으로 요청하면?",
+   "body": [
+    "직접 적은 dependency가 또 다른 라이브러리를 끌고 온다. 이것이 **transitive dependency**다. 그러다 보면 한 라이브러리가 서로 다른 버전으로 요청된다. classpath에는 하나만 남아야 한다.",
+    "`guice` 4.2.2는 `guava` 25.1-android가 필요하다. 그런데 build script에는 `guava` 20.0을 직접 적었다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "누가 그 버전을 불렀는지는 `./gradlew dependencyInsight --dependency guava --configuration runtimeClasspath`로 본다.[^viewdeps]"
+   },
+   "changes": [
+    "+ transitive dependency"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "runtime classpath에 들어가는 `guava`는?",
+    "code": "dependencies {\n    implementation(\"com.google.guava:guava:20.0\")\n    implementation(\"com.google.inject:guice:4.2.2\")\n    // guice 4.2.2 → guava:25.1-android\n}",
+    "options": [
+     {
+      "t": "20.0. 내가 직접 적었으니까",
+      "why": "Maven이라면 맞다. Maven은 dependency tree에서 가장 가까운 것을 고른다.[^mvndep] Gradle은 거리를 보지 않는다."
+     },
+     {
+      "t": "25.1-android. 더 높은 버전이니까",
+      "ok": true,
+      "why": "Gradle은 요청된 버전 중 **가장 높은 것**을 고른다.[^graph] `dependencies`를 보면 `20.0 -> 25.1-android`로 나온다. 내가 적은 버전은 \"최소한 이것\"이라는 뜻이다."
+     },
+     {
+      "t": "둘 다 들어간다",
+      "why": "같은 module은 한 버전만 남는다. 둘 다 들어가면 같은 이름의 class가 두 개라 무엇이 로드될지 알 수 없다."
+     },
+     {
+      "t": "충돌이라 빌드가 실패한다",
+      "why": "기본은 조용히 하나를 고른다. 실패하게 하려면 `failOnVersionConflict()`를 켠다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "버전 고정",
+   "chapter": "technique",
+   "title": "NoSuchMethodError가 나면 버전부터 본다",
+   "body": [
+    "고른 버전이 틀리면 compile은 되는데 실행하다 죽는다. `lib`은 `guava` 25로 compile했는데 `app`이 20.0으로 눌러 버렸더니, 25에만 있는 method를 부르는 순간 이렇게 끝났다.",
+    "`java.lang.NoSuchMethodError: 'java.util.stream.Collector com.google.common.collect.ImmutableList.toImmutableList()'`",
+    "버전을 맞추는 방법은 여럿이다. 상황에 맞는 것을 고른다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`NoSuchMethodError`, `NoClassDefFoundError`, `ClassNotFoundException`이 실행 중에 나면 코드보다 `dependencyInsight`를 먼저 본다."
+   },
+   "changes": [
+    "+ BOM · constraints · strictly"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "무엇을 맞추려고 하나?",
+      "options": [
+       [
+        "Jackson, Spring처럼 여러 module이 한 세트인 라이브러리",
+        "bom"
+       ],
+       [
+        "transitive dependency 하나의 버전",
+        "b"
+       ],
+       [
+        "끌려온 라이브러리 자체가 필요 없다",
+        "ex"
+       ]
+      ]
+     },
+     "b": {
+      "q": "올리려고 하나, 내리려고 하나?",
+      "options": [
+       [
+        "올린다 (취약점 수정 등)",
+        "con"
+       ],
+       [
+        "내린다",
+        "str"
+       ]
+      ]
+     },
+     "bom": {
+      "result": "`platform(...)`으로 BOM을 가져온다",
+      "why": "**BOM(Bill of Materials)**은 함께 테스트한 버전 목록이다. 각 module에는 버전을 적지 않는다. 하나만 다른 버전으로 올라가는 일을 막는다.",
+      "tone": "ok"
+     },
+     "con": {
+      "result": "`constraints { }`에 최소 버전을 적는다",
+      "why": "직접 쓰지 않는 라이브러리라면 dependency로 추가하지 말고 constraint로 올린다. `because(\"...\")`로 이유를 남긴다.",
+      "tone": "ok"
+     },
+     "str": {
+      "result": "`version { strictly(\"...\") }`로 고정한다",
+      "why": "Gradle은 높은 쪽을 고르므로 내리려면 강제해야 한다. 그 버전에 없는 method를 누가 부르면 위의 오류가 난다. 먼저 끌어오는 쪽을 올릴 수 없는지 본다.",
+      "tone": "warn"
+     },
+     "ex": {
+      "result": "그 dependency에서만 `exclude`한다",
+      "why": "모든 configuration에서 한꺼번에 빼면 진짜 필요한 곳까지 깨진다. 끌고 오는 dependency 하나에만 적는다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "빠르게 만드는 설정마다 조건이 있다",
+   "body": [
+    "빌드가 느릴 때 켤 수 있는 것은 정해져 있다. 모두 \"input이 같으면 결과도 같다\"는 약속 위에 서 있다. 약속을 어기는 task가 있으면 빨라진 만큼 틀린 결과도 빨리 나온다.",
+    "**Configuration Cache**는 Configuration phase의 결과인 task graph를 저장한다. build script가 그대로면 그 phase를 통째로 건너뛴다. Gradle 9부터 권장 방식이고 10에서는 기본이 된다.[^cc]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "켜기 전에 재 본다. `--profile`이나 `--scan`으로 Configuration에 오래 걸리는지, Execution에 오래 걸리는지 먼저 나눈다."
+   },
+   "changes": [
+    "+ Configuration Cache",
+    "+ parallel"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "설정",
+     "줄이는 것",
+     "필요한 조건"
+    ],
+    "rows": [
+     [
+      "`org.gradle.caching`",
+      "이미 해 본 task의 실행",
+      "task의 input과 output이 빠짐없이 선언돼 있다"
+     ],
+     [
+      "`org.gradle.configuration-cache`",
+      "Configuration phase",
+      {
+       "t": "실행 중에 `Project` 객체를 쓰는 task와 plugin을 고쳐야 한다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`org.gradle.parallel`",
+      "서로 의존하지 않는 project의 대기",
+      "모듈이 여러 개로 나뉘어 있고 메모리가 넉넉하다"
+     ],
+     [
+      "`maxParallelForks`",
+      "테스트 시간",
+      {
+       "t": "테스트가 같은 파일, 포트, DB를 함께 쓰지 않는다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "Daemon (기본으로 켜짐)",
+      "JVM 시작 시간",
+      "쓰지 않아도 3시간 동안 메모리를 차지한다"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Gradle을 쓸 때 기억할 여섯 가지",
+   "body": [
+    "- **세 phase**: `build.gradle.kts`는 Configuration phase의 코드다. 무거운 일은 task action 안에 둔다.\n- **task graph**: 요청한 task에 필요한 것만 실행한다.\n- **UP-TO-DATE와 FROM-CACHE**: 직전 output을 그대로 두거나, 저장된 output을 가져온다.\n- **input 선언**: 빠뜨리면 옛 결과가 조용히 남는다.\n- **implementation 먼저**: public API에 드러날 때만 `api`.\n- **version conflict**: 가장 높은 버전이 이긴다. `dependencyInsight`로 보고 BOM으로 맞춘다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"Gradle이 Maven보다 빠르다\"에서 멈추지 말고, input과 output의 hash로 할 일을 건너뛴다는 이유까지 말한다."
+   },
+   "changes": [
+    "~ 필요한 task만 실행"
+   ],
+   "show": [
+    "dev",
+    {
+     "id": "gr",
+     "pill": "바뀐 것만 실행",
+     "tone": "ok"
+    },
+    {
+     "id": "repo",
+     "pill": "BOM으로 버전 통일",
+     "tone": "info"
+    },
+    {
+     "id": "jar",
+     "pill": "UP-TO-DATE",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "dev>gr",
+    {
+     "from": "gr",
+     "to": "repo",
+     "bend": "y",
+     "dashed": true
+    },
+    {
+     "from": "gr",
+     "to": "jar",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "gr"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "gr",
+      "jar"
+     ],
+     "kind": "cache",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

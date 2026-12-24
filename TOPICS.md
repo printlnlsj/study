@@ -65,7 +65,7 @@
 - [x] WebClient와 WebFlux
 - [ ] Spring Cache와 Caffeine
 - [ ] OpenAPI와 Swagger
-- [ ] Gradle
+- [x] Gradle
 - [x] Flyway
 - [ ] JUnit과 Mockito (AssertJ, ArchUnit)
 - [ ] Lombok과 Jackson
