@@ -9,12 +9,12 @@
   },
   {
    "id": "time",
-   "label": "걸린 시간 (예시)",
+   "label": "실행 시간 (예시)",
    "unit": "분"
   },
   {
    "id": "blind",
-   "label": "모르고 지나간 실패 (예시)",
+   "label": "silent failure (예시)",
    "unit": "건"
   }
  ],
@@ -33,32 +33,32 @@
   },
   {
    "kind": "static",
-   "label": "시작 신호"
+   "label": "trigger"
   },
   {
    "kind": "request",
-   "label": "알림"
+   "label": "alert"
   }
  ],
  "goals": [
   {
-   "text": "하나의 실패가 전체를 무너뜨리지 않게 나누는 방법을 말한다",
+   "text": "실패 하나가 전체를 rollback시키지 않게 트랜잭션을 나누는 방법을 말한다",
    "step": 3
   },
   {
-   "text": "다시 돌려도 안전한 배치의 조건을 설명한다",
+   "text": "rerun해도 안전한 batch의 조건을 설명한다",
    "step": 5
   },
   {
-   "text": "재시도할 실패와 하지 않을 실패를 구분한다",
+   "text": "retry할 실패와 하지 않을 실패를 구분한다",
    "step": 6
   },
   {
-   "text": "성공으로 기록된 실패를 찾아내는 방법을 말한다",
+   "text": "성공으로 기록된 실패(silent failure)를 찾아내는 방법을 말한다",
    "step": 9
   },
   {
-   "text": "한 번에 몇 개씩 묶을지 정하는 기준을 설명한다",
+   "text": "chunk size를 정하는 기준을 설명한다",
    "step": 11
   }
  ],
@@ -71,7 +71,7 @@
    "w": 0.9,
    "d": 0.9,
    "h": 26,
-   "label": "스케줄러"
+   "label": "Scheduler"
   },
   "folder": {
    "type": "block",
@@ -79,14 +79,14 @@
    "x": 0,
    "y": 0,
    "h": 22,
-   "label": "받은 파일"
+   "label": "input 파일"
   },
   "batch": {
    "type": "block",
    "color": "indigo",
    "x": 3.6,
    "y": 0,
-   "label": "배치"
+   "label": "Batch Job"
   },
   "w1": {
    "type": "block",
@@ -96,7 +96,7 @@
    "w": 0.9,
    "d": 0.9,
    "h": 30,
-   "label": "일꾼 1"
+   "label": "worker 1"
   },
   "w2": {
    "type": "block",
@@ -106,7 +106,7 @@
    "w": 0.9,
    "d": 0.9,
    "h": 30,
-   "label": "일꾼 2"
+   "label": "worker 2"
   },
   "w3": {
    "type": "block",
@@ -116,14 +116,14 @@
    "w": 0.9,
    "d": 0.9,
    "h": 30,
-   "label": "일꾼 3"
+   "label": "worker 3"
   },
   "db": {
    "type": "db",
    "color": "teal",
    "x": 7.4,
    "y": 0,
-   "label": "영수증 표"
+   "label": "receipts table"
   },
   "fail": {
    "type": "block",
@@ -131,7 +131,7 @@
    "x": 3.6,
    "y": 3.2,
    "h": 22,
-   "label": "실패함"
+   "label": "Dead Letter"
   },
   "op": {
    "type": "device",
@@ -143,15 +143,15 @@
    "type": "card",
    "x": 11.6,
    "y": -4,
-   "title": "실행 이력 (예시)",
+   "title": "Job 실행 이력 (예시)",
    "lines": [
-    "받은 파일 1,000 = 성공 997 + 실패 3",
+    "read 1,000 = success 997 + fail 3",
     {
      "t": "합이 맞는다 → 정상",
      "tone": "ok"
     },
     {
-     "t": "24시간 동안 기록 없음 → 알림",
+     "t": "24시간 동안 기록 없음 → alert",
      "tone": "warn"
     }
    ]
@@ -159,12 +159,12 @@
  },
  "steps": [
   {
-   "short": "밤에 도는 일",
+   "short": "Batch Job",
    "chapter": "background",
-   "title": "쌓아 두었다가 한꺼번에 처리한다",
+   "title": "모아 두었다가 한꺼번에 처리한다: Batch Processing",
    "body": [
-    "가게마다 영수증 PDF를 올린다. 매일 새벽 2시에 **스케줄러(Scheduler)**가 배치를 깨우면, 파일 1,000개를 읽어 데이터베이스에 넣는다. 이렇게 모아서 한 번에 하는 일이 **배치 처리(Batch Processing)**다.",
-    "화면이 없으니 실패해도 아무도 보지 않는다. 그래서 배치는 빠르게 도는 것보다 **실패했을 때 어떻게 되는가**가 더 중요하다."
+    "가게마다 영수증 PDF를 올린다. 매일 새벽 2시에 **Scheduler**가 **Batch Job**을 깨우면, 파일 1,000개를 읽어 데이터베이스에 넣는다. 이렇게 모아서 한 번에 하는 일이 **배치 처리(Batch Processing)**다.",
+    "화면이 없으니 실패해도 아무도 보지 않는다. 그래서 batch는 빠르게 도는 것보다 **실패했을 때 어떻게 되는가**가 더 중요하다."
    ],
    "callout": {
     "kind": "tip",
@@ -214,16 +214,16 @@
    ]
   },
   {
-   "short": "하나가 깨지면",
+   "short": "트랜잭션 범위",
    "chapter": "problem",
    "title": "1,000개 중 하나가 깨져 있으면 몇 개가 남을까?",
    "body": [
-    "처음 코드는 1,000개를 **트랜잭션 하나**로 묶었다. 전부 성공하거나 전부 취소된다. 700번째 파일이 깨져 있자 앞의 699개도 함께 취소됐다.",
+    "처음 코드는 1,000개를 **트랜잭션 하나**로 묶었다. 전부 커밋되거나 전부 rollback된다. 700번째 파일이 깨져 있자 앞의 699개도 함께 rollback됐다.",
     "다음 날 새벽에도 같은 파일에서 멈춘다. 파일 하나 때문에 매일 0건이다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "\"전부 아니면 전무\"는 계좌 이체처럼 서로 묶인 일에 맞다. 영수증 1,000장은 서로 상관이 없다."
+    "text": "\"전부 아니면 전무\"(atomicity)는 계좌 이체처럼 서로 묶인 일에 맞다. 영수증 1,000장은 서로 상관이 없다."
    },
    "changes": [
     "~ 저장 1,000건 → 0건"
@@ -236,7 +236,7 @@
    },
    "view": {
     "type": "quiz",
-    "q": "700번째 파일이 깨져 있어 오류가 났다. 표에 남는 영수증은?",
+    "q": "700번째 파일이 깨져 있어 exception이 났다. table에 남는 영수증은?",
     "code": "with db.transaction():\n    for f in files:          # 1,000개\n        save(parse(f))       # 700번째에서 오류",
     "options": [
      {
@@ -245,27 +245,27 @@
      },
      {
       "t": "999건",
-      "why": "깨진 하나만 건너뛰려면 그렇게 코드를 짜야 한다. 이 코드는 오류가 나면 거기서 끝난다."
+      "why": "깨진 하나만 건너뛰려면(skip) 그렇게 코드를 짜야 한다. 이 코드는 exception이 나면 거기서 끝난다."
      },
      {
       "t": "0건",
-      "why": "1,000개가 트랜잭션 하나다. 전부 성공하거나 전부 취소된다.",
+      "why": "1,000개가 트랜잭션 하나다. 전부 커밋되거나 전부 rollback된다.",
       "ok": true
      }
     ]
    }
   },
   {
-   "short": "하나씩 묶기",
+   "short": "트랜잭션 나누기",
    "chapter": "solution",
-   "title": "파일 하나를 트랜잭션 하나로",
+   "title": "파일 하나를 트랜잭션 하나로 나눈다",
    "body": [
-    "파일마다 트랜잭션을 열고, 끝나면 커밋한다. 깨진 파일은 **그 파일만** 취소하고 다음으로 넘어간다.",
-    "한 파일에서 여러 표에 쓴다면 그 묶음은 여전히 한 트랜잭션이어야 한다. 영수증은 들어갔는데 품목은 빠진 반쪽 데이터를 막는다. 기준은 \"함께 있어야 뜻이 통하는 최소 단위\"다."
+    "파일마다 트랜잭션을 열고, 끝나면 커밋한다. 깨진 파일은 **그 파일만** rollback하고 다음으로 넘어간다(**skip**).",
+    "한 파일에서 여러 table에 쓴다면 그 묶음은 여전히 한 트랜잭션이어야 한다. 영수증은 들어갔는데 품목은 빠진 반쪽 데이터를 막는다. 기준은 \"함께 있어야 뜻이 통하는 최소 단위\"다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "Spring Batch는 정한 개수만큼 모아 쓰고 커밋하는 **청크(Chunk)** 방식을 쓴다.[^sb-chunk] 원리는 같고 묶는 크기만 다르다."
+    "text": "Spring Batch는 정한 개수만큼 모아 쓰고 커밋하는 **chunk** 방식을 쓴다.[^sb-chunk] 원리는 같고 묶는 크기(**chunk size**)만 다르다."
    },
    "changes": [
     "~ 트랜잭션 1개 → 파일마다 1개",
@@ -286,7 +286,7 @@
     },
     {
      "id": "batch",
-     "pill": "하나씩 커밋",
+     "pill": "파일마다 COMMIT",
      "tone": "ok"
     },
     {
@@ -322,16 +322,16 @@
    ]
   },
   {
-   "short": "다시 돌리면",
+   "short": "Rerun",
    "chapter": "problem",
-   "title": "다시 돌렸더니 두 번씩 들어갔다",
+   "title": "Rerun하면 두 번씩 들어간다",
    "body": [
-    "깨진 파일을 고쳐서 배치를 한 번 더 돌린다. 배치는 무엇을 이미 했는지 모른다. 999개를 처음부터 다시 넣고, 표에는 같은 영수증이 두 장씩 생긴다.",
+    "깨진 파일을 고쳐서 batch를 한 번 더 돌린다(**rerun**). batch는 무엇을 이미 했는지 모른다. 999개를 처음부터 다시 넣고, table에는 같은 영수증이 두 장씩 생긴다.",
     "파일 이름으로 구분하면 될 것 같지만, 가게는 같은 파일을 `영수증(1).pdf`로 다시 올리기도 하고, 다른 내용을 같은 이름으로 올리기도 한다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "배치는 언젠가 반드시 다시 돌게 된다. 쿠버네티스의 정기 작업도 한 번에 두 번 만들어지거나 빠질 수 있으니 여러 번 돌아도 안전하게 만들라고 안내한다.[^k8s-cron]"
+    "text": "batch는 언젠가 반드시 다시 돌게 된다. Kubernetes의 CronJob도 한 번에 Job이 두 개 만들어지거나 빠질 수 있으니 Job을 idempotent하게 만들라고 안내한다.[^k8s-cron]"
    },
    "changes": [
     "~ 저장 999건 → 1,999건"
@@ -351,12 +351,12 @@
     "folder",
     {
      "id": "batch",
-     "pill": "어디까지 했지?",
+     "pill": "checkpoint 없음",
      "tone": "bad"
     },
     {
      "id": "db",
-     "pill": "두 장씩",
+     "pill": "중복 INSERT",
      "tone": "bad",
      "state": "bad"
     }
@@ -388,20 +388,20 @@
    ]
   },
   {
-   "short": "처리 기록",
+   "short": "멱등성",
    "chapter": "solution",
-   "title": "내용의 지문으로 이미 한 일을 알아본다",
+   "title": "Content Hash와 상태 기록으로 idempotent하게 만든다",
    "body": [
-    "파일 내용으로 **지문(Fingerprint)**을 만든다. SHA-256 같은 해시는 내용이 같으면 이름이 달라도 같은 값이 나온다. 이 지문과 상태를 **처리 기록** 표에 남긴다.",
-    "시작할 때 PENDING, 끝나면 SUCCESS, 실패하면 FAILED로 바꾼다. 다시 돌리면 SUCCESS는 건너뛰고 나머지만 한다. 몇 번을 돌려도 결과가 같은 **멱등성(Idempotency)**이 생긴다."
+    "파일 내용으로 **content hash**를 만든다. SHA-256은 내용이 같으면 파일 이름이 달라도 같은 값이 나온다. 이 hash와 상태를 **처리 이력** table에 남긴다.",
+    "시작할 때 PENDING, 끝나면 SUCCESS, 실패하면 FAILED로 바꾼다. rerun하면 SUCCESS는 건너뛰고 나머지만 한다. 몇 번을 돌려도 결과가 같은 **멱등성(Idempotency)**이 생긴다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "데이터 저장과 SUCCESS 표시는 **같은 트랜잭션**에 넣는다. 따로 하면 저장은 됐는데 표시가 빠진 순간에 꺼졌을 때 또 두 번 들어간다."
+    "text": "데이터 저장과 SUCCESS 표시는 **같은 트랜잭션**에 넣는다. 따로 하면 저장은 됐는데 표시가 빠진 순간에 process가 죽었을 때 또 두 번 들어간다."
    },
    "changes": [
-    "+ 처리 기록 표",
-    "+ 내용 지문",
+    "+ 처리 이력 table",
+    "+ content hash",
     "~ 저장 1,999건 → 1,000건"
    ],
    "metrics": {
@@ -414,9 +414,9 @@
     "type": "table",
     "head": [
      "파일",
-     "지문 (SHA-256)",
-     "지난번 상태",
-     "다시 돌리면"
+     "content hash (SHA-256)",
+     "지난 실행의 상태",
+     "rerun하면"
     ],
     "rows": [
      [
@@ -426,7 +426,7 @@
        "t": "SUCCESS",
        "tone": "ok"
       },
-      "건너뛴다"
+      "skip"
      ],
      [
       "영수증-001 (복사본).pdf",
@@ -436,7 +436,7 @@
        "tone": "ok"
       },
       {
-       "t": "이름이 달라도 건너뛴다",
+       "t": "이름이 달라도 skip",
        "tone": "ok"
       }
      ],
@@ -448,7 +448,7 @@
        "tone": "bad"
       },
       {
-       "t": "다시 한다",
+       "t": "다시 처리",
        "tone": "info"
       }
      ],
@@ -460,7 +460,7 @@
        "tone": "warn"
       },
       {
-       "t": "다시 한다",
+       "t": "다시 처리",
        "tone": "info"
       }
      ],
@@ -469,7 +469,7 @@
       "`5d10…`",
       "기록 없음",
       {
-       "t": "처음으로 한다",
+       "t": "처음 처리",
        "tone": "info"
       }
      ]
@@ -478,20 +478,20 @@
    }
   },
   {
-   "short": "재시도와 실패함",
+   "short": "Retry·Dead Letter",
    "chapter": "technique",
-   "title": "다시 하면 될 실패와 안 될 실패를 가른다",
+   "title": "Transient failure는 retry, Permanent failure는 Dead Letter로",
    "body": [
-    "연결이 잠깐 끊긴 것은 조금 뒤 다시 하면 된다. 간격을 점점 늘리고 조금씩 어긋나게 해서 다시 시도한다.[^aws-backoff] 깨진 파일은 백 번 해도 깨져 있다. 바로 **실패함**으로 옮기고 이유를 적는다.",
-    "메시지 큐에도 같은 장치가 있다. 정한 횟수만큼 실패한 메시지를 따로 모으는 **데드 레터 큐(Dead Letter Queue)**다.[^sqs-dlq]"
+    "연결이 잠깐 끊긴 것은 **transient failure**라서 조금 뒤 다시 하면 된다. 간격을 점점 늘리고(**exponential backoff**) 조금씩 어긋나게 해서(**jitter**) retry한다.[^aws-backoff] 깨진 파일은 **permanent failure**라서 백 번 해도 깨져 있다. 바로 따로 모으고 이유를 적는다.",
+    "정한 횟수만큼 실패한 메시지를 따로 모으는 메시지 큐의 장치가 **Dead Letter Queue(DLQ)**다.[^sqs-dlq] batch에서는 table이나 폴더로 같은 것을 만든다. 이 레슨에서는 **Dead Letter**라고 부른다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "실패를 무한히 건너뛰지 않는다. 1,000개 중 900개가 실패했다면 파일이 아니라 배치가 고장 난 것이다. 한도를 넘으면 멈추고 알린다."
+    "text": "실패를 무한히 skip하지 않는다. 1,000개 중 900개가 실패했다면 파일이 아니라 batch가 고장 난 것이다. **skip limit**을 넘으면 멈추고 alert를 보낸다."
    },
    "changes": [
-    "+ 재시도 3번",
-    "+ 실패함"
+    "+ retry 3번",
+    "+ Dead Letter"
    ],
    "metrics": {
     "saved": {
@@ -503,17 +503,17 @@
     "type": "table",
     "head": [
      "",
-     "잠깐의 실패",
-     "계속될 실패"
+     "Transient failure",
+     "Permanent failure"
     ],
     "rows": [
      [
       "예",
-      "연결 끊김, 시간 초과",
+      "연결 끊김, timeout",
       "깨진 파일, 비어 있는 값"
      ],
      [
-      "다시 하면",
+      "retry하면",
       {
        "t": "될 수 있다",
        "tone": "ok"
@@ -526,11 +526,11 @@
      [
       "할 일",
       "간격을 늘려 가며 3번까지",
-      "바로 **실패함**으로, 이유와 함께"
+      "바로 **Dead Letter**로, 이유와 함께"
      ],
      [
       "3번 다 실패하면",
-      "실패함으로 옮긴다",
+      "Dead Letter로 옮긴다",
       "해당 없음"
      ],
      [
@@ -542,19 +542,19 @@
    }
   },
   {
-   "short": "나눠서 하기",
+   "short": "병렬화",
    "chapter": "technique",
-   "title": "일꾼 여럿이 나란히 처리한다",
+   "title": "worker 여러 개로 parallel processing한다",
    "body": [
-    "파일끼리 상관이 없으니 프로세스 여러 개가 나눠 맡을 수 있다. 100분이 30분으로 줄었다. PDF에서 글자를 꺼내는 일은 계산이 많아서 파이썬에서는 보통 스레드보다 **프로세스**를 늘린다.",
-    "주의할 점은 공유다. **DB 연결은 프로세스마다 새로** 만든다. 부모가 쓰던 연결을 물려받으면 안 된다.[^sa-pool] 여러 프로세스가 로그 파일 하나에 직접 쓰는 것도 지원되지 않아서, 큐에 모아 한 곳에서 쓴다.[^py-log]"
+    "파일끼리 상관이 없으니 process 여러 개가 나눠 맡을 수 있다. 이렇게 일을 나눠 받는 process를 **worker**라고 한다. 100분이 30분으로 줄었다. PDF에서 글자를 꺼내는 일은 **CPU bound**라서 Python에서는 보통 스레드보다 **process**를 늘린다.",
+    "주의할 점은 공유다. **DB 커넥션은 process마다 새로** 만든다. 부모가 쓰던 커넥션을 fork로 물려받으면 안 된다.[^sa-pool] 여러 process가 로그 파일 하나에 직접 쓰는 것도 지원되지 않아서, queue에 모아 한 곳에서 쓴다.[^py-log]"
    ],
    "callout": {
     "kind": "warn",
-    "text": "일꾼을 늘리면 DB 연결도 그만큼 는다. 새벽 배치가 연결을 다 쓰면 같은 DB를 쓰는 다른 서비스가 멈춘다."
+    "text": "worker를 늘리면 DB 커넥션도 그만큼 는다. 새벽 batch가 커넥션을 다 쓰면 같은 DB를 쓰는 다른 서비스가 멈춘다."
    },
    "changes": [
-    "+ 일꾼 3개",
+    "+ worker 3개",
     "~ 100분 → 30분"
    ],
    "metrics": {
@@ -568,7 +568,7 @@
     "folder",
     {
      "id": "batch",
-     "pill": "나눠 주기",
+     "pill": "partitioning",
      "tone": "info"
     },
     {
@@ -631,20 +631,20 @@
    ]
   },
   {
-   "short": "성공이라는 거짓말",
+   "short": "Silent Failure",
    "chapter": "problem",
-   "title": "기록은 성공인데 한 건도 안 들어갔다",
+   "title": "기록은 SUCCESS인데 한 건도 안 들어갔다: Silent Failure",
    "body": [
-    "어느 날부터 새 영수증이 보이지 않는다. 그런데 실행 기록은 매일 \"성공, 0건\"이다. 코드가 오류를 잡아 로그에만 적고 `0`을 돌려줬고, 부른 쪽은 그것을 \"처리할 것이 없었다\"로 읽었다.",
-    "더 조용한 고장도 있다. 스케줄러에 연결이 빠져 **아예 실행되지 않은** 경우다. 실행되지 않았으니 실패 기록도 없다."
+    "어느 날부터 새 영수증이 보이지 않는다. 그런데 실행 이력은 매일 \"SUCCESS, 0건\"이다. 코드가 exception을 잡아 로그에만 적고 `0`을 돌려줬고(**swallowed exception**), 부른 쪽은 그것을 \"처리할 것이 없었다\"로 읽었다.",
+    "더 조용한 고장도 있다. Scheduler 등록이 빠져 **아예 실행되지 않은** 경우다. 실행되지 않았으니 실패 기록도 없다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "\"0건 성공\"과 \"실패\"는 다른 결과다. 오류를 잡았으면 다시 던지거나 실패로 기록한다."
+    "text": "\"0건 성공\"과 \"실패\"는 다른 결과다. exception을 잡았으면 다시 던지거나 FAILED로 기록한다."
    },
    "changes": [
     "~ 실제 저장 → 0건",
-    "~ 기록 → \"성공\""
+    "~ 기록 → SUCCESS"
    ],
    "metrics": {
     "saved": {
@@ -660,9 +660,9 @@
     "type": "code",
     "files": [
      {
-      "name": "오류를 삼킨다",
+      "name": "exception을 삼킨다",
       "tone": "bad",
-      "code": "def run():\n    try:\n        return save_all(files)\n    except Exception as e:\n        log.error(e)\n        return 0\n\nrecord(\"성공\", count=run())",
+      "code": "def run():\n    try:\n        return save_all(files)\n    except Exception as e:\n        log.error(e)\n        return 0\n\nrecord(\"SUCCESS\", count=run())",
       "notes": [
        {
         "line": 6,
@@ -672,26 +672,26 @@
        {
         "line": 8,
         "tone": "bad",
-        "text": "늘 \"성공\"이라고 적는다."
+        "text": "늘 SUCCESS라고 적는다."
        }
       ],
-      "out": "성공, 0건",
+      "out": "SUCCESS, 0건",
       "outTone": "bad"
      },
      {
-      "name": "실패를 실패로 남긴다",
+      "name": "FAILED로 남기고 다시 던진다",
       "tone": "ok",
-      "code": "try:\n    record(\"성공\", count=save_all(files))\nexcept Exception as e:\n    record(\"실패\", reason=str(e))\n    raise",
+      "code": "try:\n    record(\"SUCCESS\", count=save_all(files))\nexcept Exception as e:\n    record(\"FAILED\", reason=str(e))\n    raise",
       "notes": [
        {
         "line": 4,
         "tone": "ok",
-        "text": "기록에 실패와 이유가 남는다."
+        "text": "이력에 FAILED와 이유가 남는다."
        },
        {
         "line": 5,
         "tone": "ok",
-        "text": "다시 던져야 스케줄러도 실패로 안다."
+        "text": "다시 던져야(re-raise) Scheduler도 실패로 안다."
        }
       ]
      }
@@ -699,21 +699,21 @@
    }
   },
   {
-   "short": "셈과 알림",
+   "short": "Monitoring·Alert",
    "chapter": "solution",
-   "title": "들어온 수와 나온 수를 맞춰 본다",
+   "title": "read count와 처리 count를 맞춰 본다",
    "body": [
-    "실행할 때마다 이력을 한 줄 남긴다. 시작, 끝, 받은 수, 성공 수, 실패 수다. **받은 수 = 성공 + 실패**가 아니면 어딘가에서 조용히 빠진 것이다. 0건이어도 한 줄을 남겨야 \"안 돌았다\"와 구분된다.",
-    "실패하면 프로세스가 0이 아닌 **종료 코드(Exit Code)**로 끝나게 한다. 그래야 쿠버네티스 같은 바깥 도구가 실패로 안다.[^k8s-job]"
+    "실행할 때마다 이력을 row 하나로 남긴다. 시작, 끝, read count, success count, fail count다. **read = success + fail**이 아니면 어딘가에서 조용히 빠진 것이다. 0건이어도 남겨야 \"실행되지 않았다\"와 구분된다.",
+    "실패하면 process가 0이 아닌 **exit code**로 끝나게 한다. 그래야 Kubernetes 같은 바깥 도구가 실패로 안다.[^k8s-job]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "알림은 두 가지가 필요하다. \"실패했다\"는 알림과 \"**올 시간이 지났는데 기록이 없다**\"는 알림. 뒤엣것만이 실행되지 않은 배치를 잡는다."
+    "text": "alert는 두 가지가 필요하다. \"실패했다\"는 alert와 \"**올 시간이 지났는데 기록이 없다**\"는 alert. 뒤엣것을 **heartbeat monitoring**(dead man's switch)이라고 하고, 이것만이 실행되지 않은 batch를 잡는다."
    },
    "changes": [
-    "+ 실행 이력",
-    "+ 실패 알림, 미실행 알림",
-    "~ 모르고 지나간 실패 1,000 → 0"
+    "+ Job 실행 이력",
+    "+ 실패 alert, heartbeat alert",
+    "~ silent failure 1,000 → 0"
    ],
    "metrics": {
     "saved": {
@@ -730,7 +730,7 @@
     "folder",
     {
      "id": "batch",
-     "pill": "종료 코드 확인",
+     "pill": "exit code 확인",
      "tone": "ok"
     },
     {
@@ -750,7 +750,7 @@
     },
     {
      "id": "op",
-     "pill": "실패 3건 알림",
+     "pill": "실패 3건 alert",
      "tone": "info"
     },
     "report"
@@ -813,20 +813,20 @@
    ]
   },
   {
-   "short": "겹침과 멈춤",
+   "short": "Overlap·Timeout",
    "chapter": "technique",
-   "title": "두 번 겹쳐 돌거나, 도중에 꺼지거나",
+   "title": "실행이 겹치거나(overlap) 도중에 죽거나",
    "body": [
-    "어제 배치가 아직 도는데 오늘 배치가 시작되면 같은 파일을 둘이 집는다. 앞의 것이 끝나지 않았으면 **시작하지 않게** 설정한다. 쿠버네티스 CronJob의 기본값은 겹쳐 도는 것을 허용한다.[^k8s-cron]",
-    "반대로 도중에 서버가 꺼지면 상태가 PENDING에 **갇힌다**. \"처리 중이면 건너뛴다\"는 규칙만 있으면 그 파일은 영원히 처리되지 않는다. 시작 시각을 함께 적고, 너무 오래된 PENDING은 다시 집는다."
+    "어제 batch가 아직 도는데 오늘 batch가 시작되면(**overlap**) 같은 파일을 둘이 집는다. 앞의 것이 끝나지 않았으면 **시작하지 않게** 설정한다. Kubernetes CronJob의 `concurrencyPolicy` 기본값은 `Allow`라서 겹쳐 돈다.[^k8s-cron] `Forbid`로 바꾼다.",
+    "반대로 도중에 process가 죽으면 상태가 PENDING에 **갇힌다**. \"처리 중이면 skip한다\"는 규칙만 있으면 그 파일은 영원히 처리되지 않는다. 시작 시각을 함께 적고, **timeout**이 지난 PENDING은 다시 집는다."
    ],
    "callout": {
     "kind": "tip",
     "text": "\"처리 중\" 표시를 켜는 코드를 볼 때마다 묻는다. 여기서 전원이 꺼지면 누가 이 표시를 꺼 주는가?"
    },
    "changes": [
-    "~ 겹쳐 실행 → 막음",
-    "+ 오래된 PENDING 되찾기"
+    "~ overlap → 막음",
+    "+ timeout된 PENDING 회수"
    ],
    "view": {
     "type": "timeline",
@@ -842,11 +842,11 @@
     },
     "panels": [
      {
-      "title": "겹쳐 돌면 — 같은 파일을 둘이 집는다",
+      "title": "Overlap — 같은 파일을 둘이 집는다",
       "tone": "bad",
       "lanes": [
        {
-        "label": "어제 배치",
+        "label": "어제 Job",
         "bars": [
          [
           0,
@@ -857,7 +857,7 @@
         ]
        },
        {
-        "label": "오늘 배치",
+        "label": "오늘 Job",
         "bars": [
          [
           5,
@@ -871,17 +871,17 @@
       "marks": [
        [
         5,
-        "여기서부터 둘이 함께 돈다. 앞의 것이 남아 있으면 시작하지 않게 한다",
+        "여기서부터 overlap이다. 앞의 것이 남아 있으면 시작하지 않게 한다",
         "bad"
        ]
       ]
      },
      {
-      "title": "도중에 꺼지면 — 표시를 꺼 줄 사람이 없다",
+      "title": "도중에 죽으면 — PENDING이 남는다",
       "tone": "warn",
       "lanes": [
        {
-        "label": "일꾼",
+        "label": "worker",
         "bars": [
          [
           0,
@@ -892,7 +892,7 @@
          [
           1.5,
           7,
-          "꺼짐",
+          "죽음",
           "neutral"
          ],
          [
@@ -904,7 +904,7 @@
         ]
        },
        {
-        "label": "처리 기록",
+        "label": "처리 이력",
         "bars": [
          [
           0,
@@ -924,7 +924,7 @@
       "marks": [
        [
         7,
-        "시작한 지 1시간이 넘은 PENDING을 되찾는다",
+        "시작한 지 1시간이 넘은 PENDING을 회수한다",
         "ok"
        ]
       ]
@@ -935,21 +935,21 @@
   {
    "short": "트레이드오프",
    "chapter": "tradeoff",
-   "title": "묶는 크기, 일꾼 수, 그리고 배치가 맞는가",
+   "title": "chunk size, worker 수, 그리고 batch가 맞는가",
    "body": [
-    "**묶는 크기**: 하나씩 커밋하면 실패해도 하나만 다시 하지만 커밋이 많아 느리다. 크게 묶으면 빠르지만 실패할 때 잃는 것이 커진다. **일꾼 수**: 늘릴수록 빨라지다가 DB나 디스크가 한계에 닿으면 멈춘다.",
-    "**배치 자체**도 선택이다. 새벽에 도니 오늘 올린 영수증은 내일 보인다. 바로 보여야 하면 파일이 올 때마다 처리하는 방식이 맞고, 대신 하루 종일 지켜볼 시스템이 하나 더 생긴다."
+    "**chunk size**: 하나씩 커밋하면 실패해도 하나만 다시 하지만 커밋이 많아 느리다. 크게 묶으면 빠르지만 실패할 때 rollback되는 것이 커진다. **worker 수**: 늘릴수록 빨라지다가 DB나 디스크가 한계에 닿으면 멈춘다.",
+    "**batch 자체**도 선택이다. 새벽에 도니 오늘 올린 영수증은 내일 보인다. 바로 보여야 하면 파일이 올 때마다 처리하는 **event-driven**이나 **stream processing**이 맞고, 대신 하루 종일 지켜볼 시스템이 하나 더 생긴다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "Spring Batch 같은 도구는 재시작, 건너뛰기, 재시도를 미리 만들어 둔다. 단순한 일 하나라면 기록 표 하나와 짧은 스크립트로도 충분하다."
+    "text": "Spring Batch 같은 도구는 restart, skip, retry를 미리 만들어 둔다. 단순한 일 하나라면 이력 table 하나와 짧은 스크립트로도 충분하다."
    },
    "view": {
     "type": "lab",
     "inputs": [
      {
       "id": "size",
-      "label": "한 번에 묶는 크기",
+      "label": "chunk size",
       "values": [
        1,
        10,
@@ -965,14 +965,14 @@
     ],
     "outputs": [
      {
-      "label": "1,000건을 넣는 데 드는 커밋",
+      "label": "1,000건을 넣는 데 드는 COMMIT",
       "expr": "ceil(1000/size)",
       "unit": "번",
       "max": 1000,
       "warn": 200
      },
      {
-      "label": "하나가 깨지면 함께 취소되는 것 (많으면)",
+      "label": "하나가 깨지면 함께 rollback되는 것 (최대)",
       "expr": "size",
       "unit": "건",
       "max": 1000,
@@ -984,31 +984,31 @@
      {
       "if": "size >= 500",
       "tone": "bad",
-      "text": "빠르지만 하나 때문에 절반 이상이 취소될 수 있다. 처음의 문제로 돌아간다."
+      "text": "빠르지만 하나 때문에 절반 이상이 rollback될 수 있다. 처음의 문제로 돌아간다."
      },
      {
       "if": "size <= 1",
       "tone": "warn",
-      "text": "잃는 것은 없지만 커밋이 1,000번이라 느리다."
+      "text": "잃는 것은 없지만 COMMIT이 1,000번이라 느리다."
      },
      {
       "tone": "ok",
       "text": "둘 사이의 타협이다. 양쪽 끝으로 움직여 본다."
      }
     ],
-    "note": "일꾼 수는 넣지 않았다. 일꾼도 DB나 디스크가 한계에 닿을 때까지만 도움이 된다."
+    "note": "worker 수는 넣지 않았다. worker도 DB나 디스크가 한계에 닿을 때까지만 도움이 된다."
    }
   },
   {
    "short": "정리",
    "chapter": "summary",
-   "title": "실패해도 괜찮은 배치",
+   "title": "실패해도 괜찮은 Batch Job",
    "body": [
-    "- **작게 묶는다**: 서로 상관없는 일은 트랜잭션을 나눈다.\n- **기록한다**: 내용의 지문과 상태를 남겨 다시 돌려도 한 번만 들어간다.\n- **실패를 가른다**: 잠깐의 실패는 다시, 계속되는 실패는 실패함으로 보낸다.\n- **센다**: 받은 수와 성공·실패의 합을 맞추고, 0건도 기록한다.\n- **안 돈 것도 알린다**: 기록이 없으면 알림이 온다."
+    "- **트랜잭션을 나눈다**: 서로 상관없는 일은 chunk로 나눠 커밋한다.\n- **idempotent하게**: content hash와 상태를 남겨 rerun해도 한 번만 들어간다.\n- **실패를 가른다**: transient failure는 retry, permanent failure는 Dead Letter로 보낸다.\n- **count를 맞춘다**: read와 success + fail을 맞추고, 0건도 기록한다.\n- **실행되지 않은 것도 알린다**: 기록이 없으면 alert가 온다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "면접에서는 \"성공으로 기록된 실패를 어떻게 발견했고, 그 뒤로 무엇을 세기 시작했는지\"를 말하면 운영을 해 본 사람으로 보인다."
+    "text": "면접에서는 \"SUCCESS로 기록된 silent failure를 어떻게 발견했고, 그 뒤로 무엇을 세기 시작했는지\"를 말하면 운영을 해 본 사람으로 보인다."
    },
    "metrics": {
     "saved": {
@@ -1021,7 +1021,7 @@
     "folder",
     {
      "id": "batch",
-     "pill": "다시 돌려도 안전",
+     "pill": "idempotent",
      "tone": "ok"
     },
     {
@@ -1035,7 +1035,7 @@
     },
     {
      "id": "db",
-     "pill": "기록과 함께 한 번씩",
+     "pill": "이력과 함께 한 번씩",
      "tone": "ok",
      "x": 10.4
     },

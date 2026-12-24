@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** [배치 처리](concepts/batch-processing.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [데이터 이관](concepts/data-migration.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [중복 저장 막기](concepts/duplicate-save.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [요청 한 번의 여정](concepts/request-journey.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
