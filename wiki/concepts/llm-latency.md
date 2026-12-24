@@ -115,6 +115,8 @@ sources:
 - [키워드 검색과 벡터 검색](hybrid-search.md): LLM에게 건넬 글을 찾는 방법
 - [캐싱](caching.md): 같은 질문의 답을 다시 쓰는 방법
 - [LLM 출력 검증](llm-output-validation.md): 빈 답과 틀린 형식을 걸러내는 방법
+- [Python](../entities/python.md): 여러 호출을 나란히 보내는 원리와 서버가 멈추는 코드
+- [LangGraph](../entities/langgraph.md): 여러 호출의 순서를 그래프로 그리는 방법
 
 [^nng]: Nielsen Norman Group: Response Times, The 3 Important Limits
 [^oai-reasoning]: OpenAI: Reasoning models guide

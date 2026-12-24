@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+* **Creation** [Redis](entities/redis.md) 기술 레슨. 12단계, 면접 질문 5개.
+* **Creation** [Elasticsearch](entities/elasticsearch.md) 기술 레슨. 12단계, 면접 질문 6개.
+* **Creation** [Java](entities/java.md) 기술 레슨. 12단계, 면접 질문 5개.
+* **Creation** [Python](entities/python.md) 기술 레슨. 12단계, 면접 질문 5개.
+* **Creation** [LangChain](entities/langchain.md) 기술 레슨. 12단계, 면접 질문 5개.
+* **Creation** [LangGraph](entities/langgraph.md) 기술 레슨. 12단계, 면접 질문 5개.
+* **Update** 목록에 `기술` 카테고리를 만들고 기존 레슨에 기술 레슨 링크를 넣었다.
 * **Creation** [문서가 AI 답변이 되기까지](concepts/rag-pipeline.md) 레슨. 12단계, 면접 질문 5개.
 * **Creation** [배치 처리](concepts/batch-processing.md) 레슨. 12단계, 면접 질문 5개.
 * **Creation** [키워드 검색과 벡터 검색](concepts/hybrid-search.md) 레슨. 12단계, 면접 질문 6개.

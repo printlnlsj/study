@@ -160,6 +160,12 @@ HikariCP 문서는 작은 풀을 권하고, 출발점으로 PostgreSQL 쪽에서
 - [문서가 AI 답변이 되기까지](rag-pipeline.md): 요청을 받은 서버가 LLM에게 물어 답할 때
 - [배치 처리](batch-processing.md): 요청 없이 정한 시각에 도는 일
 
+이 길에 쓰이는 기술을 하나씩 파고든 레슨이다.
+
+- [Java](../entities/java.md): 요청을 받는 서버가 안에서 도는 방법
+- [Redis](../entities/redis.md): 8단계에 나온 캐시의 속
+- [Elasticsearch](../entities/elasticsearch.md): 검색 요청이 데이터베이스 대신 가는 곳
+
 [^mdn-http]: MDN, Overview of HTTP
 [^mdn-browser]: MDN, Populating the page: how browsers work
 [^rfc9110]: RFC 9110, HTTP Semantics

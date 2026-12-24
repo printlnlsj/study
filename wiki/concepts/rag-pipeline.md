@@ -129,6 +129,8 @@ LLM에게 준 글에 정답이 있었는지 본다.
 - [키워드 검색과 벡터 검색](hybrid-search.md): 답하는 길의 첫 칸, 맞는 글을 찾는 방법
 - [LLM 응답 속도 줄이기](llm-latency.md): 답하는 길의 마지막 칸, 기다림을 줄이는 방법
 - [LLM 출력 검증](llm-output-validation.md): 모양과 값을 검사하는 방법
+- [LangChain](../entities/langchain.md): 이 길의 부품을 이어 주는 도구
+- [Elasticsearch](../entities/elasticsearch.md): 검색 색인의 속
 
 [^rag-paper]: Lewis 외, 2020: Retrieval-Augmented Generation
 [^pymupdf]: PyMuPDF: FAQ

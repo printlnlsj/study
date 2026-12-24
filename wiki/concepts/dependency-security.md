@@ -127,6 +127,7 @@ sources:
 - [CI/CD](ci-cd.md): 검사와 배포를 자동으로 잇는 방법
 - [폐쇄망 배포](airgap-deploy.md): 인터넷이 없는 서버에 의존성을 옮기는 방법
 - [라이브러리 교체](library-replacement.md): 고칠 수 없는 라이브러리를 바꾸는 방법
+- [Java](../entities/java.md): 버전을 고르고 올리는 기준
 
 [^npm-ci]: npm Docs, npm ci
 [^npm-audit]: npm Docs, npm audit

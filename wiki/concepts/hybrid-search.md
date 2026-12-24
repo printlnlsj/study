@@ -139,6 +139,7 @@ LLM에게 글을 건네는 검색이라면 R@k를 먼저 본다. 거기 없는 �
 - [LLM 응답 속도 줄이기](llm-latency.md): 찾은 글로 답을 만드는 시간을 줄이는 방법
 - [대량 쓰기](batch-insert.md): 색인을 빠르게 다시 채우는 방법
 - [유니코드 정규화와 문자 인코딩](unicode.md): 같아 보이는 글자가 검색되지 않는 이유
+- [Elasticsearch](../entities/elasticsearch.md): 두 검색을 실제로 돌리는 엔진의 속
 
 [^es-bool]: Elasticsearch: Boolean query
 [^es-bm25]: Elasticsearch: Similarity settings

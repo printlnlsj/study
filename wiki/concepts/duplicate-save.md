@@ -132,6 +132,7 @@ JPA에서 `save()`를 불러도 INSERT가 바로 나가지 않을 수 있기 때
 - [트랜잭션과 격리 수준](transaction.md): 커밋 전 데이터가 보이지 않는 이유
 - [데이터 이관](data-migration.md): 여러 번 실행해도 안전한 스크립트, 같은 멱등성의 다른 쓰임
 - [배치 처리](batch-processing.md): 다시 돌려도 한 번만 들어가는 밤 작업
+- [Redis](../entities/redis.md): 분산 락과 한 번에 끝나는 명령
 
 [^rfc9110]: RFC 9110, HTTP Semantics
 [^pg-unique]: PostgreSQL, Unique Indexes

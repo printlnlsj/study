@@ -126,6 +126,7 @@ DB 연결을 나눠 쓰지 않는다. SQLAlchemy 문서는 풀에 있는 연결�
 - [데이터 이관](data-migration.md): 한 번만 하는 큰 배치, 빠진 데이터를 세는 방법
 - [커넥션 풀](connection-pool.md): 일꾼을 늘릴 때 먼저 닿는 한계
 - [대량 쓰기](batch-insert.md): 많은 행을 빠르게 넣는 방법
+- [Python](../entities/python.md): 스레드, 프로세스, asyncio를 고르는 기준
 
 [^sb-chunk]: Spring Batch: Chunk-oriented Processing
 [^sb-skip]: Spring Batch: Configuring Skip Logic
