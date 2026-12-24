@@ -73,7 +73,7 @@
 - [ ] Thymeleaf
 - [x] FastAPI (Uvicorn, Gunicorn)
 - [x] Pydantic
-- [ ] SQLAlchemy
+- [x] SQLAlchemy
 
 ### 데이터베이스
 
