@@ -218,7 +218,7 @@ main { min-width: 0; padding: 26px 28px 80px; }
 .again { justify-self: start; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 8px 14px; font-weight: 650; font-size: 13.5px; }
 
 /* 좁은 화면: 막대 이름을 위로 올리고, 막대는 옆으로 밀어 본다 */
-.v-table code { white-space: nowrap; }
+.v-table code { white-space: normal; word-break: keep-all; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 @media (max-width: 860px) {
   .v-time { container-type: inline-size; overflow-x: auto; padding-bottom: 6px; }
   .v-time section { min-width: 600px; }

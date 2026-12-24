@@ -7,6 +7,7 @@ import { renderView, paint } from './views.mjs';
 
 marked.use({ tokenizer: { del: src => (src.startsWith('~~') ? false : undefined) } }); // "1~3위, 3~5위"의 물결표가 취소선이 되지 않게 한다
 marked.use({ renderer: {
+  html: t => (/^<(sup class="fn"|\/sup|a href=|\/a|\/?strong>)/.test(t) ? t : esc(t)), // 백틱을 빠뜨린 <where> 같은 글자가 태그로 사라지지 않게. sup·a·strong은 아래에서 넣는다
   code: text => `<pre><code>${text.split('\n').map(paint).join('\n')}</code></pre>`,
   table: (head, body) => `<div class="tbl"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`,
 } });

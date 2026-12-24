@@ -92,7 +92,7 @@ sources:
 
 1. **번역어를 만들지 않는다.** 원어가 기본이다: Lost Update, Eviction, quorum, Consumer Group, Pipelining, race condition, backpressure, cutover.
 2. **개발자들이 한글로 읽고 쓰는 것**은 그 표기를 쓰고 처음에 영어를 붙인다: 커넥션 풀(Connection Pool), 트랜잭션, 인덱스, 캐시, 스레드, 워커, 데드락(Deadlock), 클로저. 현업에서 굳은 한자어도 그대로 둔다: 정규화, 격리 수준(Isolation Level), 의존성 주입(DI), 영속성 컨텍스트, 멱등성(Idempotency).
-3. **용어를 풀이말로 바꿔 부르지 않는다.** "기다리는 일" → I/O bound, "계산하는 일" → CPU bound, "일꾼" → worker, "수명" → TTL, "칸" → slot, "왕복 시간" → RTT, "줄" → row, "표" → table, "묶어 보내기" → batch, "되돌리기" → rollback.
+3. **용어를 풀이말로 바꿔 부르지 않는다.** "기다리는 일" → I/O bound, "계산하는 일" → CPU bound, "일꾼" → worker, "수명" → TTL, "칸" → slot, "왕복 시간" → RTT, "줄" → row, "열" → 컬럼, "표" → table, "묶어 보내기" → batch, "되돌리기" → rollback.
 4. 처음 나올 때 **용어를 먼저 쓰고 바로 뒤에 한 문장으로 뜻을 설명**한다. 그 뒤로는 끝까지 그 용어만 쓴다: "**Eviction**은 메모리가 `maxmemory`에 닿았을 때 정책에 따라 키를 지우는 동작이다."
 5. 단계의 `title`, `short`, 그림의 이름표, 표의 머리글, `# 핵심 용어`, `## 갈래` 제목에도 용어를 쓴다. 비유로 끝나는 제목을 쓰지 않는다: "사라진 한 줄" → "Lost Update".
 6. 명령, 설정값, 상태 이름, 오류 문구는 원문 그대로 쓴다.
