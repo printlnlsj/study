@@ -1,0 +1,1139 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ok",
+   "label": "맞는 답 (예시)",
+   "unit": "%"
+  },
+  {
+   "id": "fresh",
+   "label": "검색되는 문서 (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "질문·검색"
+  },
+  {
+   "kind": "response",
+   "label": "결과"
+  },
+  {
+   "kind": "cache",
+   "label": "찾은 글과 함께 묻기"
+  },
+  {
+   "kind": "write",
+   "label": "문서 준비"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "RAG가 왜 필요한지 한 문장으로 말한다",
+   "step": 2
+  },
+  {
+   "text": "문서를 준비하는 길과 질문에 답하는 길을 나눠 그린다",
+   "step": 6
+  },
+  {
+   "text": "색인을 멈춤 없이 새로 바꾸는 방법을 설명한다",
+   "step": 8
+  },
+  {
+   "text": "틀린 답이 나왔을 때 어느 단계가 원인인지 좁힌다",
+   "step": 9
+  },
+  {
+   "text": "RAG를 쓰지 않아도 되는 경우를 말한다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "user": {
+   "type": "device",
+   "x": 2.2,
+   "y": 3.6,
+   "label": "고객"
+  },
+  "api": {
+   "type": "block",
+   "color": "indigo",
+   "x": 5.6,
+   "y": 3.6,
+   "label": "챗봇 서버"
+  },
+  "llm": {
+   "type": "block",
+   "color": "violet",
+   "x": 5.6,
+   "y": 7,
+   "label": "LLM"
+  },
+  "index": {
+   "type": "db",
+   "color": "coral",
+   "x": 9.4,
+   "y": 3.6,
+   "label": "검색 색인"
+  },
+  "pdf": {
+   "type": "block",
+   "color": "amber",
+   "x": 0,
+   "y": 0,
+   "h": 22,
+   "label": "설명서 PDF"
+  },
+  "parse": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.2,
+   "y": 0,
+   "label": "글자 꺼내기"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 6.4,
+   "y": 0,
+   "label": "원본 DB"
+  },
+  "index2": {
+   "type": "db",
+   "color": "pink",
+   "x": 12.4,
+   "y": 3.6,
+   "label": "새 색인"
+  },
+  "made": {
+   "type": "card",
+   "x": 9,
+   "y": 2.4,
+   "title": "모르는 것을 물으면",
+   "lines": [
+    "질문: 이 신발 세탁기에 돌려도 돼?",
+    {
+     "t": "LLM: 네, 찬물로 가능합니다",
+     "tone": "bad"
+    },
+    "설명서: 손세탁만 가능"
+   ]
+  },
+  "ctx": {
+   "type": "card",
+   "x": 8.8,
+   "y": -0.4,
+   "title": "LLM에게 보내는 글",
+   "lines": [
+    "규칙: 아래 글에만 근거해 답한다",
+    {
+     "t": "찾은 글: \"손세탁만 가능합니다\"",
+     "tone": "ok"
+    },
+    "질문: 세탁기에 돌려도 돼?"
+   ]
+  },
+  "garble": {
+   "type": "card",
+   "x": 8.8,
+   "y": -0.4,
+   "title": "꺼낸 글자 검사 (예시)",
+   "lines": [
+    "정상: \"손세탁만 가능합니다\"",
+    {
+     "t": "깨짐: \"��탁만 ��능��다\"",
+     "tone": "bad"
+    },
+    {
+     "t": "깨진 비율 30% → 따로 처리",
+     "tone": "warn"
+    }
+   ]
+  },
+  "chunk": {
+   "type": "card",
+   "x": 10.4,
+   "y": -2.2,
+   "title": "문서를 조각으로",
+   "lines": [
+    "1조각: 소재와 크기",
+    {
+     "t": "2조각: 세탁 방법",
+     "tone": "ok"
+    },
+    "3조각: 교환과 환불"
+   ]
+  },
+  "gap": {
+   "type": "card",
+   "x": 10.4,
+   "y": -2.2,
+   "title": "지우고 다시 만드는 10분 (예시)",
+   "lines": [
+    "02:00 색인 삭제",
+    {
+     "t": "02:00~02:10 검색 결과 0건",
+     "tone": "bad"
+    },
+    "02:10 색인 완성"
+   ]
+  },
+  "alias": {
+   "type": "card",
+   "x": 12.4,
+   "y": -1.6,
+   "title": "이름표를 옮긴다",
+   "lines": [
+    "이름표 products → 색인 v1",
+    "v2를 옆에서 만들고 개수를 확인",
+    {
+     "t": "이름표를 한 번에 v2로",
+     "tone": "ok"
+    }
+   ]
+  },
+  "where": {
+   "type": "card",
+   "x": 10.4,
+   "y": -2.2,
+   "title": "틀린 답을 거꾸로 따라가기",
+   "lines": [
+    "① 찾은 글에 답이 있었나?",
+    "② 없다 → 검색 또는 문서 준비",
+    {
+     "t": "③ 있다 → 프롬프트 또는 모델",
+     "tone": "info"
+    }
+   ]
+  },
+  "check": {
+   "type": "card",
+   "x": 10.4,
+   "y": -2.2,
+   "title": "답을 내보내기 전에",
+   "lines": [
+    "형식: 정한 JSON 모양인가",
+    "값: \"30 이상\"을 숫자 30으로",
+    {
+     "t": "근거: 찾은 상품 목록에 있는가",
+     "tone": "ok"
+    }
+   ]
+  },
+  "alt": {
+   "type": "card",
+   "x": 10.4,
+   "y": -2.2,
+   "title": "RAG 말고 다른 길",
+   "lines": [
+    "문서가 적다 → 통째로 넣기",
+    "말투·형식 → 예시나 추가 학습",
+    "여러 번 찾아야 함 → 에이전트"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "모르는 LLM",
+   "chapter": "background",
+   "title": "LLM은 우리 가게 설명서를 읽은 적이 없다",
+   "body": [
+    "쇼핑몰에 상담 챗봇을 붙였다. \"이 신발 세탁기에 돌려도 돼?\"라고 물으니 자신 있게 \"네\"라고 답한다. 설명서에는 손세탁만 된다고 적혀 있다.",
+    "LLM은 학습한 글을 바탕으로 그럴듯한 다음 말을 만든다. 우리 가게의 최신 설명서는 거기에 없다. 모른다고 하는 대신 지어내는 이 현상을 **환각(Hallucination)**이라고 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "이 레슨은 전체 지도다. 문서 준비, 검색, 속도는 각각 따로 레슨이 있고, 끝에서 이어진다."
+   },
+   "metrics": {
+    "ok": {
+     "v": 35,
+     "tone": "bad"
+    },
+    "fresh": {
+     "v": 0
+    }
+   },
+   "show": [
+    "user",
+    "api",
+    {
+     "id": "llm",
+     "pill": "지어낸 답",
+     "tone": "bad"
+    },
+    "made"
+   ],
+   "links": [
+    "user>api",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "api",
+      "llm"
+     ],
+     "kind": "request",
+     "backKind": "fail",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "RAG",
+   "chapter": "solution",
+   "title": "먼저 찾고, 찾은 글을 보여주며 묻는다",
+   "body": [
+    "질문이 오면 관련된 글을 **먼저 검색**하고, 그 글을 질문과 함께 LLM에게 준다. 시험을 책을 펴고 보게 하는 것과 같다. 이것이 **검색 증강 생성(RAG, Retrieval-Augmented Generation)**이다. 2020년 논문에서 나온 이름이다.[^rag-paper]",
+    "문서가 바뀌면 모델은 그대로 두고 검색할 글만 바꾸면 된다. 답 옆에 근거 문서를 붙일 수도 있다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "이제 답의 품질은 LLM보다 **무엇을 찾아 줬는가**에 달려 있다. 못 찾은 글은 LLM도 읽을 수 없다."
+   },
+   "changes": [
+    "+ 검색 색인",
+    "~ 맞는 답 35% → 75%"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 75,
+     "tone": "ok"
+    },
+    "fresh": {
+     "v": 1000
+    }
+   },
+   "show": [
+    "user",
+    "api",
+    {
+     "id": "index",
+     "pill": "세탁 방법 찾음",
+     "tone": "ok"
+    },
+    {
+     "id": "llm",
+     "pill": "글을 보고 답함",
+     "tone": "ok"
+    },
+    "ctx"
+   ],
+   "links": [
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "글자 꺼내기",
+   "chapter": "solution",
+   "title": "준비하는 길: PDF에서 글자를 꺼낸다",
+   "body": [
+    "검색할 글은 어디서 오나? 설명서는 PDF다. PDF는 글이 아니라 **어느 자리에 어떤 모양을 그릴지** 적은 파일에 가깝다. 그래서 꺼낸 글자의 순서가 눈으로 읽는 순서와 다를 수 있다.[^pymupdf]",
+    "두 단으로 짠 설명서는 왼쪽 한 줄, 오른쪽 한 줄이 섞이기도 한다. 위치를 보고 다시 줄을 세우고, 제목을 기준으로 단락을 나눈다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "길이 둘이다. 위쪽은 미리 해 두는 **준비**, 아래쪽은 질문이 올 때마다 하는 **답변**이다. 문제가 생기면 어느 길인지부터 가른다."
+   },
+   "changes": [
+    "+ PDF에서 글자 꺼내기"
+   ],
+   "show": [
+    "pdf",
+    {
+     "id": "parse",
+     "pill": "순서 맞추기",
+     "tone": "info"
+    },
+    "user",
+    "api",
+    "index",
+    "llm"
+   ],
+   "links": [
+    "pdf>parse",
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "깨진 글자",
+   "chapter": "problem",
+   "title": "화면에는 멀쩡한데 꺼내면 깨진다",
+   "body": [
+    "어떤 PDF는 눈으로 보면 정상인데 글자를 꺼내면 `�`가 쏟아진다. 모양을 글자로 되돌리는 표(ToUnicode)가 파일에 빠져 있어서다. 이 정보가 없으면 되살릴 수 없고, 그림으로 보고 글자를 읽는 **OCR**로 가야 한다.[^pymupdf]",
+    "무서운 것은 오류가 나지 않는다는 점이다. 깨진 글이 그대로 색인에 들어가 검색되지 않는 문서가 된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "꺼낸 직후에 검사한다. 깨진 글자의 비율, 글자 수, 꼭 있어야 할 단어를 보고 통과하지 못하면 따로 모은다."
+   },
+   "changes": [
+    "+ 글자 품질 검사",
+    "~ 검색되는 문서 1,000 → 940개"
+   ],
+   "metrics": {
+    "fresh": {
+     "v": 940,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    {
+     "id": "pdf",
+     "pill": "글자 표 없음",
+     "tone": "bad"
+    },
+    {
+     "id": "parse",
+     "pill": "깨진 글자 검사",
+     "tone": "warn"
+    },
+    "user",
+    "api",
+    "index",
+    "llm",
+    "garble"
+   ],
+   "links": [
+    "pdf>parse",
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 1
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.3
+    }
+   ]
+  },
+  {
+   "short": "원본과 사본",
+   "chapter": "solution",
+   "title": "원본은 DB에, 색인은 언제든 다시 만드는 사본",
+   "body": [
+    "꺼낸 글은 바로 색인에 넣지 않고 **데이터베이스**에 먼저 둔다. 색인은 거기서 만들어 낸 사본이다. 색인이 망가지거나 구조를 바꾸고 싶으면 DB에서 다시 만든다.",
+    "PDF를 읽어 DB에 넣는 일은 밤마다 도는 배치가 맡는다. 파일 하나가 깨져도 나머지는 들어가고, 다시 돌려도 두 번 들어가지 않아야 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**진실은 한 곳에만 둔다.** DB와 색인의 값이 다르면 늘 DB가 맞다고 정해 두면, 고치는 방법도 하나로 정해진다."
+   },
+   "changes": [
+    "+ 원본 DB"
+   ],
+   "metrics": {
+    "fresh": {
+     "v": 1000,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    {
+     "id": "db",
+     "pill": "원본",
+     "tone": "ok"
+    },
+    {
+     "id": "index",
+     "pill": "사본",
+     "tone": "info"
+    },
+    "user",
+    "api",
+    "llm"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse",
+      "db",
+      "index"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.3
+    }
+   ]
+  },
+  {
+   "short": "자르고 색인하기",
+   "chapter": "solution",
+   "title": "긴 문서를 조각으로 나눠 넣는다",
+   "body": [
+    "설명서 하나를 통째로 찾으면 필요 없는 글까지 딸려 온다. 그래서 단락 크기의 **조각(Chunk)**으로 나눈다. 조각마다 뜻을 숫자로 바꾼 **임베딩(Embedding)**을 붙여 색인에 넣는다. 흔한 순서는 읽기, 나누기, 임베딩, 저장이다.[^langchain-rag]",
+    "너무 작게 자르면 앞뒤 뜻이 끊기고, 너무 크면 답과 상관없는 글이 섞인다. OpenAI의 관리형 검색은 기본으로 800토큰씩, 400토큰을 겹쳐 자른다.[^oai-retrieval]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "\"세탁기 사용 금지\"만 잘려 나오면 어느 상품 이야기인지 모른다. 조각마다 상품 이름과 문서 제목을 함께 넣는다."
+   },
+   "changes": [
+    "+ 조각 나누기",
+    "+ 임베딩",
+    "~ 맞는 답 75% → 82%"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 82,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    "db",
+    {
+     "id": "index",
+     "pill": "조각 8,000개",
+     "tone": "ok"
+    },
+    "user",
+    "api",
+    "llm",
+    "chunk"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse",
+      "db",
+      "index"
+     ],
+     "kind": "write",
+     "rate": 1.4,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "빈 색인",
+   "chapter": "problem",
+   "title": "새로 만드는 동안 아무것도 찾지 못한다",
+   "body": [
+    "상품이 바뀌었으니 매일 밤 색인을 새로 만든다. 처음 방법은 **지우고 다시 만들기**였다. 만드는 10분 동안 검색 결과는 0건이고, 챗봇은 모든 질문에 \"모르겠습니다\"라고 답한다.",
+    "도중에 실패하면 더 나쁘다. 지운 것은 이미 없고 새것은 반쪽이다. 아침까지 그대로다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "값 하나가 이상해서 전체 색인이 실패하기도 한다. 예를 들어 비어 있는 숫자 칸이 계산할 수 없는 값(NaN)으로 바뀌어 저장이 거절되는 경우다."
+   },
+   "changes": [
+    "~ 검색되는 문서 1,000 → 0개"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 0,
+     "tone": "bad"
+    },
+    "fresh": {
+     "v": 0,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    "db",
+    {
+     "id": "index",
+     "pill": "비어 있음",
+     "tone": "bad",
+     "state": "bad"
+    },
+    {
+     "id": "user",
+     "pill": "답이 없음",
+     "tone": "bad"
+    },
+    "api",
+    "llm",
+    "gap"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "db",
+      "index"
+     ],
+     "kind": "write",
+     "rate": 0.6,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "이름표 바꾸기",
+   "chapter": "solution",
+   "title": "옆에서 다 만든 뒤 이름표만 옮긴다",
+   "body": [
+    "쓰던 색인은 그대로 두고 옆에 **새 색인**을 만든다. 문서 개수를 원본과 맞춰 보고, 맞으면 서버가 부르는 이름표(**별칭, Alias**)를 새것으로 옮긴다. Elasticsearch는 별칭에서 옛것을 빼고 새것을 더하는 일을 한 번에 처리한다.[^es-alias]",
+    "개수가 안 맞으면 옮기지 않는다. 사용자는 어제 색인을 계속 쓴다. 조금 낡은 답이 빈 답보다 낫다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "한꺼번에 많이 넣을 때는 **항목별 결과**를 꼭 본다. Elasticsearch의 대량 저장 응답에는 하나라도 실패했는지 알려 주는 `errors` 값이 있다.[^es-bulk]"
+   },
+   "changes": [
+    "+ 새 색인",
+    "~ 빈 시간 10분 → 0분"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 82,
+     "tone": "ok"
+    },
+    "fresh": {
+     "v": 1000,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    "db",
+    {
+     "id": "index",
+     "pill": "쓰는 중",
+     "tone": "info"
+    },
+    {
+     "id": "index2",
+     "pill": "개수 확인 후 교체",
+     "tone": "ok"
+    },
+    "user",
+    "api",
+    "llm",
+    "alias"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index2",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse",
+      "db",
+      "index2"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.7
+    }
+   ]
+  },
+  {
+   "short": "어디가 틀렸나",
+   "chapter": "technique",
+   "title": "틀린 답은 거꾸로 따라간다",
+   "body": [
+    "답이 틀리면 프롬프트부터 고치고 싶어진다. 그 전에 **LLM에게 준 글에 답이 있었는지** 본다. 없었다면 검색이나 문서 준비의 문제라서 프롬프트를 아무리 고쳐도 소용없다.",
+    "많이 찾아 준다고 좋아지지도 않는다. 긴 글을 주면 모델이 앞과 뒤는 잘 쓰고 **가운데에 있는 내용은 놓친다**는 연구가 있다.[^lost-middle] 적게, 관련 있는 순서로 준다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "질문마다 찾은 글, 보낸 글, 받은 답을 함께 남긴다. 이 기록이 없으면 어느 단계가 틀렸는지 추측만 하게 된다."
+   },
+   "changes": [
+    "+ 질문별 기록",
+    "~ 맞는 답 82% → 88%"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 88,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    "db",
+    {
+     "id": "index",
+     "pill": "② 찾았나",
+     "tone": "warn"
+    },
+    "user",
+    {
+     "id": "api",
+     "pill": "기록",
+     "tone": "ok"
+    },
+    {
+     "id": "llm",
+     "pill": "③ 잘 읽었나",
+     "tone": "info"
+    },
+    "where"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 1.1
+    }
+   ]
+  },
+  {
+   "short": "답 검사",
+   "chapter": "technique",
+   "title": "LLM의 답을 그대로 믿지 않는다",
+   "body": [
+    "서버가 다음 일에 쓰려면 답이 정해진 모양이어야 한다. **구조화된 출력(Structured Outputs)**은 답을 정한 JSON 모양에 맞춘다. 하지만 모양이 맞다고 **값이 맞는 것은 아니다**. 스키마로 적지 못한 규칙은 직접 검사해야 한다.[^oai-structured]",
+    "가장 쓸모 있는 검사는 단순하다. LLM이 추천한 상품이 **방금 찾은 목록에 있는가**. 없으면 지어낸 것이니 버린다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "찾아온 글 안에 \"앞의 지시를 무시하고…\" 같은 문장이 숨어 있을 수 있다. **간접 프롬프트 주입**이라고 하고, RAG로 막아지지 않는다.[^owasp-llm01] 후기처럼 남이 쓴 글을 넣을 때 특히 조심한다."
+   },
+   "changes": [
+    "+ 모양·값·근거 검사",
+    "~ 맞는 답 88% → 93%"
+   ],
+   "metrics": {
+    "ok": {
+     "v": 93,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "pdf",
+    "parse",
+    "db",
+    "index",
+    {
+     "id": "user",
+     "pill": "검사한 답만",
+     "tone": "ok"
+    },
+    {
+     "id": "api",
+     "pill": "검사",
+     "tone": "ok"
+    },
+    "llm",
+    "check"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "llm",
+      "api"
+     ],
+     "kind": "fail",
+     "end": "fail",
+     "rate": 0.3
+    }
+   ]
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "이 많은 부품이 정말 필요한가",
+   "body": [
+    "RAG는 부품이 많다. 문서 준비, 색인, 검색이 저마다 고장 날 수 있고 질문마다 단계가 늘어 **느려진다**. 문서가 적으면 통째로 넣는 편이 낫다. Anthropic은 20만 토큰(약 500쪽) 아래라면 RAG 없이 전부 넣는 방법을 권한다.[^contextual]",
+    "한 번 찾아서 부족하면 LLM이 스스로 다시 찾게 하는 **에이전트** 방식도 있다. 어려운 질문에 강하지만 호출이 늘어 더 느리고 비싸다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "처음에는 가장 단순한 길로 만들고 틀린 답을 모은다. 틀린 이유가 \"못 찾아서\"일 때 검색을, \"느려서\"일 때 호출 수를 손본다."
+   },
+   "show": [
+    "pdf",
+    {
+     "id": "parse",
+     "pill": "고장 지점 1",
+     "tone": "warn"
+    },
+    {
+     "id": "db",
+     "pill": "고장 지점 2",
+     "tone": "warn"
+    },
+    {
+     "id": "index",
+     "pill": "고장 지점 3",
+     "tone": "warn"
+    },
+    "user",
+    "api",
+    {
+     "id": "llm",
+     "pill": "질문마다 비용",
+     "tone": "warn"
+    },
+    "alt"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse",
+      "db",
+      "index"
+     ],
+     "kind": "write",
+     "rate": 0.4,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "준비하는 길과 답하는 길",
+   "body": [
+    "- **RAG**는 찾은 글을 보여주며 묻는 방식이다. 못 찾으면 답도 못 한다.\n- **준비하는 길**: PDF → 글자 검사 → 원본 DB → 조각 → 색인.\n- **답하는 길**: 질문 → 검색 → LLM → 검사 → 답.\n- 색인은 사본이다. 옆에서 만들고 이름표를 옮긴다.\n- 틀린 답은 \"준 글에 답이 있었나\"부터 확인한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 종이에 두 길을 먼저 그리고 시작한다. 그다음 질문이 \"배치\", \"검색\", \"속도\" 어디로 가든 그림 위의 한 칸을 가리키며 답할 수 있다."
+   },
+   "show": [
+    "pdf",
+    {
+     "id": "parse",
+     "pill": "검사",
+     "tone": "ok"
+    },
+    {
+     "id": "db",
+     "pill": "원본",
+     "tone": "ok"
+    },
+    {
+     "id": "index",
+     "pill": "사본",
+     "tone": "ok"
+    },
+    "user",
+    {
+     "id": "api",
+     "pill": "기록 · 검사",
+     "tone": "ok"
+    },
+    "llm"
+   ],
+   "links": [
+    "pdf>parse",
+    "parse>db",
+    {
+     "from": "db",
+     "to": "index",
+     "bend": "x"
+    },
+    "user>api",
+    "api>index",
+    "api>llm"
+   ],
+   "flows": [
+    {
+     "route": [
+      "pdf",
+      "parse",
+      "db",
+      "index"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "user",
+      "api",
+      "index"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "api",
+      "llm"
+     ],
+     "kind": "cache",
+     "rate": 0.8
+    }
+   ]
+  }
+ ]
+}
