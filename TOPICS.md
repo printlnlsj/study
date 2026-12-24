@@ -83,7 +83,7 @@
 - [x] MySQL
 - [x] SQL Server
 - [ ] 벡터 DB (Chroma)
-- [ ] 그래프 DB (Neo4j, ArangoDB)
+- [x] 그래프 DB (Neo4j, ArangoDB)
 - [x] BigQuery
 
 ### 프론트엔드

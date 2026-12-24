@@ -47,6 +47,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [PostgreSQL](entities/postgresql.md) - 실행 계획으로 느린 쿼리를 읽고, MVCC와 dead tuple, VACUUM, 긴 트랜잭션이 DB를 느리게 만드는 원리부터 백업과 관측까지.
 * [MySQL](entities/mysql.md) - InnoDB의 Clustered Index, REPEATABLE READ와 Gap Lock이 만드는 deadlock, utf8mb4와 collation, Online DDL, 복제, 8.0 이후의 버전 정책.
 * [SQL Server](entities/sql-server.md) - SELECT가 UPDATE에 막히는 SQL Server의 기본 Lock 동작과 RCSI, NOLOCK의 함정, 인덱스를 못 타게 하는 Implicit Conversion과 Parameter Sniffing.
+* [그래프 DB](entities/graph-db.md) - node와 relationship으로 여러 hop을 건너 찾는 graph DB의 원리, 재귀 JOIN의 path explosion, supernode를 피하는 법, Neo4j와 ArangoDB 고르기.
 * [BigQuery](entities/bigquery.md) - 읽은 바이트만큼 돈을 내는 BigQuery의 columnar storage와 on-demand 요금, Partitioning과 Clustering으로 읽는 양을 줄이는 법, LIMIT의 함정.
 
 # 프론트엔드

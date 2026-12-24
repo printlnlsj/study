@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [그래프 DB](entities/graph-db.md) 기술 레슨과 전체 정리.
 * **Creation** [BigQuery](entities/bigquery.md) 기술 레슨과 전체 정리.
 * **Creation** [SQL Server](entities/sql-server.md) 기술 레슨과 전체 정리.
 * **Creation** [Git과 GitHub Actions](entities/github-actions.md) 기술 레슨과 전체 정리.

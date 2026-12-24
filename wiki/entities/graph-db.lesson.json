@@ -1,0 +1,992 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "rows",
+   "label": "query가 다루는 row",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "서비스 요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "cache",
+   "label": "traversal"
+  },
+  {
+   "kind": "static",
+   "label": "적재"
+  },
+  {
+   "kind": "fail",
+   "label": "폭발"
+  }
+ ],
+ "goals": [
+  {
+   "text": "4 hop에서 row가 회원 수보다 많아지는 이유를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "JOIN과 traversal의 차이를 말한다",
+   "step": 5
+  },
+  {
+   "text": "supernode를 찾고 피하는 방법을 고른다",
+   "step": 8
+  },
+  {
+   "text": "hop 상한을 숫자로 정한다",
+   "step": 9
+  },
+  {
+   "text": "graph DB를 쓰지 말아야 할 때를 고른다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": 0,
+   "label": "서비스"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 6.6,
+   "y": -1.8,
+   "label": "관계형 DB",
+   "sub": "원본"
+  },
+  "gdb": {
+   "type": "db",
+   "color": "violet",
+   "x": 6.6,
+   "y": 2.4,
+   "label": "Neo4j",
+   "sub": "사본"
+  },
+  "me": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "w": 1.2,
+   "d": 1.2,
+   "h": 24,
+   "label": "회원 7"
+  },
+  "a": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": -2,
+   "w": 1.2,
+   "d": 1.2,
+   "h": 24,
+   "label": "회원 A"
+  },
+  "b": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": 2,
+   "w": 1.2,
+   "d": 1.2,
+   "h": 24,
+   "label": "회원 B"
+  },
+  "c": {
+   "type": "block",
+   "color": "violet",
+   "x": 7,
+   "y": 0,
+   "w": 1.2,
+   "d": 1.2,
+   "h": 24,
+   "label": "회원 C"
+  },
+  "hot": {
+   "type": "block",
+   "color": "coral",
+   "x": 3.6,
+   "y": -2,
+   "w": 1.4,
+   "d": 1.4,
+   "h": 32,
+   "label": "인기 상품",
+   "sub": "supernode"
+  },
+  "mug": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.6,
+   "y": 2.2,
+   "w": 1.2,
+   "d": 1.2,
+   "h": 24,
+   "label": "머그컵"
+  },
+  "all": {
+   "type": "crowd",
+   "x": 7.6,
+   "y": -2,
+   "label": "20,000명"
+  },
+  "few": {
+   "type": "crowd",
+   "x": 7.6,
+   "y": 2.2,
+   "label": "120명"
+  }
+ },
+ "steps": [
+  {
+   "short": "관계를 묻는 화면",
+   "chapter": "background",
+   "title": "\"내가 팔로우한 사람이 팔로우한 사람\"을 보여 준다",
+   "body": [
+    "쇼핑 서비스에 회원 추천을 넣는다. 회원 2만 명이 저마다 20명쯤 팔로우한다. `follows(a, b)` table에는 약 40만 row가 있다.",
+    "한 단계는 쉽다. 인덱스로 20 row를 읽는다. 두 단계는 `follows`를 자기 자신과 한 번 더 `JOIN`한다. 이렇게 관계를 한 번 건너는 것을 **1 hop**이라고 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "여기까지는 관계형 DB로 충분하다. 문제는 \"몇 단계까지 볼지\"가 늘어날 때 시작된다."
+   },
+   "changes": [
+    "+ 회원 추천 화면"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 20,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "db",
+     "load": 20
+    }
+   ],
+   "links": [
+    "users>app",
+    {
+     "from": "app",
+     "to": "db",
+     "label": "JOIN"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    }
+   ]
+  },
+  {
+   "short": "Recursive JOIN",
+   "chapter": "solution",
+   "title": "단계 수가 바뀌니 WITH RECURSIVE로 쓴다",
+   "body": [
+    "3단계, 4단계도 보고 싶다는 요청이 온다. `JOIN`을 단계마다 늘려 적는 대신 **Recursive CTE**를 쓴다. 자기 결과를 다시 `JOIN`하며 되풀이하는 `WITH` 절이다.[^pgwith]",
+    "2단계까지는 바로 나온다. 그래서 `depth` 상한을 4로 올리기로 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`f.depth < 2`가 없으면 서로 팔로우한 두 사람 사이를 끝없이 돈다. `UNION ALL`은 이미 간 곳을 기억하지 않는다."
+   },
+   "changes": [
+    "+ WITH RECURSIVE"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 420,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "2단계까지",
+      "tone": "info",
+      "code": "WITH RECURSIVE f(id, depth) AS (\n  SELECT b, 1 FROM follows WHERE a = 7\n  UNION ALL\n  SELECT follows.b, f.depth + 1\n  FROM f JOIN follows ON follows.a = f.id\n  WHERE f.depth < 2\n)\nSELECT count(*), count(DISTINCT id) FROM f;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "출발: 회원 7이 팔로우한 20명"
+       },
+       {
+        "line": 5,
+        "tone": "info",
+        "text": "앞 단계의 결과를 `follows`와 다시 `JOIN`한다"
+       },
+       {
+        "line": 6,
+        "tone": "warn",
+        "text": "단계 상한. 이 숫자만 4로 바꾸면 된다"
+       }
+      ],
+      "out": "(420, 409)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "4 hop의 row 수",
+   "chapter": "problem",
+   "title": "상한을 4로 올리면 몇 row가 나올까",
+   "body": [
+    "답은 회원 수를 훌쩍 넘는다. `UNION ALL`은 회원이 아니라 **path**를 센다. path는 지나온 길 하나하나다. 같은 회원에게 가는 길이 열 개면 row도 열 개다.",
+    "한 단계마다 약 20배가 된다. 20, 400, 8천, 16만. 이것을 **path explosion**이라고 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"회원이 2만 명뿐이니 많아야 2만\"이라는 직관이 틀리는 곳이다. 2만은 도착지의 수이고, row는 길의 수다."
+   },
+   "changes": [
+    "~ depth 2 → 4",
+    "~ 420 row → 167,742 row"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 167742,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "회원은 20,000명, 한 명이 약 20명을 팔로우한다. 앞의 query에서 상한만 4로 바꿨다. `count(*)`는 어디에 가깝나?",
+    "code": "WHERE f.depth < 4   -- UNION ALL 그대로",
+    "options": [
+     {
+      "t": "약 80",
+      "why": "20 × 4단계로 더했다. 단계마다 더해지지 않고 **곱해진다**."
+     },
+     {
+      "t": "20,000을 넘지 않는다",
+      "why": "도착한 회원의 수라면 맞다. 하지만 `UNION ALL`은 같은 회원에게 가는 길을 전부 따로 센다."
+     },
+     {
+      "t": "약 168,000",
+      "ok": true,
+      "why": "20 + 20² + 20³ + 20⁴ = 168,420이다. 실제로 돌린 값은 167,742였다."
+     },
+     {
+      "t": "오류가 난다",
+      "why": "상한이 있으니 끝난다. 상한이 없을 때 멈추지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Path와 node",
+   "chapter": "problem",
+   "title": "Path explosion: 같은 회원을 여러 번 센다",
+   "body": [
+    "같은 데이터로 단계마다 재 봤다. 5단계에서는 335만 row를 만들었지만 도착한 회원은 2만 명, 전부다. **170번 가까이 같은 회원을 다시 본 것이다.**",
+    "`UNION ALL`을 `UNION`으로 바꾸면 같은 (회원, 단계)를 지우고 다음으로 간다. row가 4단계에서 167,742에서 25,139로 줄었다. DB를 바꾸기 전에 할 일이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "폭발의 원인은 관계형 DB가 아니라 **path를 전부 세는 query**다. graph DB에서도 똑같이 쓰면 똑같이 터진다."
+   },
+   "changes": [
+    "+ UNION으로 중복 제거"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 25139,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "회원 7에서 출발, SQLite에서 실행",
+    "head": [
+     "몇 hop까지",
+     "UNION ALL의 row(path)",
+     "UNION의 row",
+     "도착한 회원"
+    ],
+    "rows": [
+     [
+      "1",
+      "20",
+      "20",
+      "20"
+     ],
+     [
+      "2",
+      "420",
+      "409",
+      "409"
+     ],
+     [
+      "3",
+      "8,405",
+      "5,744",
+      "5,604"
+     ],
+     [
+      "4",
+      {
+       "t": "167,742",
+       "tone": "warn"
+      },
+      {
+       "t": "25,139",
+       "tone": "ok"
+      },
+      "19,491"
+     ],
+     [
+      "5",
+      {
+       "t": "3,348,696",
+       "tone": "bad"
+      },
+      {
+       "t": "45,139",
+       "tone": "ok"
+      },
+      "20,000"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Node와 Relationship",
+   "chapter": "solution",
+   "title": "Graph DB는 relationship을 저장해 두고 따라간다",
+   "body": [
+    "**Graph DB**는 회원을 **node**로, 팔로우를 **relationship**으로 저장한다. 관계형 DB는 `JOIN`할 때마다 key를 맞춰 짝을 찾지만, Neo4j는 node에서 이어진 node로 바로 간다.[^vsrdb] 이렇게 따라가는 것을 **traversal**이라고 한다.",
+    "그림에서 회원 7은 회원 C에게 두 길로 닿는다. path는 2개, 도착한 node는 1개다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "인덱스는 출발점인 회원 7을 찾을 때만 쓴다. 그 뒤로는 relationship을 따라간다."
+   },
+   "changes": [
+    "+ Neo4j",
+    "~ follows table → FOLLOWS relationship"
+   ],
+   "show": [
+    "me",
+    "a",
+    "b",
+    "c"
+   ],
+   "links": [
+    {
+     "from": "me",
+     "to": "a",
+     "label": "FOLLOWS"
+    },
+    {
+     "from": "me",
+     "to": "b",
+     "label": "FOLLOWS"
+    },
+    {
+     "from": "a",
+     "to": "c"
+    },
+    {
+     "from": "b",
+     "to": "c"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "me",
+      "a",
+      "c"
+     ],
+     "kind": "cache",
+     "rate": 0.9,
+     "back": false
+    },
+    {
+     "route": [
+      "me",
+      "b",
+      "c"
+     ],
+     "kind": "cache",
+     "rate": 0.9,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "Cypher와 DISTINCT",
+   "chapter": "technique",
+   "title": "Cypher: hop 수는 {1,4}, 중복은 DISTINCT",
+   "body": [
+    "**Cypher**는 찾을 모양을 그린다. `-[:FOLLOWS]->{1,4}`가 \"1에서 4 hop\"이다.[^varpath] 단계가 바뀌어도 숫자만 고친다.",
+    "`DISTINCT`를 붙이자 operator가 `VarLengthExpand(Pruning,BFS,All)`로 바뀌었다. 이미 본 node를 건너뛰는 계획이다. 다음 단계로 넘기는 row가 167,742에서 19,491로 줄었다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**DB Hits는 두 계획이 비슷하다.** 4 hop이면 이미 회원 대부분을 만났기 때문이다. 이득은 넘기는 row에서 난다. 뒤에 정렬이나 다른 `MATCH`가 이어질수록 차이가 커진다."
+   },
+   "changes": [
+    "+ Cypher",
+    "+ DISTINCT"
+   ],
+   "metrics": {
+    "rows": {
+     "v": 19491,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "path를 센다",
+      "tone": "warn",
+      "code": "PROFILE\nMATCH (:Member {id: 7})-[:FOLLOWS]->{1,4}(x)\nRETURN count(x) AS paths;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "SQL의 재귀 전체가 이 한 줄이다"
+       }
+      ],
+      "out": "paths = 167742\n\n줄인 예시\n| Operator              | Rows   | DB Hits |\n| +VarLengthExpand(All) | 167742 |  176148 |\n| +NodeUniqueIndexSeek  |      1 |       2 |",
+      "outTone": "warn"
+     },
+     {
+      "name": "회원을 센다",
+      "tone": "ok",
+      "code": "PROFILE\nMATCH (:Member {id: 7})-[:FOLLOWS]->{1,4}(x)\nRETURN count(DISTINCT x) AS members;",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "path가 아니라 node가 필요하다고 알린다"
+       }
+      ],
+      "out": "members = 19491\n\n줄인 예시\n| Operator                          | Rows  | DB Hits |\n| +VarLengthExpand(Pruning,BFS,All) | 19491 |  188567 |\n| +NodeUniqueIndexSeek              |     1 |       2 |",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Supernode",
+   "chapter": "problem",
+   "title": "Supernode: 모두가 산 상품을 지나는 순간",
+   "body": [
+    "이번에는 \"내가 산 상품을 산 다른 회원이 또 산 것\"을 추천한다. 회원 7이 산 상품은 4개뿐이다. 3개는 구매자가 120명씩이다.",
+    "나머지 하나는 **2만 명 전부**가 산 인기 상품이다. relationship이 이렇게 몰린 node를 **supernode(dense node)**라고 한다. 여기를 지나는 순간 회원 전체로 펼쳐진다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "hop 수도 짧고 시작점 인덱스도 있는데 느리다. 테스트 데이터에는 supernode가 없어서 운영에서 처음 만난다."
+   },
+   "changes": [
+    "+ BOUGHT relationship",
+    "+ 인기 상품(구매자 20,000명)"
+   ],
+   "show": [
+    "me",
+    {
+     "id": "hot",
+     "load": 100
+    },
+    "mug",
+    "all",
+    "few"
+   ],
+   "links": [
+    {
+     "from": "me",
+     "to": "hot",
+     "label": "BOUGHT"
+    },
+    {
+     "from": "me",
+     "to": "mug",
+     "label": "BOUGHT"
+    },
+    "hot>all",
+    "mug>few"
+   ],
+   "flows": [
+    {
+     "route": [
+      "me",
+      "hot",
+      "all"
+     ],
+     "kind": "fail",
+     "rate": 2.4,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "me",
+      "mug",
+      "few"
+     ],
+     "kind": "cache",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "Supernode 거르기",
+   "chapter": "technique",
+   "title": "Degree를 보고 supernode를 지나지 않는다",
+   "body": [
+    "**Degree**는 node에 붙은 relationship 수다. `count{ … }`로 물으면 relationship을 하나씩 세지 않고 저장된 수를 읽는다(계획의 `getDegree`). 1,000개가 넘는 상품은 지나지 않게 했다.",
+    "DB Hits가 **704,255에서 13,518로** 줄었다. 추천도 나아졌다. 고치기 전 1등은 이미 모두가 산 인기 상품이었다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "거를 수 없다면 relationship type을 나누거나, 주문 같은 **intermediate node**로 쪼갠다.[^dense]"
+   },
+   "changes": [
+    "+ degree 조건",
+    "~ DB Hits 704,255 → 13,518"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": "MATCH (:Member {id: 7})-[:BOUGHT]->(p)\n      <-[:BOUGHT]-(o)-[:BOUGHT]->(rec)\nWHERE rec <> p\nRETURN rec.id AS id, count(*) AS score\nORDER BY score DESC, id LIMIT 3;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "인기 상품에서 20,000명으로 펼쳐진다"
+       }
+      ],
+      "out": "id, score\n9001, 357\n150, 200\n320, 200\n\nDB Hits 704255",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "MATCH (:Member {id: 7})-[:BOUGHT]->(p)\nWHERE count{ (p)<-[:BOUGHT]-() } < 1000\nMATCH (p)<-[:BOUGHT]-(o)-[:BOUGHT]->(rec)\nWHERE rec <> p AND rec.id <> 9001\nRETURN rec.id AS id, count(*) AS score\nORDER BY score DESC, id LIMIT 3;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "펼치기 **전에** degree로 거른다"
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "9001은 인기 상품. 추천 결과에서도 뺀다"
+       }
+      ],
+      "out": "id, score\n150, 80\n235, 80\n286, 80\n\nDB Hits 13518",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Fan-out 계산",
+   "chapter": "technique",
+   "title": "Fan-out: hop 하나가 얼마나 비싼가",
+   "body": [
+    "**Fan-out**은 node 하나에서 다음으로 펼쳐지는 수다. path 수는 대략 `fan-out`을 hop 수만큼 곱한 값이다.",
+    "hop을 하나 늘리는 것과 fan-out을 두 배로 늘리는 것을 견줘 본다. 그래서 \"몇 hop까지 볼까\"가 가장 먼저 정할 숫자다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "도착하는 회원 수는 전체 회원 수에서 멈춘다. path 수는 멈추지 않는다."
+   },
+   "changes": [
+    "+ path 수 계산기"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "deg",
+      "label": "Fan-out (한 명이 팔로우하는 수)",
+      "values": [
+       2,
+       5,
+       20,
+       50,
+       200
+      ],
+      "value": 20,
+      "unit": "명"
+     },
+     {
+      "id": "hop",
+      "label": "hop 상한",
+      "min": 1,
+      "max": 6,
+      "step": 1,
+      "value": 4,
+      "unit": "hop"
+     },
+     {
+      "id": "n",
+      "label": "전체 회원",
+      "values": [
+       1000,
+       20000,
+       1000000
+      ],
+      "value": 20000,
+      "unit": "명"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "path 수",
+      "expr": "deg*(deg**hop-1)/(deg-1)",
+      "unit": "개",
+      "max": 10000000,
+      "warn": 100000,
+      "bad": 10000000,
+      "digits": 0
+     },
+     {
+      "label": "도착할 수 있는 회원(최대)",
+      "expr": "min(n, deg*(deg**hop-1)/(deg-1))",
+      "unit": "명",
+      "max": "n",
+      "digits": 0
+     },
+     {
+      "label": "회원 한 명을 다시 보는 횟수",
+      "expr": "deg*(deg**hop-1)/(deg-1)/min(n, deg*(deg**hop-1)/(deg-1))",
+      "unit": "번",
+      "max": 200,
+      "warn": 3,
+      "bad": 100,
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "deg*(deg**hop-1)/(deg-1) >= 10000000",
+      "tone": "bad",
+      "text": "path를 전부 세면 **어떤 DB로도** 요청 안에 끝내기 어렵다. hop을 하나 줄여 본다."
+     },
+     {
+      "if": "deg*(deg**hop-1)/(deg-1) > 3*n",
+      "tone": "warn",
+      "text": "같은 회원을 여러 번 다시 본다. `DISTINCT`나 `SHORTEST`로 이미 본 node를 건너뛰어야 한다."
+     },
+     {
+      "if": "hop <= 2",
+      "tone": "ok",
+      "text": "이 정도면 관계형 DB의 `JOIN`으로 충분하다. graph DB를 들일 이유가 아직 없다."
+     },
+     {
+      "tone": "ok",
+      "text": "path가 많지 않다. 단, 평균 fan-out으로 계산한 값이다. supernode 하나가 끼면 달라진다."
+     }
+    ],
+    "note": "모두가 같은 수를 팔로우한다고 가정했다. 기본값의 계산은 168,420, 실제로 잰 값은 167,742였다."
+   }
+  },
+  {
+   "short": "Neo4j와 ArangoDB",
+   "chapter": "tradeoff",
+   "title": "Neo4j, ArangoDB, 관계형 DB를 견준다",
+   "body": [
+    "**ArangoDB**는 JSON 문서와 graph를 한 DB에 담는 **multi-model** DB다. **AQL**로 문서 조회와 traversal을 한 query에 쓴다.[^aqltrav]",
+    "둘을 가르는 것은 성능보다 데이터의 모양과 **라이선스**일 때가 많다(추론). ArangoDB 3.12부터 Community Edition은 production에서 상업적으로 쓸 수 없다.[^adbedition]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "무료 판의 한계를 먼저 본다. Neo4j Community Edition은 서버 한 대, offline backup, 사용자 DB 1개다.[^editions]"
+   },
+   "changes": [
+    "+ 후보 비교"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "관계형 DB",
+     "Neo4j",
+     "ArangoDB"
+    ],
+    "rows": [
+     [
+      "저장하는 모양",
+      "table",
+      "node, relationship",
+      "JSON 문서, edge 문서"
+     ],
+     [
+      "query 언어",
+      "SQL",
+      "Cypher",
+      "AQL"
+     ],
+     [
+      "여러 hop",
+      {
+       "t": "WITH RECURSIVE",
+       "tone": "warn"
+      },
+      {
+       "t": "-[:R]->{1,4}",
+       "tone": "ok"
+      },
+      {
+       "t": "1..4 OUTBOUND",
+       "tone": "ok"
+      }
+     ],
+     [
+      "최단 경로",
+      {
+       "t": "직접 짠다",
+       "tone": "warn"
+      },
+      {
+       "t": "SHORTEST",
+       "tone": "ok"
+      },
+      {
+       "t": "SHORTEST_PATH",
+       "tone": "ok"
+      }
+     ],
+     [
+      "집계와 통계",
+      {
+       "t": "강하다",
+       "tone": "ok"
+      },
+      "된다",
+      "된다"
+     ],
+     [
+      "무료 판을 상업용 production에",
+      {
+       "t": "PostgreSQL은 된다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다(GPL v3)",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "새로 드는 비용",
+      {
+       "t": "없다",
+       "tone": "ok"
+      },
+      {
+       "t": "DB 하나, 동기화",
+       "tone": "warn"
+      },
+      {
+       "t": "DB 하나, 동기화",
+       "tone": "warn"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "쓰지 말아야 할 때",
+   "chapter": "tradeoff",
+   "title": "이 문제에 graph DB가 필요한가",
+   "body": [
+    "모든 데이터에는 관계가 있다. 그것만으로는 이유가 되지 않는다. **몇 hop을, 얼마나 자주, 서비스 요청 안에서** 묻는지가 기준이다.",
+    "graph DB를 들이면 원본과 사본을 맞추는 일이 생긴다. 그 비용을 넘는 이득이 있어야 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "확신이 없으면 가장 느린 query 하나만 실제 데이터로 견준다. 상대는 `UNION`으로 고친 재귀 query다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "자주 묻는 질문은 몇 hop인가?",
+      "options": [
+       [
+        "1~2 hop이거나 집계다",
+        "rdb"
+       ],
+       [
+        "3 hop 이상이거나 hop 수가 바뀐다",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "관계의 모양은?",
+      "options": [
+       [
+        "카테고리나 조직도 같은 tree 하나",
+        "cte"
+       ],
+       [
+        "여러 종류의 관계가 그물처럼 얽힌다",
+        "c"
+       ]
+      ]
+     },
+     "c": {
+      "q": "답이 언제 필요한가?",
+      "options": [
+       [
+        "하루 한 번 계산해 두면 된다",
+        "batch"
+       ],
+       [
+        "사용자 요청 안에서 바로",
+        "g"
+       ]
+      ]
+     },
+     "rdb": {
+      "result": "관계형 DB의 JOIN",
+      "why": "인덱스가 있는 `JOIN` 한두 번은 충분히 빠르다. DB를 늘릴 이유가 없다.",
+      "tone": "info"
+     },
+     "cte": {
+      "result": "WITH RECURSIVE",
+      "why": "tree에는 같은 곳으로 가는 길이 하나뿐이라 path가 폭발하지 않는다.",
+      "tone": "info"
+     },
+     "batch": {
+      "result": "배치로 계산해 결과만 저장",
+      "why": "GDS나 Python 라이브러리로 계산하고, 서비스는 저장한 결과를 읽는다.",
+      "tone": "warn"
+     },
+     "g": {
+      "result": "Graph DB",
+      "why": "hop 상한과 supernode 대책을 먼저 정하고, 원본은 관계형 DB에 둔다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "원본은 관계형 DB, 관계 질문만 graph DB로",
+   "body": [
+    "주문과 결제의 원본은 관계형 DB에 둔다. 관계를 묻는 데 필요한 것만 Neo4j로 옮기고, 여러 hop 질문만 그쪽으로 보낸다. 사본이 깨지면 다시 만든다.",
+    "**graph DB는 JOIN을 없애 주지만 폭발은 없애 주지 않는다.** 시작점 인덱스, hop 상한, `DISTINCT`, supernode 거르기 네 가지는 query를 쓰는 사람의 몫이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "한 문장으로: \"이어진 길을 여러 단계 따라가는 질문이면 graph DB, 나머지는 관계형 DB.\""
+   },
+   "changes": [
+    "+ 관계 질문만 Neo4j로",
+    "+ 다시 만들 수 있는 사본"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "db",
+     "load": 20
+    },
+    {
+     "id": "gdb",
+     "load": 30
+    }
+   ],
+   "links": [
+    "users>app",
+    {
+     "from": "app",
+     "to": "db",
+     "bend": "y",
+     "label": "주문, 결제"
+    },
+    {
+     "from": "app",
+     "to": "gdb",
+     "label": "여러 hop"
+    },
+    {
+     "from": "db",
+     "to": "gdb",
+     "label": "적재",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "app",
+      "gdb"
+     ],
+     "kind": "cache",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "db",
+      "gdb"
+     ],
+     "kind": "static",
+     "rate": 0.4,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
