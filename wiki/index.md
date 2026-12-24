@@ -60,3 +60,4 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 * [Docker](entities/docker.md) - 코드와 실행 환경을 Image로 묶어 어디서나 같게 돌리는 Docker의 Layer와 Build Cache, Volume, PID 1과 SIGTERM, 운영에 필요한 설정 전부.
 * [nginx](entities/nginx.md) - app 앞에서 요청을 받아 나눠 주는 nginx의 event-driven 구조, location 규칙과 proxy_pass, 502/504와 proxy buffering, 운영 설정 전부.
+* [Git과 GitHub Actions](entities/github-actions.md) - commit 하나가 배포가 되기까지, Git의 snapshot과 branch, merge와 rebase, 되돌리기부터 GitHub Actions의 workflow, 보안, 배포까지.

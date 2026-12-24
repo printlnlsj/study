@@ -1,0 +1,986 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ci",
+   "label": "CI 시간 (예시)",
+   "unit": "분"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "push"
+  },
+  {
+   "kind": "write",
+   "label": "배포"
+  },
+  {
+   "kind": "static",
+   "label": "Image"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Commit이 snapshot이고 Branch가 pointer라는 말의 뜻을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "merge와 rebase의 차이와 rebase를 피할 때를 말한다",
+   "step": 3
+  },
+  {
+   "text": "상황에 맞게 reset, revert, reflog를 고른다",
+   "step": 5
+  },
+  {
+   "text": "job, needs, cache로 workflow를 짜고 줄인다",
+   "step": 8
+  },
+  {
+   "text": "배포가 겹치거나 secret이 새는 일을 막는다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "dev": {
+   "type": "device",
+   "x": 0,
+   "y": -2,
+   "label": "개발자 A"
+  },
+  "dev2": {
+   "type": "device",
+   "x": 0,
+   "y": 2,
+   "label": "개발자 B"
+  },
+  "old": {
+   "type": "block",
+   "color": "slate",
+   "x": 5.4,
+   "y": 0,
+   "label": "운영 서버"
+  },
+  "me": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "개발자"
+  },
+  "gh": {
+   "type": "db",
+   "color": "violet",
+   "x": 3.2,
+   "y": 0,
+   "label": "GitHub",
+   "sub": "repository"
+  },
+  "run": {
+   "type": "block",
+   "color": "indigo",
+   "x": 6.4,
+   "y": 0,
+   "label": "runner",
+   "sub": "test · build"
+  },
+  "reg": {
+   "type": "db",
+   "color": "amber",
+   "x": 9.8,
+   "y": -2.2,
+   "label": "Registry",
+   "sub": "Image"
+  },
+  "srv": {
+   "type": "block",
+   "color": "teal",
+   "x": 9.8,
+   "y": 3.2,
+   "label": "운영 서버"
+  }
+ },
+ "steps": [
+  {
+   "short": "수동 배포",
+   "chapter": "background",
+   "title": "각자 노트북에서 서버로 직접 배포한다",
+   "body": [
+    "개발자 두 명이 각자 노트북에서 build해 서버에 올린다. B가 올린 버전에는 A가 어제 고친 내용이 없다. 버그가 되살아났지만 서버에 무엇이 올라가 있는지 아무도 모른다.",
+    "필요한 것은 두 가지다. 모두가 같은 역사를 보는 저장소(**Git**), 그리고 그 역사에서만 배포하는 자동화(**CI/CD**)다. 이 레슨은 commit 하나가 배포가 되기까지를 따라간다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"지금 운영에 올라간 것이 어떤 commit인가\"에 바로 답할 수 없다면 되돌릴 수도 없다."
+   },
+   "changes": [
+    "+ 노트북 2대",
+    "~ 서버 버전을 모름"
+   ],
+   "show": [
+    {
+     "id": "dev",
+     "pill": "버그 수정 포함",
+     "tone": "ok"
+    },
+    {
+     "id": "dev2",
+     "pill": "어제 코드",
+     "tone": "warn"
+    },
+    {
+     "id": "old",
+     "pill": "어떤 버전?",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "dev",
+     "to": "old",
+     "bend": "y"
+    },
+    {
+     "from": "dev2",
+     "to": "old",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "old"
+     ],
+     "kind": "write",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "dev2",
+      "old"
+     ],
+     "kind": "fail",
+     "rate": 0.6,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Commit과 Branch",
+   "chapter": "solution",
+   "title": "Commit은 snapshot이고 Branch는 pointer다",
+   "body": [
+    "**Commit**은 그 순간 프로젝트 전체의 **snapshot**이다. 바뀐 줄이 아니라 파일 목록(tree) 전체를 가리킨다. 안 바뀐 파일은 같은 것을 다시 가리키므로 용량이 크게 늘지 않는다.[^gbranch] 부모 commit도 적혀 있어서 역사가 이어진다.",
+    "**Branch**는 commit 하나를 가리키는 pointer다. 새 branch를 만들어도 파일을 복사하지 않는다. commit을 하면 현재 branch가 새 commit으로 옮겨 갈 뿐이다. 지금 어느 branch에 있는지는 **HEAD**가 가리킨다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "commit 이름은 내용, 부모, 작성자, 시각으로 계산한 hash다. 하나라도 바뀌면 다른 commit이 된다. 다음 단계의 rebase가 여기서 나온다."
+   },
+   "changes": [
+    "+ Commit",
+    "+ Branch"
+   ],
+   "view": {
+    "type": "code",
+    "title": "`.git` 안을 직접 들여다본다",
+    "files": [
+     {
+      "name": "Commit 안에 든 것",
+      "tone": "info",
+      "code": "git cat-file -p HEAD",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "snapshot(tree)과 부모(parent)를 가리킨다. 바뀐 줄은 적혀 있지 않다."
+       }
+      ],
+      "out": "tree e9a10dffff08c3b7d3f598f83e5de9ce7cb3186b\nparent 6ec43d58d619d183ce30a402903237191d7da281\nauthor dev <dev@example.com> 1798074060 +0900\ncommitter dev <dev@example.com> 1798074060 +0900\n\nChange price"
+     },
+     {
+      "name": "지금 snapshot (HEAD)",
+      "tone": "neutral",
+      "code": "git cat-file -p 'HEAD^{tree}'",
+      "out": "100644 blob 310f3980a081a8b4db0c21b53c3994c75fb2e367\tREADME.md\n100644 blob 7792626a30dfe433870788de8c983925dc60aadf\tprice.py"
+     },
+     {
+      "name": "앞 snapshot (HEAD~1)",
+      "tone": "neutral",
+      "code": "git cat-file -p 'HEAD~1^{tree}'",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "`README.md`의 blob이 위와 같다. 안 바뀐 파일은 다시 쓴다."
+       }
+      ],
+      "out": "100644 blob 310f3980a081a8b4db0c21b53c3994c75fb2e367\tREADME.md\n100644 blob aeec7f244c22ec50e649e1e1c9431225dda4b54b\tprice.py"
+     },
+     {
+      "name": "Branch의 정체",
+      "tone": "ok",
+      "code": "cat .git/HEAD\ncat .git/refs/heads/main",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "branch는 commit hash 한 줄이 적힌 파일이다."
+       }
+      ],
+      "out": "ref: refs/heads/main\n1ee1d690d63c6fc503061280946ed652ff0811c5"
+     }
+    ]
+   }
+  },
+  {
+   "short": "merge와 rebase",
+   "chapter": "technique",
+   "title": "merge는 잇고, rebase는 commit을 새로 만든다",
+   "body": [
+    "`feature`에서 일하는 동안 `main`도 앞으로 갔다. **merge**는 두 갈래를 잇는 merge commit을 하나 더한다. 있던 commit은 그대로다. **rebase**는 내 commit을 `main` 끝에 하나씩 다시 만든다. 역사가 한 줄이 되지만 **hash가 전부 바뀐다**.",
+    "실험에서 두 결과의 파일 내용은 똑같았다. 다른 것은 역사뿐이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "남이 이미 받아 간 commit은 rebase하지 않는다.[^prebase] 상대에게는 옛 commit이, 나에게는 새 commit이 있어 같은 변경이 두 번 나타난다. 혼자 쓰는 branch에서만 한다."
+   },
+   "changes": [
+    "+ feature branch",
+    "~ 312f2ea → 38007d8"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "갈라진 상태",
+      "tone": "neutral",
+      "code": "git log --oneline --graph --all",
+      "out": "* 408f837 Add hours\n| * 312f2ea Raise coupon\n| * 49ebdc2 Add coupon\n|/  \n* 1ee1d69 Change price\n* 6ec43d5 Add price"
+     },
+     {
+      "name": "git merge feature",
+      "tone": "info",
+      "code": "git switch main && git merge feature",
+      "out": "*   ee88825 Merge feature\n|\\  \n| * 312f2ea Raise coupon\n| * 49ebdc2 Add coupon\n* | 408f837 Add hours\n|/  \n* 1ee1d69 Change price\n* 6ec43d5 Add price"
+     },
+     {
+      "name": "git rebase main",
+      "tone": "ok",
+      "code": "git switch feature && git rebase main",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "`Raise coupon`이 `312f2ea`에서 `38007d8`이 됐다. 내용은 같아도 다른 commit이다."
+       }
+      ],
+      "out": "* 38007d8 Raise coupon\n* 9903e5b Add coupon\n* 408f837 Add hours\n* 1ee1d69 Change price\n* 6ec43d5 Add price"
+     }
+    ]
+   }
+  },
+  {
+   "short": "reset --hard",
+   "chapter": "problem",
+   "title": "reset --hard로 날린 commit은 어떻게 될까?",
+   "body": [
+    "`git reset --hard HEAD~1`은 현재 branch를 한 commit 뒤로 옮기고, 작업 파일도 그 snapshot으로 되돌린다. branch가 pointer라는 것을 떠올리면 답이 보인다. 지워진 것은 commit이 아니라 **가리키는 이름**이다.",
+    "**reflog**는 HEAD가 옮겨 다닌 자리를 내 컴퓨터에 적어 둔 기록이다. 어디에서도 닿지 않는 기록은 기본 30일, 나머지는 90일 뒤에 정리된다.[^ggc]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "commit하지 않은 변경은 reflog에도 없다. `reset --hard`가 정말로 지우는 것은 그것이다. 급하면 `git stash`나 임시 commit이라도 해 둔다."
+   },
+   "changes": [
+    "+ reflog"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "commit 하나를 되살릴 수 있을까? 아직 push하지 않았다.",
+    "code": "$ git reset --hard HEAD~1\nHEAD is now at 9903e5b Add coupon\n$ git reflog\n9903e5b HEAD@{0}: reset: moving to HEAD~1\n38007d8 HEAD@{1}: checkout: moving from r1 to r1",
+    "options": [
+     {
+      "t": "못 살린다. `--hard`는 되돌릴 수 없고 push도 안 했다",
+      "why": "되돌릴 수 없는 것은 commit하지 않은 변경이다. commit한 것은 `.git`에 그대로 남아 있다."
+     },
+     {
+      "t": "`git reset --hard HEAD@{1}`로 살린다",
+      "ok": true,
+      "why": "돌려 보면 `HEAD is now at 38007d8 Raise coupon`이 나온다. commit은 지워지지 않았고 branch만 다시 옮기면 된다."
+     },
+     {
+      "t": "`git revert HEAD`로 살린다",
+      "why": "`revert`는 commit의 변경을 거꾸로 적용한 새 commit을 만든다. 지금 HEAD인 `Add coupon`까지 취소될 뿐이다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "reset과 revert",
+   "chapter": "solution",
+   "title": "push했는지에 따라 reset과 revert를 고른다",
+   "body": [
+    "**reset**은 branch를 옮겨 역사를 고친다. **revert**는 역사를 그대로 두고, 반대로 바꾸는 commit을 하나 더한다. 함께 쓰는 branch에서 역사를 고치면 다른 사람의 저장소와 어긋난다.",
+    "운영에서 문제가 났을 때도 revert가 기본이다. 무엇을 왜 되돌렸는지 역사에 남고, 다음 배포가 평소와 똑같이 돈다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "강제로 push해야 한다면 `--force` 대신 `--force-with-lease`를 쓴다. 내가 마지막으로 본 뒤 남이 push했다면 거절된다. 실험에서도 `[rejected] (stale info)`로 막혔다."
+   },
+   "changes": [
+    "+ 되돌리기 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "되돌릴 commit을 이미 push했나?",
+      "options": [
+       [
+        "push했다",
+        "b"
+       ],
+       [
+        "아직 내 컴퓨터에만 있다",
+        "c"
+       ]
+      ]
+     },
+     "b": {
+      "q": "`main`처럼 여럿이 함께 쓰는 branch인가?",
+      "options": [
+       [
+        "그렇다",
+        "d"
+       ],
+       [
+        "혼자 쓰는 branch다",
+        "e"
+       ]
+      ]
+     },
+     "c": {
+      "q": "변경 내용은 남기고 싶은가?",
+      "options": [
+       [
+        "남긴다. 다시 commit할 것이다",
+        "f"
+       ],
+       [
+        "필요 없다",
+        "g"
+       ]
+      ]
+     },
+     "d": {
+      "result": "`git revert <commit>`",
+      "why": "역사를 고치지 않아 다른 사람에게 영향이 없다. merge commit이면 `-m 1`로 어느 부모를 남길지 정한다.",
+      "tone": "ok"
+     },
+     "e": {
+      "result": "`git reset` 뒤 `git push --force-with-lease`",
+      "why": "혼자 쓰므로 역사를 고쳐도 된다. 리뷰가 시작됐다면 그냥 revert하는 편이 읽기 쉽다.",
+      "tone": "info"
+     },
+     "f": {
+      "result": "`git reset --soft HEAD~1`",
+      "why": "commit만 풀고 변경은 staging area에 남긴다. 마지막 commit의 메시지나 빠진 파일만 고친다면 `git commit --amend`가 간단하다.",
+      "tone": "ok"
+     },
+     "g": {
+      "result": "`git reset --hard HEAD~1`",
+      "why": "commit하지 않은 변경까지 사라지므로 `git status`를 먼저 본다. commit은 reflog로 되살릴 수 있다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "CI/CD",
+   "chapter": "solution",
+   "title": "push하면 GitHub Actions가 검사하고 배포한다",
+   "body": [
+    "이제 배포는 노트북이 아니라 저장소에서 시작한다. `main`에 push하면 **GitHub Actions**가 **workflow**를 실행한다. **runner**라는 깨끗한 VM이 코드를 받아 test하고, Image를 만들어 Registry에 올리고, 서버에 배포한다.",
+    "Image tag를 commit SHA로 붙이면 운영에 있는 것이 어떤 commit인지 바로 안다. 되돌리기도 옛 SHA의 Image를 다시 배포하는 일이 된다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "**CI(Continuous Integration)**는 합칠 때마다 검사하는 것, **CD(Continuous Delivery/Deployment)**는 언제든 배포할 수 있게 하거나 바로 배포하는 것이다."
+   },
+   "changes": [
+    "+ GitHub Actions",
+    "~ 서버 버전 = commit SHA"
+   ],
+   "show": [
+    {
+     "id": "me",
+     "pill": "git push"
+    },
+    "gh",
+    {
+     "id": "run",
+     "pill": "test 통과",
+     "tone": "ok"
+    },
+    "reg",
+    {
+     "id": "srv",
+     "pill": "shop-api:408f837",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "me>gh",
+    {
+     "from": "gh",
+     "to": "run",
+     "label": "on: push"
+    },
+    {
+     "from": "run",
+     "to": "reg",
+     "bend": "y"
+    },
+    {
+     "from": "run",
+     "to": "srv",
+     "bend": "y",
+     "label": "deploy"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "me",
+      "gh",
+      "run"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "run",
+      "reg"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "run",
+      "srv"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "workflow, job, step",
+   "chapter": "technique",
+   "title": "workflow는 job으로, job은 step으로 나뉜다",
+   "body": [
+    "`.github/workflows/`의 YAML 파일 하나가 workflow다. `on`에 적은 event가 오면 시작한다. **job**은 저마다 **새 runner**에서 돌고, 따로 적지 않으면 동시에 돈다. **step**은 한 job 안에서 차례로 돌며 파일을 함께 쓴다.",
+    "`needs`를 적으면 앞 job이 성공해야 시작한다. job끼리는 disk를 나눠 쓰지 않으므로, 파일을 넘기려면 artifact나 Registry를 거친다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`build` job에도 `actions/checkout`이 또 필요하다. `test`와는 다른 VM이다. 빠뜨리면 파일이 없다는 오류가 난다."
+   },
+   "changes": [
+    "+ job 3개",
+    "+ needs"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": ".github/workflows/ci.yml (줄인 예시)",
+      "tone": "ok",
+      "code": "on:\n  pull_request:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v7\n      - run: pip install -r requirements.txt\n      - run: pytest\n  build:\n    needs: test\n    if: github.ref == 'refs/heads/main'\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v7\n      - run: ./build-and-push.sh \"$GITHUB_SHA\"",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "PR에서는 test만, `main`에서는 배포까지 간다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "`GITHUB_TOKEN`의 권한을 읽기로 줄인다."
+       },
+       {
+        "line": 11,
+        "tone": "info",
+        "text": "`uses`는 남이 만든 action을, `run`은 shell 명령을 실행한다."
+       },
+       {
+        "line": 15,
+        "tone": "ok",
+        "text": "test가 실패하면 build는 시작하지 않는다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "matrix와 cache",
+   "chapter": "technique",
+   "title": "job을 나누고 cache를 써서 CI 시간을 줄인다",
+   "body": [
+    "검사가 8분 걸리면 아무도 기다리지 않는다. 서로 상관없는 검사는 job으로 나눠 동시에 돌린다. **matrix**는 Python 3.12와 3.13처럼 값만 다른 job을 여러 개 만든다.",
+    "**cache**는 받아 둔 패키지를 다음 실행에서 다시 쓴다. key에 lockfile의 hash를 넣어서, 의존성이 바뀔 때만 새로 받는다.[^cache]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "job을 잘게 나누면 VM 준비와 checkout이 그만큼 늘고, 요금은 job마다 분 단위로 올림된다.[^rates] 1분도 안 되는 검사는 한 job에 모은다."
+   },
+   "changes": [
+    "+ matrix",
+    "+ cache",
+    "~ CI 8분 → 4분"
+   ],
+   "metrics": {
+    "ci": {
+     "v": 4,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 8,
+    "unit": "분",
+    "ticks": [
+     0,
+     2,
+     4,
+     6,
+     8
+    ],
+    "title": "시간은 예시",
+    "panels": [
+     {
+      "title": "job 하나에서 차례로, cache 없이",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "job",
+        "bars": [
+         [
+          0,
+          1,
+          "lint",
+          "info"
+         ],
+         [
+          1,
+          3,
+          "install",
+          "warn"
+         ],
+         [
+          3,
+          4.5,
+          "test 3.12",
+          "ok"
+         ],
+         [
+          4.5,
+          6,
+          "test 3.13",
+          "ok"
+         ],
+         [
+          6,
+          8,
+          "build",
+          "neutral"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        8,
+        "8분",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "title": "matrix + cache + needs",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "lint",
+        "bars": [
+         [
+          0,
+          1,
+          "lint",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "test 3.12",
+        "bars": [
+         [
+          0,
+          0.4,
+          "",
+          "warn"
+         ],
+         [
+          0.4,
+          2,
+          "test",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "test 3.13",
+        "bars": [
+         [
+          0,
+          0.4,
+          "",
+          "warn"
+         ],
+         [
+          0.4,
+          2,
+          "test",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "build",
+        "bars": [
+         [
+          2,
+          4,
+          "build",
+          "neutral"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        2,
+        "build는 `needs: test`라서 둘 다 끝나야 시작한다",
+        "info"
+       ],
+       [
+        4,
+        "4분",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "concurrency",
+   "chapter": "problem",
+   "title": "배포 두 개가 겹치면 옛 버전이 이긴다",
+   "body": [
+    "A를 push하고 1분 뒤 B를 push했다. A의 build가 cache를 못 써서 느렸다. B가 먼저 배포되고, 뒤늦게 끝난 A가 그 위를 덮는다. workflow는 둘 다 초록색인데 운영에는 옛 코드가 있다.",
+    "**concurrency**는 같은 group에서 하나만 돌게 한다. test부터 배포까지 workflow 전체를 한 group으로 묶으면 B는 A가 끝날 때까지 기다린다.[^syntax]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "배포에는 `cancel-in-progress: true`를 쓰지 않는다. 절반만 배포된 채로 끊길 수 있다. 기본으로 기다리는 것은 하나뿐이고 새것이 오면 앞의 것을 대신한다. 모두 차례로 돌려야 하면 `queue: max`를 쓴다."
+   },
+   "changes": [
+    "+ concurrency group"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "workflow A",
+     "workflow B",
+     {
+      "t": "운영 서버",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "at": "workflow A",
+      "text": "push A — build 시작 (느림)"
+     },
+     {
+      "at": "workflow B",
+      "text": "push B — build 시작 (빠름)"
+     },
+     {
+      "from": "workflow B",
+      "to": "운영 서버",
+      "text": "B 배포",
+      "tone": "ok"
+     },
+     {
+      "from": "workflow A",
+      "to": "운영 서버",
+      "text": "A가 B를 덮어쓴다",
+      "tone": "bad"
+     },
+     {
+      "gap": "`concurrency: { group: deploy-main }`을 넣은 뒤"
+     },
+     {
+      "at": "workflow B",
+      "text": "pending — A를 기다린다",
+      "tone": "info"
+     },
+     {
+      "from": "workflow A",
+      "to": "운영 서버",
+      "text": "A 배포",
+      "tone": "ok"
+     },
+     {
+      "from": "workflow B",
+      "to": "운영 서버",
+      "text": "B 배포 — 최신이 남는다",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "secret 유출",
+   "chapter": "problem",
+   "title": "workflow는 secret을 쥐고 남의 코드를 실행한다",
+   "body": [
+    "runner는 배포 key와 `GITHUB_TOKEN`을 쥐고 있다. 여기서 공격자의 코드가 돌면 전부 넘어간다. 길은 크게 두 가지다. fork에서 온 PR의 코드를 권한 있는 event(`pull_request_target`)로 실행하는 것[^prt], 그리고 `uses: someone/action@v3`의 **tag가 악성 commit으로 옮겨지는 것**이다.",
+    "PR 검사는 fork에 secret을 주지 않는 `pull_request`로 한다. action은 옮길 수 없는 **commit SHA**로 고정하거나 lockfile을 쓴다. `GITHUB_TOKEN`은 `permissions`로 필요한 만큼만 준다.[^secure]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "GitHub도 기본값을 바꿨다. `actions/checkout` v7은 이 event에서 fork 코드 checkout을 거절하고, 공개 저장소에서는 2026년 12월부터 `pull_request_target`이 기본으로 막힌다."
+   },
+   "changes": [
+    "+ 최소 권한",
+    "~ tag → commit SHA"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "위험하다",
+      "tone": "bad",
+      "code": "on: pull_request_target\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@v6\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm ci && npm test",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "base 저장소의 secret과 쓰기 token을 가진 채로 돈다."
+       },
+       {
+        "line": 9,
+        "tone": "bad",
+        "text": "공격자가 `package.json`에 적은 script가 그 권한으로 실행된다."
+       }
+      ]
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "on: pull_request\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-24.04\n    steps:\n      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n      - run: npm ci && npm test",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "fork의 PR에는 secret이 전달되지 않고 token은 읽기 전용이다."
+       },
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "tag는 옮길 수 있지만 SHA는 못 옮긴다. 주석으로 버전을 남기면 Dependabot이 함께 갱신한다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "트레이드오프",
+   "chapter": "tradeoff",
+   "title": "GitHub-hosted runner와 self-hosted runner",
+   "body": [
+    "자동화도 관리할 시스템이다. workflow가 느리거나 가끔 이유 없이 실패하면 사람들은 결과를 믿지 않고 다시 돌리기만 한다. 어디서 돌릴지도 정해야 한다.",
+    "대부분은 GitHub-hosted로 시작한다. 사내 네트워크에 닿아야 하거나, 큰 장비가 필요하거나, 실행량이 아주 많을 때 self-hosted를 본다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "공개 저장소에 self-hosted runner를 붙이지 않는다. 누구나 PR로 그 machine에서 코드를 돌릴 수 있다.[^secure]"
+   },
+   "changes": [
+    "+ runner 비교"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "GitHub-hosted",
+     "self-hosted"
+    ],
+    "rows": [
+     [
+      "환경",
+      {
+       "t": "job마다 새 VM. 앞 실행의 흔적이 없다",
+       "tone": "ok"
+      },
+      {
+       "t": "계속 쓰는 machine. 파일이 남는다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "관리",
+      {
+       "t": "GitHub이 한다",
+       "tone": "ok"
+      },
+      {
+       "t": "OS와 runner 갱신을 직접",
+       "tone": "bad"
+      }
+     ],
+     [
+      "요금",
+      {
+       "t": "비공개 저장소는 분 단위. 공개는 무료",
+       "tone": "warn"
+      },
+      {
+       "t": "Actions 요금은 없고 장비 비용",
+       "tone": "info"
+      }
+     ],
+     [
+      "사내 네트워크",
+      {
+       "t": "바로 닿지 않는다",
+       "tone": "warn"
+      },
+      {
+       "t": "닿는다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "job 최대 시간",
+      "6시간",
+      "5일"
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "commit 하나가 검사를 지나 배포가 된다",
+   "body": [
+    "- **Commit**: 프로젝트 전체의 snapshot. hash가 이름이다.\n- **Branch**: commit을 가리키는 pointer.\n- **merge와 rebase**: merge는 역사를 남기고, rebase는 commit을 새로 만든다. 공유한 commit은 rebase하지 않는다.\n- **되돌리기**: push 전에는 reset, push 뒤에는 revert. 실수로 날린 commit은 reflog.\n- **workflow**: event → job(새 runner) → step. 순서는 `needs`, 겹침은 `concurrency`.\n- **보안**: 최소 권한, SHA 고정이나 lockfile, fork 코드에 secret을 주지 않는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"GitHub Actions로 자동 배포했습니다\" 다음에 배포가 겹칠 때, 배포를 되돌릴 때, secret을 지킬 때 어떻게 했는지까지 말한다."
+   },
+   "changes": [
+    "~ 수동 배포 → push",
+    "~ CI 8분 → 4분"
+   ],
+   "show": [
+    {
+     "id": "me",
+     "pill": "PR"
+    },
+    {
+     "id": "gh",
+     "pill": "review · merge",
+     "tone": "ok"
+    },
+    {
+     "id": "run",
+     "pill": "최소 권한",
+     "tone": "ok"
+    },
+    "reg",
+    {
+     "id": "srv",
+     "pill": "commit SHA",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "me>gh",
+    "gh>run",
+    {
+     "from": "run",
+     "to": "reg",
+     "bend": "y"
+    },
+    {
+     "from": "run",
+     "to": "srv",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "me",
+      "gh",
+      "run"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "run",
+      "reg"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    },
+    {
+     "route": [
+      "run",
+      "srv"
+     ],
+     "kind": "write",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

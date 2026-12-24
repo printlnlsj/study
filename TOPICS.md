@@ -116,7 +116,7 @@
 
 - [x] Docker (Compose)
 - [x] nginx
-- [ ] Git과 GitHub Actions
+- [x] Git과 GitHub Actions
 - [ ] Google Cloud (Storage, IAM)
 
 ## 나중에
