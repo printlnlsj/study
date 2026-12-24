@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [PyMuPDF와 문서 parsing](entities/pymupdf.md) 기술 레슨과 전체 정리.
 * **Creation** [Streamlit과 Plotly](entities/streamlit-plotly.md) 기술 레슨과 전체 정리.
 * **Creation** [scikit-learn과 XGBoost](entities/scikit-learn.md) 기술 레슨과 전체 정리.
 * **Creation** [pandas와 NumPy](entities/pandas-numpy.md) 기술 레슨과 전체 정리.
