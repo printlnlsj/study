@@ -59,6 +59,7 @@ function checkLesson(f, sources) {
   l.steps.forEach((s, i) => {
     const at = `${f} ${i + 1}단계`;
     if (!CHAPTERS.includes(s.chapter)) err(at, `모르는 chapter ${s.chapter}`);
+    if (/[`*]/.test(s.title + s.short)) err(at, `제목에는 마크다운을 쓰지 않는다: ${s.title}`);
     if (s.callout && !['warn', 'insight', 'tip'].includes(s.callout.kind)) err(at, `모르는 callout ${s.callout.kind}`);
     for (const c of s.changes || []) if (!/^[+~] /.test(c)) err(at, `changes는 "+ " 또는 "~ "로 시작한다: ${c}`);
     for (const k in s.metrics || {}) if (!metric.has(k)) err(at, `선언하지 않은 지표 ${k}`);
