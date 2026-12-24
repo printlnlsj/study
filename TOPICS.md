@@ -80,7 +80,7 @@
 - [x] Redis
 - [x] Elasticsearch
 - [x] PostgreSQL
-- [ ] MySQL
+- [x] MySQL
 - [ ] SQL Server
 - [ ] 벡터 DB (Chroma)
 - [ ] 그래프 DB (Neo4j, ArangoDB)

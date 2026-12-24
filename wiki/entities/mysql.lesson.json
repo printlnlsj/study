@@ -1,0 +1,816 @@
+{
+ "minutes": 16,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ms",
+   "label": "회원 주문 조회 (실습)",
+   "unit": "ms"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "조회"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "쓰기"
+  },
+  {
+   "kind": "static",
+   "label": "binlog"
+  },
+  {
+   "kind": "fail",
+   "label": "옛 데이터"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Clustered Index와 Secondary Index의 관계를 설명한다",
+   "step": 2
+  },
+  {
+   "text": "REPEATABLE READ에서 SELECT와 UPDATE가 보는 값의 차이를 말한다",
+   "step": 4
+  },
+  {
+   "text": "Gap Lock이 만드는 deadlock과 피하는 법을 설명한다",
+   "step": 7
+  },
+  {
+   "text": "Online DDL의 세 방법을 구분하고 안전하게 실행한다",
+   "step": 9
+  },
+  {
+   "text": "MySQL과 PostgreSQL의 구조 차이를 말한다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": 0,
+   "label": "서버"
+  },
+  "sec": {
+   "type": "db",
+   "color": "amber",
+   "x": 7,
+   "y": -2.2,
+   "label": "Secondary Index",
+   "sub": "member_id → id"
+  },
+  "pk": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.8,
+   "y": 0,
+   "label": "Clustered Index",
+   "sub": "id 순서의 row"
+  },
+  "src": {
+   "type": "db",
+   "color": "teal",
+   "x": 7.6,
+   "y": -2.4,
+   "label": "source"
+  },
+  "rep": {
+   "type": "db",
+   "color": "sky",
+   "x": 7.6,
+   "y": 2.4,
+   "label": "replica"
+  }
+ },
+ "steps": [
+  {
+   "short": "Clustered Index",
+   "chapter": "background",
+   "title": "InnoDB의 table은 PRIMARY KEY 인덱스 그 자체다",
+   "body": [
+    "**InnoDB**는 MySQL의 기본 storage engine이다. row를 따로 쌓아 두지 않고 **PRIMARY KEY 순서로 정렬된 B-tree의 끝**에 넣는다. 이것이 **Clustered Index**다.[^my-idx]",
+    "PRIMARY KEY가 아닌 인덱스는 모두 **Secondary Index**다. 여기에는 row의 위치가 아니라 **PRIMARY KEY 값**이 들어 있다. 그래서 `member_id`로 찾으면 Secondary Index에서 `id`를 얻고, 그 `id`로 Clustered Index를 한 번 더 내려간다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "PRIMARY KEY는 식별자이면서 **저장 순서**이고, 모든 Secondary Index에 복사되는 값이다. MySQL 설계의 많은 규칙이 여기서 나온다."
+   },
+   "changes": [
+    "+ Clustered Index",
+    "+ Secondary Index"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 111,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "sec",
+    "pk"
+   ],
+   "links": [
+    "users>app",
+    {
+     "from": "app",
+     "to": "sec",
+     "bend": "y"
+    },
+    {
+     "from": "sec",
+     "to": "pk",
+     "label": "id로 다시"
+    },
+    {
+     "from": "app",
+     "to": "pk",
+     "dashed": true,
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "sec",
+      "pk"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    }
+   ]
+  },
+  {
+   "short": "Covering Index",
+   "chapter": "technique",
+   "title": "Clustered Index까지 가지 않으면 더 싸다",
+   "body": [
+    "주문 100만 row에서 회원 한 명을 찾는 데 인덱스 없이는 111ms, `idx_member`를 만든 뒤에는 0.04ms였다.",
+    "필요한 column이 모두 Secondary Index에 있으면 Clustered Index로 가지 않는다. 이것을 **Covering Index**라고 하고, `EXPLAIN`의 `Extra`에 `Using index`로 나온다. `id`는 모든 Secondary Index에 들어 있으므로 따로 넣지 않아도 된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`EXPLAIN`에서 먼저 볼 것은 `type`과 `Extra`다. `type: ALL`은 table 전체를 읽는다는 뜻이고, `Using filesort`는 인덱스로 정렬하지 못했다는 뜻이다."
+   },
+   "changes": [
+    "+ idx_member",
+    "~ 조회 111ms → 0.04ms"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.04,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Clustered Index까지 간다",
+      "code": "EXPLAIN SELECT id, total FROM orders WHERE member_id = 42;",
+      "out": "type  key         rows  Extra\nref   idx_member    16  NULL\n(줄인 예시)"
+     },
+     {
+      "name": "Secondary Index에서 끝난다",
+      "tone": "ok",
+      "code": "EXPLAIN SELECT id, member_id FROM orders WHERE member_id = 42;",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "`id`와 `member_id`가 모두 `idx_member` 안에 있다."
+       }
+      ],
+      "out": "type  key         rows  Extra\nref   idx_member    16  Using index\n(줄인 예시)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Random Primary Key",
+   "chapter": "problem",
+   "title": "무작위 UUID를 PRIMARY KEY로 쓰면",
+   "body": [
+    "순서대로 커지는 값은 B-tree의 맨 끝에 붙는다. 무작위 값은 아무 page에나 끼어든다. 꽉 찬 page는 둘로 나뉘고(**Page Split**), 메모리에 없는 page를 계속 읽어 와야 한다.",
+    "100만 row를 넣어 보니 8배 넘게 느렸고 table은 두 배가 됐다. 36글자 key가 Secondary Index마다 복사되어 인덱스도 커졌다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "밖에 보이는 id로 UUID가 필요하면 PRIMARY KEY는 `BIGINT AUTO_INCREMENT`로 두고 UUID는 `UNIQUE` column으로 뺀다. 꼭 PRIMARY KEY로 써야 하면 시각 순서인 UUIDv7을 `BINARY(16)`에 넣는다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "100만 row (실습)",
+     "`BIGINT` 순서대로",
+     "`CHAR(36)` 무작위"
+    ],
+    "rows": [
+     [
+      "`INSERT` 시간",
+      {
+       "t": "2.3초",
+       "tone": "ok"
+      },
+      {
+       "t": "18.9초",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Clustered Index 크기",
+      {
+       "t": "138MB",
+       "tone": "ok"
+      },
+      {
+       "t": "271MB",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Secondary Index 하나",
+      {
+       "t": "19MB",
+       "tone": "ok"
+      },
+      {
+       "t": "47MB",
+       "tone": "bad"
+      }
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "REPEATABLE READ",
+   "chapter": "problem",
+   "title": "트랜잭션 안에서 재고를 읽고 1을 뺀다",
+   "body": [
+    "MySQL의 기본 격리 수준은 **REPEATABLE READ**다. 보통의 `SELECT`는 트랜잭션의 첫 조회 때 만든 **snapshot**을 읽는다. 그 뒤에 남이 고쳐도 같은 값이 보인다.",
+    "그런데 `UPDATE`와 `SELECT ... FOR UPDATE`는 snapshot이 아니라 **지금 커밋된 최신 값**을 읽는다. 한 트랜잭션에서 두 방식을 섞으면 앞뒤가 안 맞는 숫자를 보게 된다. MySQL 문서도 섞지 말라고 한다.[^my-iso]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "읽은 값을 애플리케이션에서 계산해 `SET qty = 9`로 쓰면 남의 변경을 덮는 **Lost Update**가 된다. PostgreSQL의 Repeatable Read는 이때 오류로 멈추지만 MySQL은 그냥 쓴다. `FOR UPDATE`로 읽거나 `qty = qty - 1`로 쓴다."
+   },
+   "view": {
+    "type": "quiz",
+    "q": "마지막 SELECT의 결과는?",
+    "code": "-- 처음 재고: 10\nBEGIN;\nSELECT qty FROM stock WHERE id = 1;           -- 10\n-- 이때 다른 트랜잭션이 qty를 5로 바꾸고 커밋한다\nSELECT qty FROM stock WHERE id = 1;           -- 10\nUPDATE stock SET qty = qty - 1 WHERE id = 1;\nSELECT qty FROM stock WHERE id = 1;",
+    "options": [
+     {
+      "t": "9",
+      "why": "내가 본 10에서 1을 뺀 값이다. 하지만 `UPDATE`는 snapshot의 10이 아니라 최신 값에서 계산한다."
+     },
+     {
+      "t": "4",
+      "ok": true,
+      "why": "`UPDATE`는 최신 값 5에서 1을 뺐다. 내가 고친 row는 내 `SELECT`에도 보이므로 10, 10 다음에 4가 나온다."
+     },
+     {
+      "t": "오류",
+      "why": "PostgreSQL의 Repeatable Read라면 `could not serialize access`로 멈춘다. MySQL은 오류 없이 진행한다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Gap Lock",
+   "chapter": "problem",
+   "title": "주문 20을 잠갔는데 15를 못 넣는다",
+   "body": [
+    "REPEATABLE READ의 `FOR UPDATE`, `UPDATE`, `DELETE`는 찾은 row만 잠그지 않는다. 인덱스에서 그 값의 **앞뒤 빈 구간**도 잠가 새 row가 끼어들지 못하게 한다. 이것이 **Gap Lock**이고, row와 앞 구간을 함께 잠그면 **Next-Key Lock**이다.[^my-lock]",
+    "`order_id`가 10, 20, 30일 때 20을 잠그면 15와 25를 넣는 다른 트랜잭션이 모두 기다린다. 35는 들어간다. unique index로 1 row를 정확히 찾을 때는 gap을 잠그지 않는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "조건에 맞는 인덱스가 없으면 읽은 row를 **전부** 잠근다. 실습에서 인덱스 없는 `UPDATE` 하나가 100만 개 넘는 lock을 잡아 table 전체의 쓰기가 멈췄다."
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "performance_schema.data_locks로 본 lock",
+      "tone": "warn",
+      "code": "-- 트랜잭션 A\nBEGIN;\nSELECT * FROM coupon WHERE order_id = 20 FOR UPDATE;\n-- 트랜잭션 B\nINSERT INTO coupon(order_id) VALUES (15);",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "`ERROR 1205 (HY000): Lock wait timeout exceeded; try restarting transaction`"
+       }
+      ],
+      "out": "INDEX_NAME  LOCK_MODE      LOCK_DATA\nidx_order   X              20, 2     ← 20과 그 앞 (10~20)\nidx_order   X,GAP          30, 3     ← 30 앞 (20~30)\nPRIMARY     X,REC_NOT_GAP  2         ← row 자체",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Deadlock",
+   "chapter": "problem",
+   "title": "없는지 확인하고 넣으면 deadlock이 난다",
+   "body": [
+    "쿠폰을 한 번만 주려고 `SELECT ... FOR UPDATE`로 없는 것을 확인하고 `INSERT`한다. 두 요청이 서로 다른 주문인데도 한쪽이 `Deadlock found`로 실패한다.",
+    "없는 값을 찾으면 잠글 row가 없으니 gap만 잠근다. **Gap Lock끼리는 충돌하지 않아** 둘 다 잡는다. 그다음 `INSERT`는 상대의 Gap Lock이 풀리기를 기다린다. 서로 기다리면 **Deadlock**이다. InnoDB는 바로 알아채고 한쪽을 rollback한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "원인은 `SHOW ENGINE INNODB STATUS`의 `LATEST DETECTED DEADLOCK`에 남는다. `insert intention waiting`이 보이면 이 모양이다."
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "요청 A",
+     "InnoDB",
+     "요청 B"
+    ],
+    "messages": [
+     {
+      "from": "요청 A",
+      "to": "InnoDB",
+      "text": "101을 FOR UPDATE로 조회"
+     },
+     {
+      "from": "InnoDB",
+      "to": "요청 A",
+      "text": "0 rows, Gap Lock 획득",
+      "tone": "warn"
+     },
+     {
+      "from": "요청 B",
+      "to": "InnoDB",
+      "text": "102를 FOR UPDATE로 조회"
+     },
+     {
+      "from": "InnoDB",
+      "to": "요청 B",
+      "text": "0 rows, 같은 gap의 Gap Lock 획득",
+      "tone": "warn"
+     },
+     {
+      "from": "요청 A",
+      "to": "InnoDB",
+      "text": "INSERT 101"
+     },
+     {
+      "at": "요청 A",
+      "text": "B의 Gap Lock을 기다린다",
+      "tone": "bad"
+     },
+     {
+      "from": "요청 B",
+      "to": "InnoDB",
+      "text": "INSERT 102"
+     },
+     {
+      "from": "InnoDB",
+      "to": "요청 B",
+      "text": "ERROR 1213 Deadlock found",
+      "tone": "bad"
+     },
+     {
+      "from": "InnoDB",
+      "to": "요청 A",
+      "text": "INSERT 성공",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "UNIQUE + UPSERT",
+   "chapter": "solution",
+   "title": "확인하지 말고 바로 넣고, 실패하면 다시 한다",
+   "body": [
+    "먼저 확인하는 단계를 없앤다. `UNIQUE` 인덱스를 두고 바로 `INSERT`한다. 이미 있으면 DB가 알려 주거나, `ON DUPLICATE KEY UPDATE`가 고친다. 문장 하나라서 둘 사이에 끼어들 틈이 없다.",
+    "그래도 deadlock은 0이 되지 않는다. **deadlock은 정상적으로 일어날 수 있는 오류**로 보고, `1213`을 받으면 트랜잭션 전체를 다시 실행한다. InnoDB는 이때 트랜잭션 전체를 rollback한 상태다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`1205`(lock wait timeout)는 기본 설정에서 **그 문장만** rollback한다. 트랜잭션은 아직 열려 있으므로 직접 `ROLLBACK`하고 다시 시작한다.[^my-err]"
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "CREATE TABLE coupons (\n  id INT AUTO_INCREMENT PRIMARY KEY,\n  code VARCHAR(20) UNIQUE,\n  used INT\n);\n\nINSERT INTO coupons (code, used) VALUES ('WELCOME', 1) AS new\nON DUPLICATE KEY UPDATE used = coupons.used + new.used;",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "중복을 막는 것은 코드가 아니라 이 인덱스다."
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "`AS new`로 넣으려던 row에 이름을 붙인다. 옛 문법 `VALUES(used)`는 deprecated다."
+       }
+      ],
+      "out": "두 번 실행한 뒤 (SPRING을 하나 더 넣음)\n+----+---------+------+\n| id | code    | used |\n+----+---------+------+\n|  1 | WELCOME |    2 |\n|  3 | SPRING  |    1 |   ← id 2는 건너뛴다\n+----+---------+------+",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Collation",
+   "chapter": "problem",
+   "title": "Kim이 있으면 KIM은 가입할 수 없다",
+   "body": [
+    "**Collation**은 글자를 비교하고 정렬하는 규칙이다. MySQL 8.4의 기본은 `utf8mb4_0900_ai_ci`다. `ai`는 accent-insensitive, `ci`는 case-insensitive라는 뜻이다. 그래서 `UNIQUE`인 `name`에 `Kim`이 있으면 `KIM`은 `Duplicate entry`로 막힌다.",
+    "character set은 `utf8mb4`를 쓴다. 옛 `utf8`은 `utf8mb3`의 별칭이라 4바이트인 emoji를 넣지 못하고 `Incorrect string value`로 실패한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "collation이 다른 column끼리 JOIN하면 `Illegal mix of collations` 오류가 난다. 5.7에서 온 table(`utf8mb4_general_ci`)과 새 table이 섞일 때 흔하다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "비교",
+     "`utf8mb4_0900_ai_ci` (기본)",
+     "`utf8mb4_general_ci` (옛 기본)",
+     "`utf8mb4_bin`"
+    ],
+    "rows": [
+     [
+      "`'Kim' = 'kim'`",
+      {
+       "t": "같다",
+       "tone": "warn"
+      },
+      {
+       "t": "같다",
+       "tone": "warn"
+      },
+      "다르다"
+     ],
+     [
+      "`'café' = 'cafe'`",
+      {
+       "t": "같다",
+       "tone": "warn"
+      },
+      {
+       "t": "같다",
+       "tone": "warn"
+      },
+      "다르다"
+     ],
+     [
+      "`'a' = 'a '` (끝 공백)",
+      "다르다",
+      {
+       "t": "같다",
+       "tone": "warn"
+      },
+      {
+       "t": "같다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`'😀' = '😁'`",
+      "다르다",
+      {
+       "t": "같다",
+       "tone": "bad"
+      },
+      "다르다"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Online DDL",
+   "chapter": "technique",
+   "title": "ALTER TABLE은 세 가지 방법으로 돈다",
+   "body": [
+    "`ALTER TABLE`은 하는 일에 따라 `INSTANT`, `INPLACE`, `COPY` 가운데 하나로 돈다. `INSTANT`는 metadata만 고친다. `INPLACE`는 도는 동안에도 대개 읽고 쓸 수 있다. `COPY`는 table을 새로 만들고 그동안 **쓰기를 막는다**.[^my-ddl]",
+    "`ALGORITHM=INSTANT`나 `LOCK=NONE`을 적어 두면, 안 될 때 느린 방법으로 넘어가지 않고 **오류로 멈춘다**. 운영에서는 항상 적는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "빠른 DDL도 시작과 끝에 **Metadata Lock**이 필요하다. 앞에 긴 트랜잭션이 있으면 기다리고, 뒤에 온 `SELECT`까지 막힌다. `lock_wait_timeout` 기본값은 1년이므로 DDL 전에 `SET lock_wait_timeout = 3`을 건다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "100만 row에서",
+     "방법",
+     "걸린 시간",
+     "쓰기"
+    ],
+    "rows": [
+     [
+      "column 추가",
+      {
+       "t": "INSTANT",
+       "tone": "ok"
+      },
+      "0.009초",
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "인덱스 추가",
+      {
+       "t": "INPLACE",
+       "tone": "ok"
+      },
+      "0.46초",
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`VARCHAR(50)` → `VARCHAR(63)`",
+      {
+       "t": "INPLACE",
+       "tone": "ok"
+      },
+      "0.002초",
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`VARCHAR(63)` → `VARCHAR(64)`",
+      {
+       "t": "COPY",
+       "tone": "bad"
+      },
+      "table 전체를 다시 쓴다",
+      {
+       "t": "막힌다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`INT` → `BIGINT`",
+      {
+       "t": "COPY",
+       "tone": "bad"
+      },
+      "2.7초",
+      {
+       "t": "막힌다",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Replication Lag",
+   "chapter": "problem",
+   "title": "방금 쓴 주문이 replica에는 없다",
+   "body": [
+    "읽기가 많아지면 **Replication**으로 서버를 늘린다. source가 변경을 **binary log(binlog)**에 적고, replica가 그것을 가져가 다시 실행한다.[^my-repl] 쓰기는 source에, 읽기는 replica에 보낸다.",
+    "기본은 비동기다. source는 replica를 기다리지 않고 커밋한다. 그래서 주문 직후 replica에서 목록을 읽으면 방금 넣은 주문이 없다. source에서 10분 걸린 `ALTER TABLE`은 replica에서도 다시 돌아, 그동안 밀린다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "쓰고 바로 읽는 화면은 source에서 읽는다. 밀린 정도는 `SHOW REPLICA STATUS`의 `Seconds_Behind_Source`로 본다."
+   },
+   "changes": [
+    "+ replica",
+    "~ 읽기를 replica로"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "src",
+     "pill": "주문 있음",
+     "tone": "ok"
+    },
+    {
+     "id": "rep",
+     "pill": "아직 없음",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    "users>app",
+    {
+     "from": "app",
+     "to": "src",
+     "bend": "y",
+     "label": "쓰기"
+    },
+    {
+     "from": "app",
+     "to": "rep",
+     "bend": "y",
+     "label": "읽기"
+    },
+    {
+     "from": "src",
+     "to": "rep",
+     "dashed": true,
+     "label": "binlog"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "src"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "app",
+      "rep"
+     ],
+     "kind": "fail",
+     "rate": 0.9,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "src",
+      "rep"
+     ],
+     "kind": "static",
+     "rate": 0.5,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "MySQL vs PostgreSQL",
+   "chapter": "tradeoff",
+   "title": "같은 문제를 다르게 푼다",
+   "body": [
+    "둘 다 대부분의 서비스를 감당한다. 차이는 성능 숫자보다 **구조에서 나오는 성격**이다. MySQL은 PRIMARY KEY 조회와 단순한 읽기, 쓰기에 맞고 복제와 운영 경험이 널리 쌓여 있다. PostgreSQL은 복잡한 조회, 여러 자료형과 인덱스, 확장에 강하다.",
+    "팀이 이미 하나를 잘 운영하고 있다면 그것이 가장 큰 이유다. 바꾸는 비용은 문법보다 lock, collation, 격리 수준의 차이에서 나온다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`UPDATE`가 많은 table에서 MySQL은 옛 버전을 **undo log**에 따로 두어 table이 덜 부푼다. 대신 긴 트랜잭션이 있으면 undo log가 쌓인다. 긴 트랜잭션이 해로운 것은 둘 다 같다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "MySQL (InnoDB)",
+     "PostgreSQL"
+    ],
+    "rows": [
+     [
+      "row를 두는 곳",
+      "Clustered Index (PRIMARY KEY 순서)",
+      "heap (순서 없음)"
+     ],
+     [
+      "인덱스가 가리키는 것",
+      "PRIMARY KEY 값",
+      "row의 위치(ctid)"
+     ],
+     [
+      "옛 버전",
+      "undo log. purge thread가 치운다",
+      "table 안. VACUUM이 치운다"
+     ],
+     [
+      "기본 격리 수준",
+      "REPEATABLE READ + Gap Lock",
+      "Read Committed"
+     ],
+     [
+      "DDL과 트랜잭션",
+      {
+       "t": "implicit commit. rollback할 수 없다",
+       "tone": "warn"
+      },
+      {
+       "t": "rollback할 수 있다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "연결 하나",
+      "thread",
+      "process"
+     ],
+     [
+      "문자열 비교 기본",
+      "대소문자를 구분하지 않는다",
+      "구분한다"
+     ],
+     [
+      "인덱스 종류",
+      "B-tree, FULLTEXT, SPATIAL",
+      "B-tree, GIN, GiST, BRIN 등"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "PRIMARY KEY와 lock의 범위를 말할 수 있으면 된다",
+   "body": [
+    "- **Clustered Index**: table이 PRIMARY KEY 순서다. 짧고 커지기만 하는 key를 쓴다.\n- **Covering Index**: `Using index`면 Clustered Index로 가지 않는다.\n- **REPEATABLE READ**: `SELECT`는 snapshot, `UPDATE`와 `FOR UPDATE`는 최신 값.\n- **Gap Lock**: 빈 구간도 잠근다. 확인 후 넣기 대신 `UNIQUE`와 UPSERT를 쓴다.\n- **Deadlock**: `1213`은 트랜잭션 전체를 다시 실행한다.\n- **Online DDL**: `ALGORITHM`과 `LOCK`을 적고 `lock_wait_timeout`을 짧게 둔다.\n- **버전**: 8.0은 2026년 4월에 끝났다. 8.4나 9.7 LTS로 간다.[^my80]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서 \"MySQL을 썼습니다\" 다음에 올 질문은 대개 Clustered Index와 Gap Lock이다. 직접 만든 deadlock 이야기가 있으면 가장 좋다."
+   },
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "src",
+     "pill": "8.4 LTS",
+     "tone": "ok"
+    },
+    {
+     "id": "rep",
+     "pill": "읽기 전용",
+     "tone": "info"
+    }
+   ],
+   "links": [
+    "users>app",
+    {
+     "from": "app",
+     "to": "src",
+     "bend": "y"
+    },
+    {
+     "from": "app",
+     "to": "rep",
+     "bend": "y"
+    },
+    {
+     "from": "src",
+     "to": "rep",
+     "dashed": true,
+     "label": "binlog"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "src"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "app",
+      "rep"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "src",
+      "rep"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
