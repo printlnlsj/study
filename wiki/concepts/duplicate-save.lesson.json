@@ -113,38 +113,6 @@
    "d": 0.9,
    "h": 26,
    "label": "멱등 키 기록"
-  },
-  "race": {
-   "type": "card",
-   "x": 7.2,
-   "y": -1.4,
-   "title": "같은 순간에 벌어지는 일",
-   "lines": [
-    "A 조회 → 0건",
-    {
-     "t": "B 조회 → 0건",
-     "tone": "warn"
-    },
-    "A 저장 → 성공",
-    {
-     "t": "B 저장 → 성공 (중복!)",
-     "tone": "bad"
-    }
-   ]
-  },
-  "sql": {
-   "type": "card",
-   "x": 7.6,
-   "y": -1.6,
-   "title": "부분 유니크 인덱스",
-   "lines": [
-    "CREATE UNIQUE INDEX ux_order_no",
-    "  ON orders (order_no)",
-    {
-     "t": "  WHERE status <> 'CANCELED'",
-     "tone": "ok"
-    }
-   ]
   }
  },
  "steps": [
@@ -258,7 +226,7 @@
    "chapter": "solution",
    "title": "첫 번째 층: 누르는 즉시 잠근다",
    "body": [
-    "클릭을 처리하는 함수의 첫 줄에서 \"이미 보내는 중\"이라는 표시를 켠다. 표시가 켜져 있으면 다음 클릭은 무시한다. 화면을 다시 그리기를 기다리지 않고 **그 자리에서 바로** 켜는 것이 핵심이다.",
+    "클릭을 처리하는 함수의 첫 줄에서 \"이미 보내는 중\"이라는 표시를 켠다. 표시가 켜져 있으면 다음 클릭은 무시한다. 주소 확인이나 통신처럼 **기다리는 일보다 먼저** 켜는 것이 핵심이다.",
     "요청이 실패하면 표시를 꺼야 한다. 끄지 않으면 사용자가 다시 시도할 수 없다."
    ],
    "callout": {
@@ -282,34 +250,45 @@
      "v": 1
     }
    },
-   "show": [
-    {
-     "id": "a",
-     "pill": "전송 중 잠금",
-     "tone": "ok"
-    },
-    "app",
-    {
-     "id": "db",
-     "pill": "A-1024 · 1건",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "a>app",
-    "app>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "늦다 — 기다린 뒤에 잠근다",
+      "tone": "bad",
+      "code": "let sending = false;\n\nasync function save() {\n  if (sending) return;\n  await checkAddress(form);     // 0.3초\n  sending = true;\n  await post(\"/orders\", form);\n}",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "여기서 기다리는 0.3초 동안 두 번째 클릭도 위의 확인을 통과한다."
+       },
+       {
+        "line": 7,
+        "tone": "warn",
+        "text": "실패하면 표시를 끄는 곳이 없다."
+       }
+      ]
+     },
+     {
+      "name": "첫 줄에서 바로 잠근다",
+      "tone": "ok",
+      "code": "async function save() {\n  if (sending) return;\n  sending = true;\n  try {\n    await checkAddress(form);\n    await post(\"/orders\", form);\n  } finally { sending = false; }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "확인하고 켜는 사이에 기다림이 없다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "성공해도 실패해도 푼다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "저장 전 조회",
@@ -405,53 +384,54 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "a",
-    "b",
-    {
-     "id": "app",
-     "pill": "둘 다 0건 확인",
-     "tone": "bad"
-    },
-    {
-     "id": "db",
-     "pill": "A-1024 · 2건",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "race"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "app"
-    },
-    {
-     "from": "b",
-     "to": "app"
-    },
-    "app>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 1
-    },
-    {
-     "route": [
-      "b",
-      "app",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 1
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "요청 A",
+     "데이터베이스",
+     "요청 B"
+    ],
+    "messages": [
+     {
+      "from": "요청 A",
+      "to": "데이터베이스",
+      "text": "A-1024 있어?"
+     },
+     {
+      "from": "데이터베이스",
+      "to": "요청 A",
+      "text": "0건"
+     },
+     {
+      "from": "요청 B",
+      "to": "데이터베이스",
+      "text": "A-1024 있어?"
+     },
+     {
+      "from": "데이터베이스",
+      "to": "요청 B",
+      "text": "0건 — A가 아직 저장 전이다",
+      "tone": "warn"
+     },
+     {
+      "from": "요청 A",
+      "to": "데이터베이스",
+      "text": "저장",
+      "tone": "ok"
+     },
+     {
+      "from": "요청 B",
+      "to": "데이터베이스",
+      "text": "저장",
+      "tone": "bad"
+     },
+     {
+      "at": "데이터베이스",
+      "text": "A-1024가 2건",
+      "tone": "bad"
+     }
+    ]
+   }
   },
   {
    "short": "유니크 인덱스",
@@ -479,56 +459,58 @@
      "v": 3
     }
    },
-   "show": [
-    "a",
-    "b",
-    "app",
-    "zone",
-    {
-     "id": "idx",
-     "pill": "이미 있음 → 거절",
-     "tone": "bad"
-    },
-    {
-     "id": "db",
-     "pill": "1건",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "app"
-    },
-    {
-     "from": "b",
-     "to": "app"
-    },
-    "app>idx",
-    "idx>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "idx",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "b",
-      "app",
-      "idx"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "요청 A",
+     "데이터베이스",
+     "요청 B"
+    ],
+    "messages": [
+     {
+      "from": "요청 A",
+      "to": "데이터베이스",
+      "text": "A-1024 저장 (커밋 전)",
+      "tone": "ok"
+     },
+     {
+      "from": "요청 B",
+      "to": "데이터베이스",
+      "text": "A-1024 저장"
+     },
+     {
+      "at": "요청 B",
+      "text": "A가 끝날 때까지 기다린다",
+      "tone": "warn"
+     },
+     {
+      "from": "요청 A",
+      "to": "데이터베이스",
+      "text": "커밋",
+      "tone": "ok"
+     },
+     {
+      "from": "데이터베이스",
+      "to": "요청 B",
+      "text": "유니크 위반 오류",
+      "tone": "bad"
+     },
+     {
+      "at": "데이터베이스",
+      "text": "A-1024는 1건",
+      "tone": "ok"
+     },
+     {
+      "gap": "A가 커밋하지 않고 취소했다면"
+     },
+     {
+      "from": "데이터베이스",
+      "to": "요청 B",
+      "text": "저장 성공",
+      "tone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "오류 번역",
@@ -545,60 +527,50 @@
    "changes": [
     "~ 500 → 409 + 안내 문구"
    ],
-   "show": [
-    "a",
-    {
-     "id": "b",
-     "pill": "409 안내",
-     "tone": "info"
-    },
-    {
-     "id": "app",
-     "pill": "23505 → 409",
-     "tone": "ok"
-    },
-    "zone",
-    "idx",
-    {
-     "id": "db",
-     "pill": "1건",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "app"
-    },
-    {
-     "from": "b",
-     "to": "app"
-    },
-    "app>idx",
-    "idx>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "idx",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "b",
-      "app",
-      "idx"
-     ],
-     "kind": "write",
-     "backKind": "fail",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "못 잡는다",
+      "tone": "bad",
+      "code": "@Transactional\npublic void create(Order order) {\n    try {\n        orders.save(order);\n    } catch (DataIntegrityViolationException e) {\n        throw new DuplicateOrderNo();\n    }\n}",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "여기서는 아직 INSERT가 나가지 않을 수 있다."
+       },
+       {
+        "line": 8,
+        "tone": "bad",
+        "text": "메서드가 끝나 커밋할 때 터진다. `catch`는 이미 지나갔다."
+       }
+      ]
+     },
+     {
+      "name": "잡아서 사용자의 말로 바꾼다",
+      "tone": "ok",
+      "code": "    try {\n        orders.saveAndFlush(order);\n    } catch (DataIntegrityViolationException e) {\n        if (isUnique(e, \"ux_order_no\")) throw new DuplicateOrderNo();\n        throw e;\n    }\n\n// DuplicateOrderNo → 409 \"이미 사용 중인 번호입니다\"",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "바로 보내므로 오류도 여기서 난다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "코드 `23505`와 제약 이름으로 가린다. `isUnique`는 직접 만든 함수다."
+       },
+       {
+        "line": 5,
+        "tone": "warn",
+        "text": "다른 제약을 어긴 오류까지 \"중복\"이라고 하지 않는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "부분 인덱스",
@@ -615,57 +587,49 @@
    "changes": [
     "~ 전체 행 → 취소되지 않은 행만 검사"
    ],
-   "show": [
-    "a",
-    "b",
-    "app",
-    "zone",
-    {
-     "id": "idx",
-     "label": "부분 유니크 인덱스",
-     "color": "violet"
-    },
-    {
-     "id": "db",
-     "pill": "취소 1 · 유효 1",
-     "tone": "ok"
-    },
-    "sql"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "app"
-    },
-    {
-     "from": "b",
-     "to": "app"
-    },
-    "app>idx",
-    "idx>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "idx",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "b",
-      "app",
-      "idx"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.5
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "① 이미 있는 중복부터 센다",
+      "tone": "info",
+      "code": "SELECT order_no, count(*) FROM orders\nWHERE status <> 'CANCELED'\nGROUP BY order_no HAVING count(*) > 1;",
+      "notes": [],
+      "out": "(0 rows)",
+      "outTone": "ok"
+     },
+     {
+      "name": "② 취소되지 않은 행끼리만 막는다",
+      "tone": "ok",
+      "code": "CREATE UNIQUE INDEX ux_order_no\n  ON orders (order_no)\n  WHERE status <> 'CANCELED';",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "취소한 주문은 검사에서 빠진다."
+       }
+      ]
+     },
+     {
+      "name": "③ 취소한 번호를 다시 쓴다",
+      "code": "INSERT INTO orders VALUES ('A-1024', 'PAID');\nINSERT INTO orders VALUES ('A-1024', 'PAID');",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "취소된 A-1024가 있어도 들어간다."
+       },
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "유효한 A-1024가 이미 있다."
+       }
+      ],
+      "out": "INSERT 0 1\nERROR:  duplicate key value violates unique constraint \"ux_order_no\"",
+      "outTone": "bad"
+     }
+    ]
+   }
   },
   {
    "short": "멱등 키",
@@ -756,66 +720,74 @@
     "kind": "insight",
     "text": "조회 검사를 없애지 않는다. 조회는 친절한 안내를, 인덱스는 보장을 맡는다. 역할이 다르다."
    },
-   "show": [
-    {
-     "id": "a",
-     "pill": "편의",
-     "tone": "info"
-    },
-    "b",
-    {
-     "id": "keys",
-     "pill": "재전송",
-     "tone": "warn"
-    },
-    {
-     "id": "app",
-     "pill": "안내",
-     "tone": "info"
-    },
-    "zone",
-    {
-     "id": "idx",
-     "pill": "보장",
-     "tone": "ok"
-    },
-    "db"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "app"
-    },
-    {
-     "from": "b",
-     "to": "app"
-    },
-    "app>keys",
-    "app>idx",
-    "idx>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "app",
-      "idx",
-      "db"
+   "view": {
+    "type": "table",
+    "head": [
+     "방법",
+     "맡는 일",
+     "못 막는 것",
+     "드는 비용"
+    ],
+    "rows": [
+     [
+      "화면 잠금",
+      "두 번 클릭",
+      {
+       "t": "새 탭, 직접 호출",
+       "tone": "warn"
+      },
+      {
+       "t": "거의 없음",
+       "tone": "ok"
+      }
      ],
-     "kind": "write",
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "b",
-      "app",
-      "idx"
+     [
+      "조회 검사",
+      "친절한 안내",
+      {
+       "t": "동시에 온 요청",
+       "tone": "warn"
+      },
+      {
+       "t": "조회 한 번",
+       "tone": "ok"
+      }
      ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.4
-    }
-   ]
+     [
+      {
+       "t": "유니크 인덱스",
+       "tone": "ok"
+      },
+      {
+       "t": "**보장**",
+       "tone": "ok"
+      },
+      "번호가 다른 같은 주문",
+      "쓰기마다 인덱스 갱신"
+     ],
+     [
+      "멱등 키",
+      "재전송에 같은 답",
+      "키가 다른 요청",
+      {
+       "t": "저장소, 만료 정책",
+       "tone": "warn"
+      }
+     ],
+     [
+      "락",
+      "있는 행을 고칠 때",
+      {
+       "t": "아직 없는 행",
+       "tone": "bad"
+      },
+      {
+       "t": "기다리는 시간",
+       "tone": "warn"
+      }
+     ]
+    ]
+   }
   },
   {
    "short": "정리",

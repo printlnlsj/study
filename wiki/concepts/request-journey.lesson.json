@@ -160,26 +160,6 @@
    "lines": [
     "프록시?  인증?  캐시?"
    ]
-  },
-  "codes": {
-   "type": "card",
-   "x": 4.6,
-   "y": 6.1,
-   "title": "상태 코드로 위치 찾기",
-   "lines": [
-    {
-     "t": "401 · 403 → 인증 · 인가",
-     "tone": "info"
-    },
-    {
-     "t": "500       → 애플리케이션 코드",
-     "tone": "warn"
-    },
-    {
-     "t": "502 · 504 → 프록시와 서버 사이",
-     "tone": "bad"
-    }
-   ]
   }
  },
  "steps": [
@@ -468,7 +448,7 @@
       "authz",
       "app"
      ],
-     "rate": 1.0
+     "rate": 1
     },
     {
      "route": [
@@ -563,7 +543,7 @@
       "app",
       "db"
      ],
-     "rate": 1.0
+     "rate": 1
     },
     {
      "route": [
@@ -724,7 +704,7 @@
       "app",
       "cache"
      ],
-     "rate": 3.0
+     "rate": 3
     },
     {
      "route": [
@@ -761,68 +741,76 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "browser",
-     "pill": "요청 급증",
-     "tone": "warn"
-    },
-    {
-     "id": "proxy",
-     "label": "리버스 프록시"
-    },
-    "static",
-    "zone",
-    "authn",
-    "authz",
-    "app",
-    {
-     "id": "cache",
-     "pill": "hit 90%",
-     "tone": "ok"
-    },
-    {
-     "id": "pool",
-     "pill": "연결 10개 재사용",
-     "tone": "info"
-    },
-    {
-     "id": "db",
-     "load": 25
-    }
-   ],
-   "links": [
-    "browser>proxy",
-    "proxy>static",
-    "proxy>authn",
-    "authn>authz",
-    "authz>app",
-    "app>cache",
-    "app>pool",
-    "pool>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "browser",
-      "proxy",
-      "authn",
-      "authz",
-      "app",
-      "cache"
-     ],
-     "rate": 3.0
-    },
-    {
-     "route": [
-      "app",
-      "pool",
-      "db"
-     ],
-     "kind": "cache",
-     "rate": 0.6
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "pool",
+      "label": "풀의 연결 수",
+      "min": 1,
+      "max": 50,
+      "value": 10,
+      "unit": "개"
+     },
+     {
+      "id": "ms",
+      "label": "쿼리 하나가 연결을 잡는 시간",
+      "values": [
+       5,
+       10,
+       20,
+       50,
+       100,
+       200,
+       500,
+       1000
+      ],
+      "value": 20,
+      "unit": "ms"
+     },
+     {
+      "id": "rps",
+      "label": "1초에 오는 요청",
+      "min": 50,
+      "max": 1000,
+      "step": 50,
+      "value": 300,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "1초에 처리할 수 있는 요청 = 연결 수 × 1초 ÷ 잡는 시간",
+      "expr": "pool*1000/ms",
+      "unit": "개",
+      "max": 1000
+     },
+     {
+      "label": "1초마다 새로 줄 서는 요청",
+      "expr": "max(0, rps - pool*1000/ms)",
+      "unit": "개",
+      "max": "rps",
+      "bad": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "rps > pool*1000/ms",
+      "tone": "bad",
+      "text": "풀이 모자라 줄이 계속 길어진다. 연결을 늘리기 전에 **느린 쿼리**부터 본다. 시간을 반으로 줄이면 처리량은 두 배다."
+     },
+     {
+      "if": "rps > pool*800/ms",
+      "tone": "warn",
+      "text": "거의 꽉 찼다. 느린 쿼리 하나만 섞여도 밀린다."
+     },
+     {
+      "tone": "ok",
+      "text": "여유가 있다. 쿼리 시간을 200ms로 올려 본다."
+     }
+    ],
+    "note": "요청 하나가 쿼리 하나를 쓴다고 놓은 예시다."
+   }
   },
   {
    "short": "트레이드오프",
@@ -836,79 +824,64 @@
     "kind": "insight",
     "text": "그래서 장애가 나면 상태 코드부터 본다. 401·403은 인증과 인가, 500은 애플리케이션 코드, 502·504는 프록시와 서버 사이를 가리킨다."
    },
-   "show": [
-    "browser",
-    {
-     "id": "proxy",
-     "label": "리버스 프록시"
-    },
-    "static",
-    "zone",
-    {
-     "id": "authn",
-     "pill": "401",
-     "tone": "bad"
-    },
-    {
-     "id": "authz",
-     "pill": "403",
-     "tone": "bad"
-    },
-    {
-     "id": "app",
-     "pill": "500",
-     "tone": "warn"
-    },
-    "cache",
-    "pool",
-    {
-     "id": "db",
-     "load": 25
-    },
-    "codes"
-   ],
-   "links": [
-    "browser>proxy",
-    "proxy>static",
-    "proxy>authn",
-    "authn>authz",
-    "authz>app",
-    "app>cache",
-    "app>pool",
-    "pool>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "browser",
-      "proxy",
-      "authn",
-      "authz",
-      "app",
-      "cache"
+   "view": {
+    "type": "table",
+    "head": [
+     "지점",
+     "맡는 일",
+     "여기서 문제가 나면"
+    ],
+    "rows": [
+     [
+      "프록시와 서버 사이",
+      "요청을 받아 넘긴다",
+      {
+       "t": "502, 504",
+       "tone": "bad"
+      }
      ],
-     "rate": 1.6
-    },
-    {
-     "route": [
-      "app",
-      "pool",
-      "db"
+     [
+      "인증",
+      "누구인지 확인한다",
+      {
+       "t": "401",
+       "tone": "warn"
+      }
      ],
-     "kind": "cache",
-     "rate": 0.5
-    },
-    {
-     "route": [
-      "browser",
-      "proxy",
-      "authn"
+     [
+      "인가",
+      "해도 되는지 확인한다",
+      {
+       "t": "403",
+       "tone": "warn"
+      }
      ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.3
-    }
-   ]
+     [
+      "서비스 코드",
+      "업무 규칙을 처리한다",
+      {
+       "t": "500",
+       "tone": "bad"
+      }
+     ],
+     [
+      "캐시",
+      "자주 읽는 값을 기억한다",
+      {
+       "t": "상태 코드에 안 보인다. 느려진다",
+       "tone": "info"
+      }
+     ],
+     [
+      "커넥션 풀",
+      "연결을 빌려준다",
+      {
+       "t": "기다리다 느려지고, 시간이 넘으면 500",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
   },
   {
    "short": "정리",

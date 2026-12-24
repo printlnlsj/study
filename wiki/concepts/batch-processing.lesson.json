@@ -38,10 +38,6 @@
   {
    "kind": "request",
    "label": "알림"
-  },
-  {
-   "kind": "cache",
-   "label": "처리 기록"
   }
  ],
  "goals": [
@@ -129,13 +125,6 @@
    "y": 0,
    "label": "영수증 표"
   },
-  "log": {
-   "type": "db",
-   "color": "violet",
-   "x": 7.4,
-   "y": 3.2,
-   "label": "처리 기록"
-  },
   "fail": {
    "type": "block",
    "color": "coral",
@@ -149,68 +138,6 @@
    "x": 13.6,
    "y": 0,
    "label": "담당자"
-  },
-  "tx": {
-   "type": "card",
-   "x": 11.4,
-   "y": 0.4,
-   "title": "트랜잭션 하나에 1,000개",
-   "lines": [
-    "1번 저장",
-    "… 699번까지 저장",
-    {
-     "t": "700번 깨진 파일 → 오류",
-     "tone": "bad"
-    },
-    {
-     "t": "전부 취소 → 0건",
-     "tone": "bad"
-    }
-   ]
-  },
-  "state": {
-   "type": "card",
-   "x": 11.6,
-   "y": 1.2,
-   "title": "처리 기록 한 줄",
-   "lines": [
-    "지문: 9f2c… (SHA-256)",
-    "상태: PENDING → SUCCESS",
-    {
-     "t": "같은 지문이 SUCCESS → 건너뜀",
-     "tone": "ok"
-    }
-   ]
-  },
-  "kinds": {
-   "type": "card",
-   "x": 11.8,
-   "y": 1.2,
-   "title": "실패의 두 종류",
-   "lines": [
-    {
-     "t": "잠깐: 연결 끊김, 시간 초과 → 다시",
-     "tone": "info"
-    },
-    {
-     "t": "계속: 깨진 파일, 빈 값 → 실패함",
-     "tone": "bad"
-    }
-   ]
-  },
-  "swallow": {
-   "type": "card",
-   "x": 11.6,
-   "y": -4,
-   "title": "오류를 삼킨 코드",
-   "lines": [
-    "try: 1,000건 저장",
-    "except: 기록만 하고 return 0",
-    {
-     "t": "→ \"0건 처리, 성공\"",
-     "tone": "bad"
-    }
-   ]
   },
   "report": {
    "type": "card",
@@ -227,34 +154,6 @@
      "t": "24시간 동안 기록 없음 → 알림",
      "tone": "warn"
     }
-   ]
-  },
-  "stuck": {
-   "type": "card",
-   "x": 11.6,
-   "y": -4,
-   "title": "갇힌 PENDING",
-   "lines": [
-    "02:10 시작, 02:14 서버 꺼짐",
-    {
-     "t": "상태는 계속 PENDING",
-     "tone": "bad"
-    },
-    {
-     "t": "1시간 넘으면 → 다시 집는다",
-     "tone": "ok"
-    }
-   ]
-  },
-  "size": {
-   "type": "card",
-   "x": 11.6,
-   "y": -4,
-   "title": "한 번에 묶는 크기",
-   "lines": [
-    "1개씩: 잃는 것이 적다, 커밋이 많다",
-    "100개씩: 빠르다, 실패하면 100개 다시",
-    "전부: 가장 위험하다"
    ]
   }
  },
@@ -315,9 +214,9 @@
    ]
   },
   {
-   "short": "전부 취소",
+   "short": "하나가 깨지면",
    "chapter": "problem",
-   "title": "파일 하나가 깨지면 1,000개가 사라진다",
+   "title": "1,000개 중 하나가 깨져 있으면 몇 개가 남을까?",
    "body": [
     "처음 코드는 1,000개를 **트랜잭션 하나**로 묶었다. 전부 성공하거나 전부 취소된다. 700번째 파일이 깨져 있자 앞의 699개도 함께 취소됐다.",
     "다음 날 새벽에도 같은 파일에서 멈춘다. 파일 하나 때문에 매일 0건이다."
@@ -335,43 +234,26 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "sched",
-    {
-     "id": "folder",
-     "pill": "깨진 파일 1개",
-     "tone": "warn"
-    },
-    {
-     "id": "batch",
-     "pill": "700번째에서 멈춤",
-     "tone": "bad",
-     "state": "bad"
-    },
-    {
-     "id": "db",
-     "pill": "0건",
-     "tone": "bad"
-    },
-    "tx"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "db"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 1.2
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "700번째 파일이 깨져 있어 오류가 났다. 표에 남는 영수증은?",
+    "code": "with db.transaction():\n    for f in files:          # 1,000개\n        save(parse(f))       # 700번째에서 오류",
+    "options": [
+     {
+      "t": "699건",
+      "why": "699번까지 저장은 했다. 하지만 아직 커밋하지 않았다."
+     },
+     {
+      "t": "999건",
+      "why": "깨진 하나만 건너뛰려면 그렇게 코드를 짜야 한다. 이 코드는 오류가 나면 거기서 끝난다."
+     },
+     {
+      "t": "0건",
+      "why": "1,000개가 트랜잭션 하나다. 전부 성공하거나 전부 취소된다.",
+      "ok": true
+     }
+    ]
+   }
   },
   {
    "short": "하나씩 묶기",
@@ -528,52 +410,72 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "sched",
-    "folder",
-    {
-     "id": "batch",
-     "pill": "한 것은 건너뜀",
-     "tone": "ok"
-    },
-    {
-     "id": "db",
-     "pill": "1,000건",
-     "tone": "ok"
-    },
-    {
-     "id": "log",
-     "pill": "SUCCESS 1,000",
-     "tone": "ok"
-    },
-    "state"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>db",
-    "db>log"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "db"
+   "view": {
+    "type": "table",
+    "head": [
+     "파일",
+     "지문 (SHA-256)",
+     "지난번 상태",
+     "다시 돌리면"
+    ],
+    "rows": [
+     [
+      "영수증-001.pdf",
+      "`9f2c…`",
+      {
+       "t": "SUCCESS",
+       "tone": "ok"
+      },
+      "건너뛴다"
      ],
-     "kind": "write",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "batch",
-      "db",
-      "log"
+     [
+      "영수증-001 (복사본).pdf",
+      "`9f2c…` 같다",
+      {
+       "t": "SUCCESS",
+       "tone": "ok"
+      },
+      {
+       "t": "이름이 달라도 건너뛴다",
+       "tone": "ok"
+      }
      ],
-     "kind": "cache",
-     "rate": 1.6
-    }
-   ]
+     [
+      "영수증-002.pdf",
+      "`41ab…`",
+      {
+       "t": "FAILED",
+       "tone": "bad"
+      },
+      {
+       "t": "다시 한다",
+       "tone": "info"
+      }
+     ],
+     [
+      "영수증-003.pdf",
+      "`c07e…`",
+      {
+       "t": "PENDING",
+       "tone": "warn"
+      },
+      {
+       "t": "다시 한다",
+       "tone": "info"
+      }
+     ],
+     [
+      "영수증-004.pdf",
+      "`5d10…`",
+      "기록 없음",
+      {
+       "t": "처음으로 한다",
+       "tone": "info"
+      }
+     ]
+    ],
+    "pick": 3
+   }
   },
   {
    "short": "재시도와 실패함",
@@ -597,67 +499,47 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "sched",
-    "folder",
-    {
-     "id": "batch",
-     "pill": "3번까지 다시",
-     "tone": "info"
-    },
-    {
-     "id": "db",
-     "pill": "997건",
-     "tone": "ok"
-    },
-    {
-     "id": "log",
-     "pill": "FAILED 3",
-     "tone": "warn"
-    },
-    {
-     "id": "fail",
-     "pill": "3개 + 이유",
-     "tone": "bad"
-    },
-    "kinds"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>db",
-    "db>log",
-    "batch>fail"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "db"
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "잠깐의 실패",
+     "계속될 실패"
+    ],
+    "rows": [
+     [
+      "예",
+      "연결 끊김, 시간 초과",
+      "깨진 파일, 비어 있는 값"
      ],
-     "kind": "write",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "batch",
-      "fail"
+     [
+      "다시 하면",
+      {
+       "t": "될 수 있다",
+       "tone": "ok"
+      },
+      {
+       "t": "백 번 해도 안 된다",
+       "tone": "bad"
+      }
      ],
-     "kind": "fail",
-     "back": false,
-     "rate": 0.4
-    },
-    {
-     "route": [
-      "batch",
-      "db",
-      "log"
+     [
+      "할 일",
+      "간격을 늘려 가며 3번까지",
+      "바로 **실패함**으로, 이유와 함께"
      ],
-     "kind": "cache",
-     "rate": 0.6
-    }
-   ]
+     [
+      "3번 다 실패하면",
+      "실패함으로 옮긴다",
+      "해당 없음"
+     ],
+     [
+      "사람이 볼 때",
+      "몰리면 상대 시스템을 본다",
+      "파일을 고쳐 다시 넣는다"
+     ]
+    ]
+   }
   },
   {
    "short": "나눠서 하기",
@@ -774,82 +656,47 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "sched",
-    "folder",
-    {
-     "id": "batch",
-     "pill": "\"성공\"",
-     "tone": "warn"
-    },
-    {
-     "id": "w1"
-    },
-    {
-     "id": "w2"
-    },
-    {
-     "id": "w3"
-    },
-    {
-     "id": "db",
-     "pill": "0건",
-     "tone": "bad",
-     "x": 10.4,
-     "state": "bad"
-    },
-    {
-     "id": "op",
-     "pill": "문제없네",
-     "tone": "warn"
-    },
-    "swallow"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>w1",
-    "batch>w2",
-    "batch>w3",
-    "w1>db",
-    "w2>db",
-    "w3>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w1",
-      "db"
-     ],
-     "kind": "fail",
-     "rate": 0.9,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w2",
-      "db"
-     ],
-     "kind": "fail",
-     "rate": 0.9,
-     "end": "fail"
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w3",
-      "db"
-     ],
-     "kind": "fail",
-     "rate": 0.9,
-     "end": "fail"
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "오류를 삼킨다",
+      "tone": "bad",
+      "code": "def run():\n    try:\n        return save_all(files)\n    except Exception as e:\n        log.error(e)\n        return 0\n\nrecord(\"성공\", count=run())",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "bad",
+        "text": "\"못 했다\"를 \"0건 했다\"로 바꿔 말한다."
+       },
+       {
+        "line": 8,
+        "tone": "bad",
+        "text": "늘 \"성공\"이라고 적는다."
+       }
+      ],
+      "out": "성공, 0건",
+      "outTone": "bad"
+     },
+     {
+      "name": "실패를 실패로 남긴다",
+      "tone": "ok",
+      "code": "try:\n    record(\"성공\", count=save_all(files))\nexcept Exception as e:\n    record(\"실패\", reason=str(e))\n    raise",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "기록에 실패와 이유가 남는다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "다시 던져야 스케줄러도 실패로 안다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "셈과 알림",
@@ -981,70 +828,109 @@
     "~ 겹쳐 실행 → 막음",
     "+ 오래된 PENDING 되찾기"
    ],
-   "show": [
-    {
-     "id": "sched",
-     "pill": "겹치면 시작 안 함",
-     "tone": "ok"
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "",
+    "ticks": [
+     0,
+     10
+    ],
+    "labels": {
+     "0": "시작",
+     "10": "시간 →"
     },
-    "folder",
-    "batch",
-    {
-     "id": "w1",
-     "pill": "꺼짐",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "w2",
-    "w3",
-    {
-     "id": "db",
-     "x": 10.4
-    },
-    "stuck"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>w1",
-    "batch>w2",
-    "batch>w3",
-    "w1>db",
-    "w2>db",
-    "w3>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w2",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w1"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w3",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    }
-   ]
+    "panels": [
+     {
+      "title": "겹쳐 돌면 — 같은 파일을 둘이 집는다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "어제 배치",
+        "bars": [
+         [
+          0,
+          7,
+          "아직 도는 중",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "오늘 배치",
+        "bars": [
+         [
+          5,
+          10,
+          "시작해 버림",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        5,
+        "여기서부터 둘이 함께 돈다. 앞의 것이 남아 있으면 시작하지 않게 한다",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "title": "도중에 꺼지면 — 표시를 꺼 줄 사람이 없다",
+      "tone": "warn",
+      "lanes": [
+       {
+        "label": "일꾼",
+        "bars": [
+         [
+          0,
+          1.5,
+          "처리",
+          "info"
+         ],
+         [
+          1.5,
+          7,
+          "꺼짐",
+          "neutral"
+         ],
+         [
+          7,
+          8.5,
+          "다시 처리",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "처리 기록",
+        "bars": [
+         [
+          0,
+          8.5,
+          "PENDING",
+          "warn"
+         ],
+         [
+          8.5,
+          10,
+          "SUCCESS",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        7,
+        "시작한 지 1시간이 넘은 PENDING을 되찾는다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -1058,71 +944,60 @@
     "kind": "insight",
     "text": "Spring Batch 같은 도구는 재시작, 건너뛰기, 재시도를 미리 만들어 둔다. 단순한 일 하나라면 기록 표 하나와 짧은 스크립트로도 충분하다."
    },
-   "show": [
-    "sched",
-    "folder",
-    {
-     "id": "batch",
-     "pill": "묶는 크기",
-     "tone": "info"
-    },
-    {
-     "id": "w1",
-     "pill": "일꾼 수",
-     "tone": "info"
-    },
-    "w2",
-    "w3",
-    {
-     "id": "db",
-     "pill": "연결 한도",
-     "tone": "warn",
-     "x": 10.4
-    },
-    "size"
-   ],
-   "links": [
-    "sched>batch",
-    "folder>batch",
-    "batch>w1",
-    "batch>w2",
-    "batch>w3",
-    "w1>db",
-    "w2>db",
-    "w3>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w1",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 1.4
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w2",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 1.4
-    },
-    {
-     "route": [
-      "folder",
-      "batch",
-      "w3",
-      "db"
-     ],
-     "kind": "write",
-     "rate": 1.4
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "size",
+      "label": "한 번에 묶는 크기",
+      "values": [
+       1,
+       10,
+       50,
+       100,
+       200,
+       500,
+       1000
+      ],
+      "value": 100,
+      "unit": "건"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "1,000건을 넣는 데 드는 커밋",
+      "expr": "ceil(1000/size)",
+      "unit": "번",
+      "max": 1000,
+      "warn": 200
+     },
+     {
+      "label": "하나가 깨지면 함께 취소되는 것 (많으면)",
+      "expr": "size",
+      "unit": "건",
+      "max": 1000,
+      "warn": 100,
+      "bad": 499
+     }
+    ],
+    "say": [
+     {
+      "if": "size >= 500",
+      "tone": "bad",
+      "text": "빠르지만 하나 때문에 절반 이상이 취소될 수 있다. 처음의 문제로 돌아간다."
+     },
+     {
+      "if": "size <= 1",
+      "tone": "warn",
+      "text": "잃는 것은 없지만 커밋이 1,000번이라 느리다."
+     },
+     {
+      "tone": "ok",
+      "text": "둘 사이의 타협이다. 양쪽 끝으로 움직여 본다."
+     }
+    ],
+    "note": "일꾼 수는 넣지 않았다. 일꾼도 DB나 디스크가 한계에 닿을 때까지만 도움이 된다."
+   }
   },
   {
    "short": "정리",

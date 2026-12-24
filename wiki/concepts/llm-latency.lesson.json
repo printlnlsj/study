@@ -138,24 +138,6 @@
     }
    ]
   },
-  "trace": {
-   "type": "card",
-   "x": 7.6,
-   "y": -3.3,
-   "title": "단계별 기록 (예시)",
-   "lines": [
-    "질문 판단  6초",
-    {
-     "t": "조건 뽑기  9초",
-     "tone": "warn"
-    },
-    "상품 검색  1초",
-    {
-     "t": "추천 이유  8초 × 3 = 24초",
-     "tone": "bad"
-    }
-   ]
-  },
   "tokens": {
    "type": "card",
    "x": 7.6,
@@ -169,49 +151,6 @@
     {
      "t": "답변 12 — \"상품 추천 질문\"",
      "tone": "ok"
-    }
-   ]
-  },
-  "empty": {
-   "type": "card",
-   "x": 7.6,
-   "y": -3.3,
-   "title": "출력 한도를 100으로 줄이면 (예시)",
-   "lines": [
-    {
-     "t": "추론 100 — 한도를 다 씀",
-     "tone": "bad"
-    },
-    {
-     "t": "답변 0 — 빈 글자",
-     "tone": "bad"
-    }
-   ]
-  },
-  "prompt": {
-   "type": "card",
-   "x": 7.6,
-   "y": -3.3,
-   "title": "프롬프트의 순서",
-   "lines": [
-    {
-     "t": "앞: 늘 같은 지시문과 규칙 → 캐시",
-     "tone": "ok"
-    },
-    "뒤: 이번 질문과 상품 정보"
-   ]
-  },
-  "table": {
-   "type": "card",
-   "x": 7.6,
-   "y": -3.3,
-   "title": "코드 안의 표",
-   "lines": [
-    "\"추천\", \"골라줘\" → 상품 추천",
-    "\"배송\", \"언제 와\" → 배송 조회",
-    {
-     "t": "표에 없으면 → LLM에게 묻는다",
-     "tone": "info"
     }
    ]
   },
@@ -417,76 +356,98 @@
    "changes": [
     "+ 호출별 시간·토큰 기록"
    ],
-   "show": [
-    {
-     "id": "user"
-    },
-    {
-     "id": "app"
-    },
-    {
-     "id": "judge",
-     "pill": "6초",
-     "tone": "warn"
-    },
-    {
-     "id": "cond",
-     "pill": "9초",
-     "tone": "warn"
-    },
-    {
-     "id": "search",
-     "pill": "1초",
-     "tone": "ok"
-    },
-    {
-     "id": "r1",
-     "x": 9.8,
-     "y": 3.4,
-     "pill": "8초",
-     "tone": "bad"
-    },
-    {
-     "id": "r2",
-     "x": 7.3,
-     "y": 3.4,
-     "pill": "8초",
-     "tone": "bad"
-    },
-    {
-     "id": "r3",
-     "x": 4.8,
-     "y": 3.4,
-     "pill": "8초",
-     "tone": "bad"
-    },
-    "trace"
-   ],
-   "links": [
-    "user>app",
-    "app>judge",
-    "judge>cond",
-    "cond>search",
-    "search>r1",
-    "r1>r2",
-    "r2>r3"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "app",
-      "judge",
-      "cond",
-      "search",
-      "r1",
-      "r2",
-      "r3"
-     ],
-     "kind": "request",
-     "rate": 0.5
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 40,
+    "unit": "초",
+    "ticks": [
+     0,
+     10,
+     20,
+     30,
+     40
+    ],
+    "title": "질문 하나의 기록 (예시)",
+    "panels": [
+     {
+      "lanes": [
+       {
+        "label": "질문 판단",
+        "bars": [
+         [
+          0,
+          6,
+          "6초",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "조건 뽑기",
+        "bars": [
+         [
+          6,
+          15,
+          "9초",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "상품 검색",
+        "bars": [
+         [
+          15,
+          16,
+          "",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "추천 이유 1",
+        "bars": [
+         [
+          16,
+          24,
+          "8초",
+          "bad"
+         ]
+        ]
+       },
+       {
+        "label": "추천 이유 2",
+        "bars": [
+         [
+          24,
+          32,
+          "8초",
+          "bad"
+         ]
+        ]
+       },
+       {
+        "label": "추천 이유 3",
+        "bars": [
+         [
+          32,
+          40,
+          "8초",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        16,
+        "검색은 1초뿐이다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "추론 토큰",
@@ -560,9 +521,9 @@
    ]
   },
   {
-   "short": "한도의 함정",
+   "short": "한도 줄이기",
    "chapter": "problem",
-   "title": "출력 한도를 줄이면 빈 답이 온다",
+   "title": "출력 한도를 100으로 줄이면 빨라질까?",
    "body": [
     "\"답이 짧으니 출력 한도를 100으로 줄이자.\" 그럴듯하지만, 한도에는 **추론 토큰도 포함된다**. 추론이 100을 다 쓰면 보이는 글자가 하나도 나오기 전에 멈춘다.[^oai-reasoning]",
     "오류가 아니라 빈 글자가 돌아오는 것이 더 무섭다. 뒤 단계는 빈 답을 \"해당 없음\"으로 읽고 조용히 엉뚱한 길로 간다."
@@ -575,63 +536,26 @@
     "~ 출력 한도 → 100",
     "~ 질문 판단 → 빈 답"
    ],
-   "show": [
-    {
-     "id": "user"
-    },
-    {
-     "id": "app"
-    },
-    {
-     "id": "judge",
-     "pill": "빈 답",
-     "tone": "bad",
-     "state": "bad"
-    },
-    {
-     "id": "cond"
-    },
-    {
-     "id": "search"
-    },
-    {
-     "id": "r1",
-     "x": 9.8,
-     "y": 3.4
-    },
-    {
-     "id": "r2",
-     "x": 7.3,
-     "y": 3.4
-    },
-    {
-     "id": "r3",
-     "x": 4.8,
-     "y": 3.4
-    },
-    "empty"
-   ],
-   "links": [
-    "user>app",
-    "app>judge",
-    "judge>cond",
-    "cond>search",
-    "search>r1",
-    "r1>r2",
-    "r2>r3"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "app",
-      "judge"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "추론 모델에 출력 한도를 100으로 주면 무엇이 올까?",
+    "code": "max_output_tokens = 100\n\n질문: \"이 문의는 주문 문의인가, 상품 문의인가?\"",
+    "options": [
+     {
+      "t": "100토큰 안에 맞춘 짧은 답",
+      "why": "한도는 \"짧게 써라\"가 아니라 \"여기서 자른다\"는 뜻이다. 모델은 한도에 맞춰 답을 줄이지 않는다."
+     },
+     {
+      "t": "오류",
+      "why": "요청은 정상으로 처리된다. 그래서 더 찾기 어렵다."
+     },
+     {
+      "t": "빈 답",
+      "why": "보이지 않는 추론이 한도를 먼저 다 쓴다. 글자를 쓰기도 전에 멈춘다.",
+      "ok": true
+     }
+    ]
+   }
   },
   {
    "short": "추론 강도",
@@ -756,91 +680,162 @@
      "tone": "warn"
     }
    },
-   "show": [
-    {
-     "id": "user"
-    },
-    {
-     "id": "app"
-    },
-    {
-     "id": "judge",
-     "pill": "2초",
-     "tone": "ok"
-    },
-    {
-     "id": "cond",
-     "pill": "9초",
-     "tone": "warn"
-    },
-    {
-     "id": "search",
-     "pill": "1초",
-     "tone": "ok"
-    },
-    {
-     "id": "r1",
-     "pill": "4초",
-     "tone": "ok"
-    },
-    {
-     "id": "r2",
-     "pill": "5초",
-     "tone": "warn"
-    },
-    {
-     "id": "r3",
-     "pill": "4초",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "user>app",
-    "app>judge",
-    "judge>cond",
-    "cond>search",
-    {
-     "from": "search",
-     "to": "r1",
-     "bend": "y"
-    },
-    "search>r2",
-    {
-     "from": "search",
-     "to": "r3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "app",
-      "judge",
-      "cond",
-      "search",
-      "r1"
-     ],
-     "kind": "request",
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "search",
-      "r2"
-     ],
-     "kind": "request",
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "search",
-      "r3"
-     ],
-     "kind": "request",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 24,
+    "unit": "초",
+    "ticks": [
+     0,
+     6,
+     12,
+     18,
+     24
+    ],
+    "title": "시간은 예시",
+    "panels": [
+     {
+      "title": "차례로 — 24초",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "판단",
+        "bars": [
+         [
+          0,
+          2,
+          "2",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "조건 뽑기",
+        "bars": [
+         [
+          2,
+          11,
+          "9초",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "검색",
+        "bars": [
+         [
+          11,
+          12,
+          "",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "추천 이유",
+        "bars": [
+         [
+          12,
+          16,
+          "이유 1",
+          "warn"
+         ],
+         [
+          16,
+          20,
+          "이유 2",
+          "warn"
+         ],
+         [
+          20,
+          24,
+          "이유 3",
+          "warn"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "동시에 — 17초",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "판단",
+        "bars": [
+         [
+          0,
+          2,
+          "2",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "조건 뽑기",
+        "bars": [
+         [
+          2,
+          11,
+          "9초",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "검색",
+        "bars": [
+         [
+          11,
+          12,
+          "",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "이유 1",
+        "bars": [
+         [
+          12,
+          16,
+          "4초",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "이유 2",
+        "bars": [
+         [
+          12,
+          17,
+          "5초",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "이유 3",
+        "bars": [
+         [
+          12,
+          16,
+          "4초",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        17,
+        "가장 느린 하나가 끝나는 때가 전체가 끝나는 때다",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "입력 줄이기",
@@ -868,64 +863,40 @@
      "tone": "warn"
     }
    },
-   "show": [
-    {
-     "id": "user"
-    },
-    {
-     "id": "app"
-    },
-    {
-     "id": "judge"
-    },
-    {
-     "id": "cond",
-     "pill": "7초",
-     "tone": "info"
-    },
-    {
-     "id": "search"
-    },
-    {
-     "id": "r1"
-    },
-    {
-     "id": "r2"
-    },
-    {
-     "id": "r3"
-    },
-    "prompt"
-   ],
-   "links": [
-    "user>app",
-    "app>judge",
-    "judge>cond",
-    "cond>search",
-    {
-     "from": "search",
-     "to": "r1",
-     "bend": "y"
-    },
-    "search>r2",
-    {
-     "from": "search",
-     "to": "r3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "app",
-      "judge",
-      "cond"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "캐시가 매번 빗나간다",
+      "tone": "bad",
+      "code": "현재 시각: 2026-12-10 14:03:27\n\n너는 쇼핑몰 상담원이다. 아래 규칙을 지킨다.\n… 규칙 2,000토큰 …\n\n질문: 가벼운 등산화 추천해줘",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "첫 줄이 매번 다르다. 뒤의 규칙이 똑같아도 처음부터 다시 읽는다."
+       }
+      ]
+     },
+     {
+      "name": "앞부분을 다시 쓴다",
+      "tone": "ok",
+      "code": "너는 쇼핑몰 상담원이다. 아래 규칙을 지킨다.\n… 규칙 2,000토큰 …\n\n현재 시각: 2026-12-10 14:03:27\n질문: 가벼운 등산화 추천해줘",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "늘 같은 것이 앞에 온다. 여기까지 캐시를 쓴다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "바뀌는 것은 전부 뒤로 보낸다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "안 부르기",
@@ -956,87 +927,33 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "user"
-    },
-    {
-     "id": "app"
-    },
-    {
-     "id": "judge",
-     "pill": "0초",
-     "tone": "ok",
-     "color": "teal",
-     "sub": "코드",
-     "h": 20
-    },
-    {
-     "id": "cond",
-     "pill": "7초",
-     "tone": "warn"
-    },
-    {
-     "id": "search"
-    },
-    {
-     "id": "r1"
-    },
-    {
-     "id": "r2"
-    },
-    {
-     "id": "r3"
-    },
-    "table"
-   ],
-   "links": [
-    "user>app",
-    "app>judge",
-    "judge>cond",
-    "cond>search",
-    {
-     "from": "search",
-     "to": "r1",
-     "bend": "y"
-    },
-    "search>r2",
-    {
-     "from": "search",
-     "to": "r3",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "app",
-      "judge",
-      "cond",
-      "search",
-      "r1"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "search",
-      "r2"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "search",
-      "r3"
-     ],
-     "kind": "request",
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "표에 있으면 LLM을 부르지 않는다",
+      "tone": "ok",
+      "code": "KIND = {\"배송\": \"주문\", \"환불\": \"주문\", \"추천\": \"상품\", \"사이즈\": \"상품\"}\n\ndef classify(question):\n    for word, kind in KIND.items():\n        if word in question:\n            return kind\n    return llm_classify(question)",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "답의 종류가 정해져 있고 흔한 말이 뻔하다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "0초에 가깝고, 같은 질문에는 늘 같은 답이다."
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "표에 없는 말만 LLM에게 묻는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "너무 낮추면",

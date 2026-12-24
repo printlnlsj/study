@@ -34,10 +34,6 @@
   {
    "kind": "cache",
    "label": "요청 기록"
-  },
-  {
-   "kind": "fail",
-   "label": "거절"
   }
  ],
  "goals": [
@@ -114,38 +110,6 @@
    "x": 7.2,
    "y": 0,
    "label": "회원 테이블"
-  },
-  "chk": {
-   "type": "card",
-   "x": 7,
-   "y": 3.6,
-   "title": "증명서에서 확인할 것",
-   "lines": [
-    "서명이 진짜인가",
-    "누가, 누구에게 발급했나",
-    "기한이 지나지 않았나",
-    {
-     "t": "내가 보낸 요청의 답인가",
-     "tone": "warn"
-    }
-   ]
-  },
-  "ck": {
-   "type": "card",
-   "x": 7,
-   "y": 3.4,
-   "title": "다른 사이트에서 온 POST",
-   "lines": [
-    {
-     "t": "SameSite=Strict → 쿠키 없음",
-     "tone": "bad"
-    },
-    {
-     "t": "SameSite=Lax    → 쿠키 없음",
-     "tone": "bad"
-    },
-    "None; Secure    → 쿠키 있음"
-   ]
   }
  },
  "steps": [
@@ -386,40 +350,53 @@
    "changes": [
     "+ SAML Response (POST)"
    ],
-   "show": [
-    "user",
-    {
-     "id": "sp",
-     "sub": "SP"
-    },
-    {
-     "id": "idp",
-     "pill": "로그인 완료 · 서명",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "user>sp",
-    "user>idp",
-    {
-     "from": "idp",
-     "to": "sp",
-     "dashed": true,
-     "label": "신뢰"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "idp",
-      "user",
-      "sp"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 1
-    }
-   ]
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "브라우저",
+     "우리 서비스 (SP)",
+     "인증 서버 (IdP)"
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "우리 서비스 (SP)",
+      "text": "주문 화면을 달라"
+     },
+     {
+      "from": "우리 서비스 (SP)",
+      "to": "브라우저",
+      "text": "로그인 요청서를 들고 IdP로 가라"
+     },
+     {
+      "from": "브라우저",
+      "to": "인증 서버 (IdP)",
+      "text": "로그인 요청서"
+     },
+     {
+      "at": "인증 서버 (IdP)",
+      "text": "로그인 확인. 이미 했으면 화면 없이 지나간다",
+      "tone": "info"
+     },
+     {
+      "from": "인증 서버 (IdP)",
+      "to": "브라우저",
+      "text": "서명한 증명서 + 저절로 제출되는 폼",
+      "tone": "ok"
+     },
+     {
+      "from": "브라우저",
+      "to": "우리 서비스 (SP)",
+      "text": "POST로 증명서를 낸다",
+      "tone": "ok"
+     },
+     {
+      "at": "우리 서비스 (SP)",
+      "text": "검증 (다음 단계)",
+      "tone": "warn"
+     }
+    ]
+   }
   },
   {
    "short": "검증",
@@ -443,48 +420,48 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "user",
-    {
-     "id": "sp",
-     "sub": "SP",
-     "pill": "검증 → 위조 거절",
-     "tone": "bad"
-    },
-    "idp",
-    "chk"
-   ],
-   "links": [
-    "user>sp",
-    "user>idp",
-    {
-     "from": "idp",
-     "to": "sp",
-     "dashed": true,
-     "label": "신뢰"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "idp",
-      "user",
-      "sp"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "user",
-      "sp"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "SAML Response (읽기 쉽게 줄인 예시)",
+      "tone": "info",
+      "code": "<Response InResponseTo=\"_req-81\">\n  <Assertion ID=\"_as-52\">\n    <Issuer>https://idp.example.com</Issuer>\n    <Signature>…</Signature>\n    <Subject><NameID>minji@example.com</NameID></Subject>\n    <Conditions NotBefore=\"09:00\" NotOnOrAfter=\"09:05\">\n      <Audience>https://shop.example.com</Audience>\n    </Conditions>\n  </Assertion>\n</Response>",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "내가 보낸 요청의 번호인가?"
+       },
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "처음 보는 ID인가? 이미 썼으면 거절한다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "약속한 IdP가 발급했나?"
+       },
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "서명이 진짜인가? 이것이 틀리면 나머지는 볼 필요도 없다."
+       },
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "기한 안인가?"
+       },
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "받는 사람이 우리인가?"
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "쿠키가 없다",
@@ -502,40 +479,78 @@
     "~ 세션 쿠키 → 실리지 않음",
     "~ 정상 로그인도 실패"
    ],
-   "show": [
-    "user",
-    {
-     "id": "sp",
-     "sub": "SP",
-     "pill": "보낸 요청을 못 찾음",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "idp",
-    "ck"
-   ],
-   "links": [
-    "user>sp",
-    "user>idp",
-    {
-     "from": "idp",
-     "to": "sp",
-     "dashed": true,
-     "label": "신뢰"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "idp",
-      "user",
-      "sp"
+   "view": {
+    "type": "table",
+    "head": [
+     "세션 쿠키의 설정",
+     "우리 사이트 안에서 이동",
+     "IdP에서 온 POST",
+     "SAML 로그인"
+    ],
+    "rows": [
+     [
+      "`SameSite=Strict`",
+      {
+       "t": "실린다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 실린다",
+       "tone": "bad"
+      },
+      {
+       "t": "실패",
+       "tone": "bad"
+      }
      ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 1.1
-    }
-   ]
+     [
+      "`SameSite=Lax`",
+      {
+       "t": "실린다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 실린다",
+       "tone": "bad"
+      },
+      {
+       "t": "실패",
+       "tone": "bad"
+      }
+     ],
+     [
+      "표시 없음",
+      {
+       "t": "실린다",
+       "tone": "ok"
+      },
+      {
+       "t": "만든 지 2분까지만 (일부 브라우저)",
+       "tone": "warn"
+      },
+      {
+       "t": "됐다 안 됐다 한다 (추론)",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`SameSite=None; Secure`",
+      {
+       "t": "실린다",
+       "tone": "ok"
+      },
+      {
+       "t": "실린다",
+       "tone": "ok"
+      },
+      {
+       "t": "된다",
+       "tone": "ok"
+      }
+     ]
+    ],
+    "pick": 2
+   }
   },
   {
    "short": "RelayState로 찾기",
@@ -670,52 +685,48 @@
    "changes": [
     "~ IdP = 모든 서비스의 공통 지점"
    ],
-   "show": [
-    "user",
-    {
-     "id": "sp",
-     "sub": "SP",
-     "pill": "인증서 만료 주의",
-     "tone": "warn"
-    },
-    {
-     "id": "idp",
-     "pill": "멈추면 전부 멈춤",
-     "tone": "warn"
-    },
-    "store",
-    "db"
-   ],
-   "links": [
-    "user>sp",
-    "user>idp",
-    {
-     "from": "idp",
-     "to": "sp",
-     "dashed": true,
-     "label": "신뢰"
-    },
-    "sp>store",
-    "sp>db"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "idp"
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "SAML",
+     "OIDC"
+    ],
+    "rows": [
+     [
+      "증명서의 모양",
+      "서명한 XML",
+      "JSON을 담은 JWT"
      ],
-     "kind": "write",
-     "rate": 0.7
-    },
-    {
-     "route": [
-      "user",
-      "sp",
-      "db"
+     [
+      "모바일 앱",
+      {
+       "t": "브라우저를 거쳐야 해서 까다롭다 (추론)",
+       "tone": "warn"
+      },
+      {
+       "t": "지원한다",
+       "tone": "ok"
+      }
      ],
-     "rate": 0.9
-    }
-   ]
+     [
+      "고르는 때",
+      "회사의 기존 인증 서버가 SAML을 쓴다",
+      "새로 만든다"
+     ],
+     [
+      "IdP가 멈추면",
+      {
+       "t": "모두 로그인 못 함",
+       "tone": "bad"
+      },
+      {
+       "t": "모두 로그인 못 함",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
   },
   {
    "short": "정리",

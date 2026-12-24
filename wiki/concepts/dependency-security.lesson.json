@@ -135,33 +135,6 @@
    "y": 6.2,
    "label": "운영 서버"
   },
-  "ver": {
-   "type": "card",
-   "x": 6.4,
-   "y": -4,
-   "title": "package.json 과 락파일",
-   "lines": [
-    "^1.2.3 = 1.2.3 이상 2.0.0 미만",
-    {
-     "t": "락파일 = 정확히 1.4.0",
-     "tone": "ok"
-    }
-   ]
-  },
-  "ovr": {
-   "type": "card",
-   "x": 6.4,
-   "y": -4,
-   "title": "package.json",
-   "lines": [
-    "\"overrides\": {",
-    {
-     "t": "  \"작은-부품\": \"2.0.1\"",
-     "tone": "ok"
-    },
-    "}"
-   ]
-  },
   "allow": {
    "type": "card",
    "x": 10,
@@ -340,7 +313,7 @@
   {
    "short": "락파일",
    "chapter": "technique",
-   "title": "고치기 전에: 지금 정확히 무엇이 깔려 있나",
+   "title": "범위만 적어 두면 어떤 버전이 깔릴까?",
    "body": [
     "`package.json`에는 보통 범위를 적는다. `^1.2.3`은 1.2.3 이상 2.0.0 미만이라는 뜻이다.[^semver] 범위만 있으면 설치하는 날에 따라 다른 버전이 깔린다.",
     "**락파일(Lockfile)**은 전이 의존성까지 모두 정확한 버전으로 적어 둔다. 그래서 내 컴퓨터, 동료의 컴퓨터, 서버에 똑같은 것이 깔린다.[^lockfile]"
@@ -353,52 +326,26 @@
     "+ 락파일",
     "~ 버전 범위 → 정확한 버전"
    ],
-   "show": [
-    "dev",
-    {
-     "id": "app",
-     "pill": "npm ci",
-     "tone": "info"
-    },
-    "lib",
-    {
-     "id": "sub",
-     "pill": "High 취약점",
-     "tone": "bad",
-     "state": "bad",
-     "color": "coral"
-    },
-    {
-     "id": "lock",
-     "pill": "900개 버전 고정",
-     "tone": "ok"
-    },
-    "ver"
-   ],
-   "links": [
-    "dev>app",
-    "app>lock",
-    "app>lib",
-    "lib>sub"
-   ],
-   "flows": [
-    {
-     "route": [
-      "app",
-      "lock"
-     ],
-     "kind": "cache",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "app",
-      "lib",
-      "sub"
-     ],
-     "rate": 0.9
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "나와 있는 버전은 1.2.3, 1.2.9, 1.4.0, 2.0.0이다. 락파일 없이 오늘 설치하면?",
+    "code": "\"dependencies\": {\n  \"작은-부품\": \"^1.2.3\"\n}",
+    "options": [
+     {
+      "t": "1.2.3. 적힌 그대로",
+      "why": "`^`는 \"정확히 이것\"이 아니라 \"여기부터\"라는 뜻이다."
+     },
+     {
+      "t": "1.4.0",
+      "why": "`^1.2.3`은 1.2.3 이상 2.0.0 미만이다. 그중 가장 새것이 깔린다. 내일 1.5.0이 나오면 내일은 1.5.0이다.",
+      "ok": true
+     },
+     {
+      "t": "2.0.0. 가장 새것",
+      "why": "맨 앞 숫자가 바뀌면 쓰던 방법이 깨질 수 있다는 약속이다. 그래서 `^`는 넘어가지 않는다."
+     }
+    ]
+   }
   },
   {
    "short": "SCA",
@@ -489,55 +436,45 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "dev",
-    "app",
-    "lib",
-    {
-     "id": "sub",
-     "pill": "High 취약점",
-     "tone": "bad",
-     "color": "coral"
-    },
-    "lock",
-    {
-     "id": "ci",
-     "pill": "빌드 실패",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "adv",
-    "prod"
-   ],
-   "links": [
-    "dev>app",
-    "app>lock",
-    "app>ci",
-    "ci>adv",
-    "ci>prod",
-    "app>lib",
-    "lib>sub"
-   ],
-   "flows": [
-    {
-     "route": [
-      "dev",
-      "app",
-      "ci"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "ci",
-      "adv"
-     ],
-     "kind": "cache",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "CI 설정",
+      "tone": "info",
+      "code": "- run: npm ci\n- run: npm audit --audit-level=high\n- run: npm run build\n- run: ./deploy.sh",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "High 이상이면 여기서 실패로 끝난다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "앞이 실패하면 여기까지 오지 않는다."
+       }
+      ]
+     },
+     {
+      "name": "실행 결과 (줄인 예시)",
+      "tone": "bad",
+      "code": "$ npm audit --audit-level=high\n작은-부품  <2.0.1\nSeverity: high\n\n3 vulnerabilities (2 moderate, 1 high)\n$ echo $?\n1",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "info",
+        "text": "Moderate도 보고서에는 그대로 나온다."
+       },
+       {
+        "line": 7,
+        "tone": "bad",
+        "text": "0이 아니면 실패다. CI가 멈춘다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "버전 올리기",
@@ -630,59 +567,28 @@
     "+ overrides 한 줄",
     "~ 직접 의존성은 그대로"
    ],
-   "show": [
-    "dev",
-    "app",
-    {
-     "id": "lib",
-     "pill": "새 버전 없음",
-     "tone": "warn"
-    },
-    {
-     "id": "sub",
-     "pill": "2.0.1로 교체",
-     "tone": "ok"
-    },
-    "lock",
-    {
-     "id": "ci",
-     "pill": "통과",
-     "tone": "ok"
-    },
-    "adv",
-    "prod",
-    "ovr"
-   ],
-   "links": [
-    "dev>app",
-    "app>lock",
-    "app>ci",
-    "ci>adv",
-    "ci>prod",
-    "app>lib",
-    "lib>sub"
-   ],
-   "flows": [
-    {
-     "route": [
-      "dev",
-      "app",
-      "ci",
-      "prod"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "app",
-      "lib",
-      "sub"
-     ],
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "package.json",
+      "tone": "ok",
+      "code": "{\n  \"dependencies\": {\n    \"큰-부품\": \"^3.1.0\"\n  },\n  \"overrides\": {\n    \"작은-부품\": \"2.0.1\"\n  }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "neutral",
+        "text": "내가 고른 직접 의존성. 아직 고친 버전을 안 냈다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "큰-부품이 데려오는 작은-부품만 바꿔 끼운다. 새 버전이 나오면 지운다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "허용 목록",
@@ -785,56 +691,95 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "dev",
-    {
-     "id": "app",
-     "pill": "7일 지난 것만",
-     "tone": "ok"
-    },
-    "lib",
-    {
-     "id": "sub",
-     "pill": "악성 새 버전",
-     "tone": "bad",
-     "state": "bad",
-     "color": "coral"
-    },
-    "bad",
-    "lock",
-    "ci",
-    "adv",
-    "prod"
-   ],
-   "links": [
-    "dev>app",
-    "app>lock",
-    "app>ci",
-    "ci>adv",
-    "ci>prod",
-    "bad>sub",
-    "app>lib",
-    "lib>sub"
-   ],
-   "flows": [
-    {
-     "route": [
-      "bad",
-      "sub"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 1.6
-    },
-    {
-     "route": [
-      "app",
-      "lock"
-     ],
-     "kind": "cache",
-     "rate": 0.7
-    }
-   ]
+   "view": {
+    "type": "timeline",
+    "max": 9,
+    "unit": "일",
+    "ticks": [
+     0,
+     2,
+     7,
+     9
+    ],
+    "title": "발견까지 이틀이 걸렸다고 놓은 예시",
+    "panels": [
+     {
+      "title": "나오자마자 올린다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "패키지",
+        "bars": [
+         [
+          0,
+          2,
+          "악성 새 버전",
+          "bad"
+         ],
+         [
+          2,
+          9,
+          "내려감",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "우리 앱",
+        "bars": [
+         [
+          0.5,
+          9,
+          "이미 깔려서 실행됐다",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        2,
+        "누군가 발견해 신고한다",
+        "info"
+       ]
+      ]
+     },
+     {
+      "title": "7일 지난 것만 받는다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "패키지",
+        "bars": [
+         [
+          0,
+          2,
+          "악성 새 버전",
+          "bad"
+         ],
+         [
+          2,
+          9,
+          "내려감",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "우리 앱",
+        "bars": [
+         [
+          0,
+          9,
+          "옛 버전 그대로. 7일째에는 받을 것이 없다",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -925,58 +870,70 @@
     "kind": "tip",
     "text": "면접에서는 \"빌드가 깨졌을 때 어떤 순서로 판단했는가\"를 말한다. 도구 이름보다 판단 순서가 경험을 보여준다."
    },
-   "show": [
-    "dev",
-    "app",
-    "lib",
-    "sub",
-    "lock",
-    {
-     "id": "ci",
-     "pill": "통과",
-     "tone": "ok"
-    },
-    "adv",
-    "prod"
-   ],
-   "links": [
-    "dev>app",
-    "app>lock",
-    "app>ci",
-    "ci>adv",
-    "ci>prod",
-    "app>lib",
-    "lib>sub"
-   ],
-   "flows": [
-    {
-     "route": [
-      "dev",
-      "app",
-      "ci",
-      "prod"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 0.9
-    },
-    {
-     "route": [
-      "ci",
-      "adv"
-     ],
-     "kind": "cache",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "app",
-      "lib",
-      "sub"
-     ],
-     "rate": 0.6
+   "view": {
+    "type": "decide",
+    "start": "up",
+    "nodes": {
+     "up": {
+      "q": "빌드가 깨졌다. 구멍을 고친 버전으로 **올릴 수 있나?**",
+      "options": [
+       [
+        "올릴 수 있다",
+        "bump"
+       ],
+       [
+        "직접 의존성이 아직 안 냈다",
+        "deep"
+       ]
+      ]
+     },
+     "deep": {
+      "q": "깊은 곳의 버전만 바꿔 끼워도 동작하나?",
+      "options": [
+       [
+        "동작한다",
+        "over"
+       ],
+       [
+        "깨진다. 고친 버전이 없다",
+        "reach"
+       ]
+      ]
+     },
+     "reach": {
+      "q": "우리 앱이 그 구멍이 있는 코드를 실제로 쓰나?",
+      "options": [
+       [
+        "쓰지 않는다",
+        "allow"
+       ],
+       [
+        "쓴다",
+        "stop"
+       ]
+      ]
+     },
+     "bump": {
+      "result": "① 버전을 올린다",
+      "why": "가장 먼저, 가장 오래 가는 방법이다."
+     },
+     "over": {
+      "result": "② `overrides`",
+      "why": "임시 조치다. 그 기능을 직접 확인하고, 새 버전이 나오면 지운다.",
+      "tone": "info"
+     },
+     "allow": {
+      "result": "③ 허용 목록",
+      "why": "그 취약점 하나만, 이유와 영향받는 버전 범위를 함께 적는다.",
+      "tone": "warn"
+     },
+     "stop": {
+      "result": "기능을 끄거나 부품을 바꾼다",
+      "why": "허용 목록에 넣을 수 없다. 위험이 그대로 남는다.",
+      "tone": "bad"
+     }
     }
-   ]
+   }
   }
  ]
 }

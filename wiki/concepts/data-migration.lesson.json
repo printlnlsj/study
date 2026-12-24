@@ -24,16 +24,8 @@
    "label": "옮기는 데이터"
   },
   {
-   "kind": "fail",
-   "label": "사라진 데이터"
-  },
-  {
    "kind": "cache",
    "label": "비교·기록"
-  },
-  {
-   "kind": "static",
-   "label": "건너뛴 데이터"
   },
   {
    "kind": "request",
@@ -142,40 +134,6 @@
    "x": 11.6,
    "y": 0,
    "label": "사용자"
-  },
-  "zero": {
-   "type": "card",
-   "x": 5.6,
-   "y": 3.4,
-   "title": "실행 결과",
-   "lines": [
-    "INSERT 0 954",
-    {
-     "t": "INSERT 0 0",
-     "tone": "bad"
-    },
-    {
-     "t": "종료 코드 0 (성공)",
-     "tone": "ok"
-    }
-   ]
-  },
-  "nfc": {
-   "type": "card",
-   "x": 4.6,
-   "y": 3.6,
-   "title": "눈에는 똑같은 \"한글\"",
-   "lines": [
-    {
-     "t": "NFC  2글자 ·  6바이트",
-     "tone": "ok"
-    },
-    {
-     "t": "NFD  6글자 · 18바이트",
-     "tone": "bad"
-    },
-    "DB 비교 결과: 다르다"
-   ]
   },
   "order": {
    "type": "card",
@@ -305,59 +263,47 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "old",
-    "ext",
-    "tr",
-    {
-     "id": "ld",
-     "pill": "오류 0개",
-     "tone": "ok"
-    },
-    {
-     "id": "new",
-     "pill": "954 / 1,000건",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "zero"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new"
-   ],
-   "flows": [
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 1.4
-    },
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.5
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "1,000건을 옮긴 뒤의 화면",
+      "tone": "bad",
+      "code": "$ psql -f migrate.sql\nINSERT 0 954\n$ echo $?\n0",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "1,000이 아니라 954다. 아무도 읽지 않았다."
+       },
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "0은 \"성공\"이라는 뜻이다."
+       }
+      ]
+     },
+     {
+      "name": "빠진 한 건을 따로 돌려 보면",
+      "tone": "warn",
+      "code": "INSERT INTO new_orders\nSELECT * FROM old_orders WHERE no = '한글-1024';",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "맞는 행이 없으면 넣을 것도 없다. 오류가 아니다."
+       }
+      ],
+      "out": "INSERT 0 0",
+      "outTone": "bad"
+     }
+    ]
+   }
   },
   {
    "short": "같아 보이는 글자",
    "chapter": "problem",
-   "title": "원인: 눈에는 같고 바이트는 다른 한글",
+   "title": "화면에서 똑같은 두 번호, DB에게도 같을까?",
    "body": [
     "유니코드는 \"한\"을 한 글자로도, ㅎ+ㅏ+ㄴ 세 조각으로도 적을 수 있다. 합친 모양이 **NFC**, 풀어 쓴 모양이 **NFD**다.[^uax15] 파일 이름에서 온 한글은 NFD일 수 있다.",
     "PostgreSQL의 기본 비교는 바이트가 같아야 같은 글자로 본다.[^pg-collation] 그래서 화면에서 똑같은 두 번호가 서로 다르다고 나오고, `WHERE`에 아무것도 걸리지 않는다."
@@ -380,42 +326,26 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "old",
-    "ext",
-    {
-     "id": "tr",
-     "pill": "NFC로 통일",
-     "tone": "ok"
-    },
-    "ld",
-    {
-     "id": "new",
-     "pill": "1,000건",
-     "tone": "ok"
-    },
-    "nfc"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new"
-   ],
-   "flows": [
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 1.8
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "표에는 분명히 `한글-1024`가 있다. 결과는?",
+    "code": "-- 번호를 파일 이름에서 복사해 붙였다\nSELECT count(*) FROM orders\nWHERE no = '한글-1024';",
+    "options": [
+     {
+      "t": "`1`",
+      "why": "화면에서는 똑같지만, 파일 이름에서 온 \"한글\"은 ㅎ·ㅏ·ㄴ으로 풀어 쓴 모양일 수 있다."
+     },
+     {
+      "t": "`0`",
+      "why": "표의 \"한글\"은 2글자 6바이트(NFC), 파일 이름의 \"한글\"은 6글자 18바이트(NFD)다. 바이트가 다르니 다른 글자다.",
+      "ok": true
+     },
+     {
+      "t": "오류가 난다",
+      "why": "문법도 자료형도 맞다. 조용히 0이 나온다. 그래서 못 봤다."
+     }
+    ]
+   }
   },
   {
    "short": "대사",
@@ -433,72 +363,45 @@
     "+ 대사",
     "~ 어긋나면 성공 → 실패로 종료"
    ],
-   "show": [
-    "old",
-    "ext",
-    "tr",
-    "ld",
-    {
-     "id": "new",
-     "pill": "1,000건",
-     "tone": "ok"
-    },
-    {
-     "id": "rec",
-     "pill": "빠진 키 0개",
-     "tone": "ok"
-    }
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new",
-    {
-     "from": "old",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "new",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "old",
-      "rec"
-     ],
-     "kind": "cache",
-     "back": false,
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "new",
-      "rec"
-     ],
-     "kind": "cache",
-     "back": false,
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "건수만 비교",
+      "tone": "warn",
+      "code": "SELECT count(*) FROM old_orders;   -- 1000\nSELECT count(*) FROM new_orders;   -- 1000",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "하나가 빠지고 하나가 두 번 들어가도 1,000이다."
+       }
+      ]
+     },
+     {
+      "name": "키를 맞대어 비교",
+      "tone": "ok",
+      "code": "SELECT no FROM old_orders\nEXCEPT\nSELECT no FROM new_orders;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "옛것에만 있는 번호를 꺼낸다. 한 줄이라도 나오면 실패로 끝낸다."
+       }
+      ],
+      "out": "(0 rows)",
+      "outTone": "ok"
+     },
+     {
+      "name": "값도 비교",
+      "tone": "ok",
+      "code": "SELECT (SELECT sum(amount) FROM old_orders)\n     = (SELECT sum(amount) FROM new_orders) AS same;",
+      "notes": [],
+      "out": " same\n------\n t",
+      "outTone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "다시 실행",
@@ -593,65 +496,35 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "old",
-    "ext",
-    "tr",
-    {
-     "id": "ld",
-     "pill": "있으면 건너뜀",
-     "tone": "ok"
-    },
-    {
-     "id": "new",
-     "pill": "항상 1,000건",
-     "tone": "ok"
-    },
-    "rec"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new",
-    {
-     "from": "old",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "new",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
-     ],
-     "kind": "write",
-     "back": false,
-     "rate": 1.6
-    },
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld"
-     ],
-     "kind": "static",
-     "back": false,
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "load.sql — 두 번 돌려도 된다",
+      "tone": "ok",
+      "code": "BEGIN;\nCREATE TABLE IF NOT EXISTS orders (no text PRIMARY KEY, amount int);\nINSERT INTO orders\n  SELECT no, amount FROM staging\n  ON CONFLICT (no) DO NOTHING;\nCOMMIT;",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "중간에 멈추면 여기부터 전부 취소된다."
+       },
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "이미 있으면 만들지 않는다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "이미 있는 번호는 건너뛴다."
+       }
+      ],
+      "out": "첫 번째 실행: INSERT 0 1000\n두 번째 실행: INSERT 0 0   ← 이번 0은 정상이다",
+      "outTone": "ok"
+     }
+    ]
+   }
   },
   {
    "short": "적용 기록표",
@@ -668,60 +541,59 @@
    "changes": [
     "+ 적용 기록표"
    ],
-   "show": [
-    "old",
-    "ext",
-    "tr",
-    "ld",
-    {
-     "id": "led",
-     "pill": "001 ✓  002 ✓",
-     "tone": "ok"
-    },
-    "new",
-    "rec"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new",
-    {
-     "from": "old",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "new",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    "ld>led"
-   ],
-   "flows": [
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
+   "view": {
+    "type": "table",
+    "head": [
+     "파일",
+     "개발 DB의 기록",
+     "운영 DB의 기록",
+     "이번 배포에서 할 일"
+    ],
+    "rows": [
+     [
+      "`001_orders.sql`",
+      {
+       "t": "실행함",
+       "tone": "ok"
+      },
+      {
+       "t": "실행함",
+       "tone": "ok"
+      },
+      "둘 다 건너뜀"
      ],
-     "kind": "write",
-     "back": false,
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "ld",
-      "led"
+     [
+      "`002_add_status.sql`",
+      {
+       "t": "실행함",
+       "tone": "ok"
+      },
+      {
+       "t": "없음",
+       "tone": "warn"
+      },
+      {
+       "t": "운영에서만 실행",
+       "tone": "info"
+      }
      ],
-     "kind": "cache",
-     "rate": 0.7
-    }
-   ]
+     [
+      "`003_unique_no.sql`",
+      {
+       "t": "없음",
+       "tone": "warn"
+      },
+      {
+       "t": "없음",
+       "tone": "warn"
+      },
+      {
+       "t": "둘 다 실행",
+       "tone": "info"
+      }
+     ]
+    ]
+   }
   },
   {
    "short": "리허설",
@@ -804,62 +676,115 @@
     "~ 옛 DB → 읽기 전용",
     "+ 사용자가 새 DB로"
    ],
-   "show": [
-    {
-     "id": "old",
-     "pill": "읽기 전용",
-     "tone": "warn"
+   "view": {
+    "type": "timeline",
+    "max": 6,
+    "unit": "",
+    "ticks": [
+     0,
+     1,
+     3.5,
+     6
+    ],
+    "labels": {
+     "0": "21시",
+     "1": "22시",
+     "6": "03시",
+     "3.5": "00시 30분"
     },
-    "ext",
-    "tr",
-    "ld",
-    "led",
-    {
-     "id": "new",
-     "pill": "대사 통과",
-     "tone": "ok"
-    },
-    "rec",
-    "users"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new",
-    {
-     "from": "old",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "new",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    "ld>led",
-    "users>new"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "new"
-     ],
-     "rate": 1.8
-    },
-    {
-     "route": [
-      "new",
-      "rec"
-     ],
-     "kind": "cache",
-     "back": false,
-     "rate": 0.5
-    }
-   ]
+    "title": "옮기는 날 (예시)",
+    "panels": [
+     {
+      "lanes": [
+       {
+        "label": "옛 DB",
+        "bars": [
+         [
+          0,
+          1,
+          "쓰기 가능",
+          "ok"
+         ],
+         [
+          1,
+          6,
+          "읽기 전용으로 남겨 둔다",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "작업",
+        "bars": [
+         [
+          1,
+          2.5,
+          "마지막 이관",
+          "info"
+         ],
+         [
+          2.5,
+          3.5,
+          "대사",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "새 DB",
+        "bars": [
+         [
+          3.5,
+          6,
+          "사용자가 쓴다",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "되돌리기",
+        "bars": [
+         [
+          1,
+          3.5,
+          "쉽다",
+          "ok"
+         ],
+         [
+          3.5,
+          4.75,
+          "아직 된다",
+          "warn"
+         ],
+         [
+          4.75,
+          6,
+          "아주 어렵다",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1,
+        "22시: 쓰기를 멈춘다",
+        "info"
+       ],
+       [
+        3.5,
+        "대사 통과. 어긋났다면 여기서 되돌린다",
+        "warn"
+       ],
+       [
+        4.75,
+        "미리 정한 되돌리기 시한",
+        "bad"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -876,83 +801,65 @@
    "changes": [
     "~ 한 번에 / 조금씩 비교"
    ],
-   "show": [
-    {
-     "id": "old",
-     "pill": "기능 B 담당",
-     "tone": "info"
-    },
-    "ext",
-    "tr",
-    "ld",
-    "led",
-    {
-     "id": "new",
-     "pill": "기능 A 담당",
-     "tone": "ok"
-    },
-    "rec",
-    "users"
-   ],
-   "links": [
-    "old>ext",
-    "ext>tr",
-    "tr>ld",
-    "ld>new",
-    {
-     "from": "old",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    {
-     "from": "new",
-     "to": "rec",
-     "bend": "y",
-     "dashed": true
-    },
-    "ld>led",
-    "users>new"
-   ],
-   "flows": [
-    {
-     "route": [
-      "users",
-      "new"
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "한 번에 (Big Bang)",
+     "조금씩"
+    ],
+    "rows": [
+     [
+      "멈추는 시간",
+      {
+       "t": "필요하다",
+       "tone": "bad"
+      },
+      {
+       "t": "거의 없다",
+       "tone": "ok"
+      }
      ],
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "old",
-      "ext",
-      "tr",
-      "ld",
-      "new"
+     [
+      "두 곳의 데이터 맞추기",
+      {
+       "t": "필요 없다",
+       "tone": "ok"
+      },
+      {
+       "t": "옮기는 내내",
+       "tone": "bad"
+      }
      ],
-     "kind": "write",
-     "back": false,
-     "rate": 1
-    },
-    {
-     "route": [
-      "old",
-      "rec"
+     [
+      "실패하면",
+      {
+       "t": "전체를 되돌린다",
+       "tone": "warn"
+      },
+      {
+       "t": "그 기능만 되돌린다",
+       "tone": "ok"
+      }
      ],
-     "kind": "cache",
-     "back": false,
-     "rate": 0.4
-    },
-    {
-     "route": [
-      "new",
-      "rec"
+     [
+      "끝나는 날",
+      {
+       "t": "분명하다",
+       "tone": "ok"
+      },
+      {
+       "t": "늘어지기 쉽다",
+       "tone": "warn"
+      }
      ],
-     "kind": "cache",
-     "back": false,
-     "rate": 0.4
-    }
-   ]
+     [
+      "맞는 곳",
+      "밤에 멈춰도 되는 사내 시스템",
+      "24시간 쓰는 서비스"
+     ]
+    ]
+   }
   },
   {
    "short": "정리",

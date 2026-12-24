@@ -158,17 +158,6 @@
     "TS-999 등산화 — 3위"
    ]
   },
-  "field": {
-   "type": "card",
-   "x": 8.2,
-   "y": -3.6,
-   "title": "값의 성격으로 나눈다",
-   "lines": [
-    "모델 번호, 브랜드 → 정확히 일치",
-    "상품 이름, 설명 → 단어로 검색",
-    "분위기, 용도 → 뜻으로 검색"
-   ]
-  },
   "must": {
    "type": "card",
    "x": 8.2,
@@ -184,66 +173,6 @@
      "t": "계절 = 여름 — 추측",
      "tone": "bad"
     }
-   ]
-  },
-  "bool": {
-   "type": "card",
-   "x": 8.2,
-   "y": -3.6,
-   "title": "확실한 것과 추측을 나눈다",
-   "lines": [
-    {
-     "t": "filter: 가격 ≤ 100,000",
-     "tone": "ok"
-    },
-    "must: 등산화",
-    {
-     "t": "should: 트레킹, 여름 → 점수만",
-     "tone": "info"
-    }
-   ]
-  },
-  "rrf": {
-   "type": "card",
-   "x": 8.2,
-   "y": -3.6,
-   "title": "RRF 점수 = 1 / (60 + 순위)의 합",
-   "lines": [
-    {
-     "t": "A: 키워드 1위 + 벡터 3위 = 0.0323",
-     "tone": "ok"
-    },
-    "B: 벡터 1위뿐 = 0.0164",
-    "C: 키워드 2위뿐 = 0.0161"
-   ]
-  },
-  "nest": {
-   "type": "card",
-   "x": 8.2,
-   "y": -3.6,
-   "title": "상품 하나의 옵션 목록",
-   "lines": [
-    "빨강 · 250 / 파랑 · 260",
-    "질문: 빨강 260 있어요?",
-    {
-     "t": "펼쳐 저장하면 → 있다고 나옴",
-     "tone": "bad"
-    },
-    {
-     "t": "nested로 저장하면 → 없음",
-     "tone": "ok"
-    }
-   ]
-  },
-  "eval": {
-   "type": "card",
-   "x": 8.2,
-   "y": -3.6,
-   "title": "정답을 아는 질문 묶음으로 잰다",
-   "lines": [
-    "P@k: 위 k개 중 맞는 비율",
-    "R@k: 맞는 것 중 위 k개에 든 비율",
-    "nDCG: 맞는 것이 위에 있을수록 높음"
    ]
   }
  },
@@ -527,49 +456,42 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "user",
-    {
-     "id": "api",
-     "pill": "값마다 나눠 보냄",
-     "tone": "info"
-    },
-    {
-     "id": "kw",
-     "pill": "TS-999 · 1위",
-     "tone": "ok"
-    },
-    "emb",
-    "vec",
-    "field"
-   ],
-   "links": [
-    "user>api",
-    "api>kw",
-    "api>emb",
-    "emb>vec"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "api",
-      "kw"
+   "view": {
+    "type": "table",
+    "head": [
+     "값",
+     "성격",
+     "찾는 방법",
+     "저장할 때"
+    ],
+    "rows": [
+     [
+      "모델 번호, 브랜드",
+      "한 글자라도 다르면 다른 것",
+      "`term` 정확히 일치",
+      "통째로"
      ],
-     "kind": "request",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "user",
-      "api",
-      "emb",
-      "vec"
+     [
+      "상품 이름, 설명",
+      "단어가 들어 있으면 된다",
+      "`match` 단어 검색",
+      "형태소로 쪼개서"
      ],
-     "kind": "request",
-     "rate": 0.4
-    }
-   ]
+     [
+      "\"물이 새지 않는\" 같은 어구",
+      "단어의 순서까지 중요하다",
+      "`match_phrase`",
+      "형태소로 쪼개서"
+     ],
+     [
+      "\"가볍게 산책할 때\"",
+      "말이 달라도 뜻이 같으면 된다",
+      "벡터 검색",
+      "임베딩으로"
+     ]
+    ],
+    "pick": 2
+   }
   },
   {
    "short": "추측의 함정",
@@ -658,39 +580,33 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "user",
-    {
-     "id": "api",
-     "pill": "filter + should",
-     "tone": "ok"
-    },
-    {
-     "id": "kw",
-     "pill": "18건",
-     "tone": "ok"
-    },
-    "emb",
-    "vec",
-    "bool"
-   ],
-   "links": [
-    "user>api",
-    "api>kw",
-    "api>emb",
-    "emb>vec"
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "api",
-      "kw"
-     ],
-     "kind": "request",
-     "rate": 1.2
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "\"10만 원 이하 등산화\" — 추측한 것은 should로",
+      "tone": "ok",
+      "code": "{ \"query\": { \"bool\": {\n  \"filter\": [ { \"range\": { \"price\": { \"lte\": 100000 } } } ],\n  \"must\":   [ { \"match\": { \"name\": \"등산화\" } } ],\n  \"should\": [\n    { \"match\": { \"use\": \"트레킹\" } },\n    { \"match\": { \"season\": \"여름\" } }\n  ]\n}}}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "사용자가 말한 조건. 안 맞으면 뺀다. 점수에는 넣지 않는다."
+       },
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "꼭 맞아야 하고 점수에도 넣는다."
+       },
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "우리가 추측한 조건. 맞으면 위로 올리고, 틀려도 빼지 않는다."
+       }
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "순위 합치기",
@@ -718,79 +634,72 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "user",
-    "api",
-    "kw",
-    "emb",
-    "vec",
-    {
-     "id": "fuse",
-     "pill": "A가 1위",
-     "tone": "ok"
-    },
-    "rrf"
-   ],
-   "links": [
-    "user>api",
-    "api>kw",
-    "api>emb",
-    "emb>vec",
-    {
-     "from": "kw",
-     "to": "fuse",
-     "bend": "y"
-    },
-    {
-     "from": "vec",
-     "to": "fuse",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "api",
-      "kw"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "user",
-      "api",
-      "emb",
-      "vec"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "kw",
-      "fuse"
-     ],
-     "kind": "cache",
-     "rate": 1,
-     "back": false
-    },
-    {
-     "route": [
-      "vec",
-      "fuse"
-     ],
-     "kind": "cache",
-     "rate": 1,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "ak",
+      "label": "상품 A의 키워드 순위",
+      "min": 1,
+      "max": 100,
+      "value": 1,
+      "unit": "위"
+     },
+     {
+      "id": "av",
+      "label": "상품 A의 벡터 순위",
+      "min": 1,
+      "max": 100,
+      "value": 3,
+      "unit": "위"
+     },
+     {
+      "id": "bv",
+      "label": "상품 B의 벡터 순위 (키워드에는 없음)",
+      "min": 1,
+      "max": 100,
+      "value": 1,
+      "unit": "위"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "A의 점수 = 1/(60+키워드 순위) + 1/(60+벡터 순위)",
+      "expr": "1/(60+ak) + 1/(60+av)",
+      "unit": "",
+      "max": 0.035,
+      "digits": 4
+     },
+     {
+      "label": "B의 점수 = 1/(60+벡터 순위)",
+      "expr": "1/(60+bv)",
+      "unit": "",
+      "max": 0.035,
+      "digits": 4
+     }
+    ],
+    "say": [
+     {
+      "if": "1/(60+ak) + 1/(60+av) < 1/(60+bv)",
+      "tone": "warn",
+      "text": "B가 위로 온다. A의 두 순위가 모두 아주 낮을 때만 이렇게 된다."
+     },
+     {
+      "if": "ak >= 30 && av >= 30",
+      "tone": "info",
+      "text": "A는 양쪽 모두 30위 밖인데도 이긴다. **양쪽에 있다는 것**이 그만큼 크다."
+     },
+     {
+      "tone": "ok",
+      "text": "A가 위로 온다. A의 순위를 둘 다 50위로 내려 본다."
+     }
+    ]
+   }
   },
   {
-   "short": "옵션 섞임",
+   "short": "옵션 검색",
    "chapter": "technique",
-   "title": "목록을 펼쳐 저장하면 없는 옵션이 나온다",
+   "title": "\"빨강 260\"을 찾으면 이 상품이 나올까?",
    "body": [
     "상품 하나에 옵션이 둘 있다. 빨강 250, 파랑 260. 그런데 \"빨강 260\"을 찾으면 이 상품이 나온다. 목록을 그대로 넣으면 색은 색끼리, 사이즈는 사이즈끼리 펼쳐져 **짝이 사라지기** 때문이다.",
     "**nested**로 저장하면 옵션 하나하나를 묶음으로 지켜 짝이 맞을 때만 찾는다.[^es-nested]"
@@ -809,56 +718,26 @@
      "tone": "ok"
     }
    },
-   "show": [
-    "user",
-    "api",
-    {
-     "id": "kw",
-     "pill": "옵션 짝 유지",
-     "tone": "ok",
-     "color": "sky"
-    },
-    "emb",
-    "vec",
-    "fuse",
-    "nest"
-   ],
-   "links": [
-    "user>api",
-    "api>kw",
-    "api>emb",
-    "emb>vec",
-    {
-     "from": "kw",
-     "to": "fuse",
-     "bend": "y"
-    },
-    {
-     "from": "vec",
-     "to": "fuse",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "api",
-      "kw"
-     ],
-     "kind": "request",
-     "rate": 1.2
-    },
-    {
-     "route": [
-      "kw",
-      "fuse"
-     ],
-     "kind": "cache",
-     "rate": 1,
-     "back": false
-    }
-   ]
+   "view": {
+    "type": "quiz",
+    "q": "이 상품은 빨강 250과 파랑 260뿐이다. \"빨강 260\"을 찾으면?",
+    "code": "{\n  \"name\": \"경량 등산화\",\n  \"options\": [\n    { \"color\": \"빨강\", \"size\": 250 },\n    { \"color\": \"파랑\", \"size\": 260 }\n  ]\n}",
+    "options": [
+     {
+      "t": "안 나온다. 그런 옵션이 없으니까",
+      "why": "사람은 짝을 보지만, 색인에는 `color: [빨강, 파랑]`, `size: [250, 260]`처럼 펼쳐져 저장된다."
+     },
+     {
+      "t": "나온다",
+      "why": "색 목록에 빨강이 있고 사이즈 목록에 260이 있다. **짝은 이미 사라졌다.** 손님은 없는 상품을 보게 된다.",
+      "ok": true
+     },
+     {
+      "t": "오류가 난다",
+      "why": "저장도 검색도 오류 없이 된다. 그래서 손님이 먼저 발견한다."
+     }
+    ]
+   }
   },
   {
    "short": "트레이드오프",
@@ -875,82 +754,31 @@
    "changes": [
     "+ 정답이 있는 질문 묶음"
    ],
-   "show": [
-    "user",
-    "api",
-    {
-     "id": "kw",
-     "pill": "정확한 말",
-     "tone": "ok"
-    },
-    "emb",
-    {
-     "id": "vec",
-     "pill": "비슷한 뜻",
-     "tone": "info"
-    },
-    {
-     "id": "fuse",
-     "pill": "비용 2배",
-     "tone": "warn"
-    },
-    "eval"
-   ],
-   "links": [
-    "user>api",
-    "api>kw",
-    "api>emb",
-    "emb>vec",
-    {
-     "from": "kw",
-     "to": "fuse",
-     "bend": "y"
-    },
-    {
-     "from": "vec",
-     "to": "fuse",
-     "bend": "y"
-    }
-   ],
-   "flows": [
-    {
-     "route": [
-      "user",
-      "api",
-      "kw"
+   "view": {
+    "type": "table",
+    "head": [
+     "지표",
+     "묻는 것",
+     "위 5개 중 3개가 맞고, 정답은 모두 6개일 때 (예시)"
+    ],
+    "rows": [
+     [
+      "P@5",
+      "보여준 것 중 얼마나 맞나",
+      "3 ÷ 5 = 60%"
      ],
-     "kind": "request",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "user",
-      "api",
-      "emb",
-      "vec"
+     [
+      "R@5",
+      "찾아야 할 것을 얼마나 찾았나",
+      "3 ÷ 6 = 50%"
      ],
-     "kind": "request",
-     "rate": 0.6
-    },
-    {
-     "route": [
-      "kw",
-      "fuse"
-     ],
-     "kind": "cache",
-     "rate": 1,
-     "back": false
-    },
-    {
-     "route": [
-      "vec",
-      "fuse"
-     ],
-     "kind": "cache",
-     "rate": 1,
-     "back": false
-    }
-   ]
+     [
+      "nDCG@5",
+      "맞는 것이 위에 있나",
+      "맞는 셋이 1~3위면 높고, 3~5위면 낮다"
+     ]
+    ]
+   }
   },
   {
    "short": "정리",

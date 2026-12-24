@@ -135,45 +135,6 @@
     }
    ]
   },
-  "model": {
-   "type": "card",
-   "x": 8.6,
-   "y": -3.4,
-   "title": "연결은 두 종류뿐",
-   "lines": [
-    "사람 → 역할: 상담원, 정산 담당",
-    "역할 → 권한: 주문 조회, 환불",
-    {
-     "t": "50 + (5 × 20) = 150칸",
-     "tone": "ok"
-    }
-   ]
-  },
-  "curl": {
-   "type": "card",
-   "x": 8.6,
-   "y": -3.4,
-   "title": "메뉴에는 없지만",
-   "lines": [
-    "화면: [환불] 메뉴 숨김",
-    "직접 호출: POST /refunds",
-    {
-     "t": "200 OK — 환불됨",
-     "tone": "bad"
-    }
-   ]
-  },
-  "codes": {
-   "type": "card",
-   "x": 8.6,
-   "y": -3.4,
-   "title": "거절하는 세 가지 답",
-   "lines": [
-    "401 — 누구인지 모른다",
-    "403 — 알지만 안 된다",
-    "404 — 있는지도 알려 주지 않는다"
-   ]
-  },
   "bola": {
    "type": "card",
    "x": 8.6,
@@ -184,34 +145,6 @@
     {
      "t": "GET /orders/1025 — 다른 매장 주문",
      "tone": "bad"
-    }
-   ]
-  },
-  "token": {
-   "type": "card",
-   "x": 8.6,
-   "y": -3.4,
-   "title": "토큰 안에 든 역할 (예시)",
-   "lines": [
-    "발급 09:00 — 역할: 정산 담당",
-    "09:10 — 관리자가 역할을 뺌",
-    {
-     "t": "10:00 만료까지 계속 환불 가능",
-     "tone": "bad"
-    }
-   ]
-  },
-  "hist": {
-   "type": "card",
-   "x": 8.6,
-   "y": -3.4,
-   "title": "권한 이력",
-   "lines": [
-    "06-01 상담원 부여 — 관리자 가",
-    "09-15 정산 담당 부여 — 관리자 나",
-    {
-     "t": "12-01 정산 담당 회수 — 관리자 나",
-     "tone": "info"
     }
    ]
   },
@@ -415,66 +348,68 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "a",
-     "pill": "상담원",
-     "tone": "info"
-    },
-    {
-     "id": "b",
-     "pill": "정산 담당",
-     "tone": "info"
-    },
-    "api",
-    "roles",
-    "orders",
-    "refund",
-    "model"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "api",
-     "bend": "y"
-    },
-    {
-     "from": "b",
-     "to": "api",
-     "bend": "y"
-    },
-    "api>orders",
-    "api>refund",
-    "api>roles"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "api",
-      "orders"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "b",
-      "api",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "api",
-      "roles"
-     ],
-     "kind": "cache",
-     "rate": 1.4
-    }
-   ]
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "people",
+      "label": "사람",
+      "min": 10,
+      "max": 200,
+      "step": 10,
+      "value": 50,
+      "unit": "명"
+     },
+     {
+      "id": "perms",
+      "label": "권한",
+      "min": 5,
+      "max": 50,
+      "step": 5,
+      "value": 20,
+      "unit": "개"
+     },
+     {
+      "id": "roles",
+      "label": "역할",
+      "min": 1,
+      "max": 50,
+      "value": 5,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "사람에게 직접: 사람 × 권한",
+      "expr": "people*perms",
+      "unit": "칸",
+      "max": 10000
+     },
+     {
+      "label": "역할을 끼우면: 사람 + 역할 × 권한",
+      "expr": "people + roles*perms",
+      "unit": "칸",
+      "max": 10000
+     }
+    ],
+    "say": [
+     {
+      "if": "people + roles*perms >= people*perms",
+      "tone": "bad",
+      "text": "역할이 사람만큼 많아졌다. 역할을 둔 이유가 사라진다."
+     },
+     {
+      "if": "roles*4 >= people",
+      "tone": "warn",
+      "text": "역할이 너무 잘게 나뉘고 있다. 사람마다 역할을 만들고 있지 않은지 본다."
+     },
+     {
+      "tone": "ok",
+      "text": "관리할 칸이 훨씬 적다. 역할을 50개까지 늘려 본다."
+     }
+    ],
+    "note": "최대로 채웠을 때의 칸 수이고, 사람마다 역할이 하나라고 놓았다."
+   }
   },
   {
    "short": "메뉴만 숨기기",
@@ -498,63 +433,37 @@
      "tone": "bad"
     }
    },
-   "show": [
-    {
-     "id": "a",
-     "pill": "메뉴에 환불 없음",
-     "tone": "info"
-    },
-    "b",
-    {
-     "id": "api",
-     "pill": "역할을 안 물음",
-     "tone": "bad"
-    },
-    "roles",
-    "orders",
-    {
-     "id": "refund",
-     "pill": "상담원이 환불",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "curl"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "api",
-     "bend": "y"
-    },
-    {
-     "from": "b",
-     "to": "api",
-     "bend": "y"
-    },
-    "api>orders",
-    "api>refund",
-    "api>roles"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "api",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 1.1
-    },
-    {
-     "route": [
-      "b",
-      "api",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    }
-   ]
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "상담원의 화면",
+      "tone": "ok",
+      "code": "메뉴\n  주문 조회\n  회원 조회\n  (환불 — 숨김)",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "보이지 않으니 막은 것 같다."
+       }
+      ]
+     },
+     {
+      "name": "상담원이 주소로 직접 보낸 요청",
+      "tone": "bad",
+      "code": "POST /refunds HTTP/1.1\nCookie: session=상담원의-세션\n\n{ \"orderNo\": \"A-1024\", \"amount\": 52000 }",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "로그인은 진짜다. 서버는 역할을 묻지 않는다."
+       }
+      ],
+      "out": "HTTP/1.1 200 OK\n{ \"result\": \"환불됨\" }",
+      "outTone": "bad"
+     }
+    ]
+   }
   },
   {
    "short": "서버에서 확인",
@@ -578,66 +487,89 @@
      "tone": "ok"
     }
    },
-   "show": [
-    {
-     "id": "a",
-     "pill": "403",
-     "tone": "bad"
-    },
-    "b",
-    {
-     "id": "api",
-     "pill": "기본은 거절",
-     "tone": "ok"
-    },
-    "roles",
-    "orders",
-    "refund",
-    "codes"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "api",
-     "bend": "y"
-    },
-    {
-     "from": "b",
-     "to": "api",
-     "bend": "y"
-    },
-    "api>orders",
-    "api>refund",
-    "api>roles"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "api"
-     ],
-     "kind": "fail",
-     "end": "fail",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "b",
-      "api",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "api",
-      "roles"
-     ],
-     "kind": "cache",
-     "rate": 1.4
+   "view": {
+    "type": "decide",
+    "start": "who",
+    "nodes": {
+     "who": {
+      "q": "누가 보냈는지 아나? (로그인했고, 만료되지 않았나)",
+      "options": [
+       [
+        "모른다",
+        "r401"
+       ],
+       [
+        "안다",
+        "rule"
+       ]
+      ]
+     },
+     "rule": {
+      "q": "이 주소에 권한 규칙이 적혀 있나?",
+      "options": [
+       [
+        "적혀 있다",
+        "has"
+       ],
+       [
+        "없다. 새 주소라 깜빡했다",
+        "deny"
+       ]
+      ]
+     },
+     "has": {
+      "q": "이 사람의 역할에 그 권한이 있나?",
+      "options": [
+       [
+        "있다",
+        "ok"
+       ],
+       [
+        "없다",
+        "hide"
+       ]
+      ]
+     },
+     "hide": {
+      "q": "그런 것이 **있다는 사실**도 숨겨야 하나?",
+      "options": [
+       [
+        "아니다",
+        "r403"
+       ],
+       [
+        "숨겨야 한다",
+        "r404"
+       ]
+      ]
+     },
+     "r401": {
+      "result": "401",
+      "why": "누구인지 모른다. 다시 로그인하게 한다.",
+      "tone": "warn"
+     },
+     "deny": {
+      "result": "403 — 기본은 거절",
+      "why": "규칙이 없으면 막는다. 깜빡해도 구멍이 아니라 \"안 된다\"는 문의가 생긴다.",
+      "tone": "warn"
+     },
+     "ok": {
+      "result": "실행한다",
+      "why": "메뉴에 보였는지는 상관없다. 서버가 매번 이 길을 지난다.",
+      "tone": "ok"
+     },
+     "r403": {
+      "result": "403",
+      "why": "누구인지는 알지만 안 된다.",
+      "tone": "bad"
+     },
+     "r404": {
+      "result": "404",
+      "why": "있는지도 알려 주지 않는다. 남의 비공개 문서 같은 곳에 쓴다.",
+      "tone": "bad"
+     }
     }
-   ]
+   }
   },
   {
    "short": "남의 데이터",
@@ -742,67 +674,91 @@
      "tone": "bad"
     }
    },
-   "show": [
-    "a",
-    {
-     "id": "b",
-     "pill": "옛 토큰",
-     "tone": "warn"
+   "view": {
+    "type": "timeline",
+    "max": 70,
+    "unit": "분",
+    "ticks": [
+     0,
+     10,
+     60
+    ],
+    "labels": {
+     "0": "09:00",
+     "10": "09:10",
+     "60": "10:00"
     },
-    {
-     "id": "api",
-     "pill": "토큰만 믿음",
-     "tone": "bad"
-    },
-    {
-     "id": "roles",
-     "pill": "회수됨",
-     "tone": "info"
-    },
-    "orders",
-    {
-     "id": "refund",
-     "pill": "아직 환불됨",
-     "tone": "bad",
-     "state": "bad"
-    },
-    "token"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "api",
-     "bend": "y"
-    },
-    {
-     "from": "b",
-     "to": "api",
-     "bend": "y"
-    },
-    "api>orders",
-    "api>refund",
-    "api>roles"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "api",
-      "orders"
-     ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "b",
-      "api",
-      "refund"
-     ],
-     "kind": "write",
-     "rate": 1.2
-    }
-   ]
+    "title": "유효 시간이 1시간인 토큰 (예시)",
+    "panels": [
+     {
+      "lanes": [
+       {
+        "label": "역할 표",
+        "bars": [
+         [
+          0,
+          10,
+          "정산 담당",
+          "ok"
+         ],
+         [
+          10,
+          70,
+          "역할 없음",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "토큰 속 역할",
+        "bars": [
+         [
+          0,
+          60,
+          "정산 담당",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "환불 요청",
+        "bars": [
+         [
+          0,
+          10,
+          "된다",
+          "ok"
+         ],
+         [
+          10,
+          60,
+          "아직도 된다",
+          "bad"
+         ],
+         [
+          60,
+          70,
+          "거절",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        10,
+        "09:10 관리자가 역할을 뺀다",
+        "info"
+       ],
+       [
+        60,
+        "10:00 토큰이 만료된다",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
   },
   {
    "short": "빨리 끊기",
@@ -906,54 +862,65 @@
     "+ 부여·회수 이력",
     "+ 쓰는 역할은 삭제 막기"
    ],
-   "show": [
-    "a",
-    "b",
-    "api",
-    {
-     "id": "roles",
-     "pill": "현재 + 이력",
-     "tone": "ok",
-     "color": "pink"
-    },
-    "orders",
-    "refund",
-    "hist"
-   ],
-   "links": [
-    {
-     "from": "a",
-     "to": "api",
-     "bend": "y"
-    },
-    {
-     "from": "b",
-     "to": "api",
-     "bend": "y"
-    },
-    "api>orders",
-    "api>refund",
-    "api>roles"
-   ],
-   "flows": [
-    {
-     "route": [
-      "a",
-      "api",
-      "orders"
+   "view": {
+    "type": "table",
+    "head": [
+     "언제",
+     "누구에게",
+     "무엇을",
+     "누가"
+    ],
+    "rows": [
+     [
+      "06-01",
+      "상담원 7",
+      {
+       "t": "상담원 역할 부여",
+       "tone": "ok"
+      },
+      "관리자 가"
      ],
-     "kind": "request",
-     "rate": 0.8
-    },
-    {
-     "route": [
-      "api",
-      "roles"
+     [
+      "09-15",
+      "상담원 7",
+      {
+       "t": "정산 담당 부여",
+       "tone": "ok"
+      },
+      "관리자 나"
      ],
-     "kind": "write",
-     "rate": 1
-    }
-   ]
+     [
+      "12-01",
+      "상담원 7",
+      {
+       "t": "정산 담당 회수",
+       "tone": "info"
+      },
+      "관리자 나"
+     ],
+     [
+      {
+       "t": "지금 표만 보면",
+       "tone": "neutral"
+      },
+      "상담원 7",
+      "상담원 역할 하나",
+      "알 수 없음"
+     ],
+     [
+      {
+       "t": "이력까지 보면",
+       "tone": "neutral"
+      },
+      "상담원 7",
+      {
+       "t": "10월에는 환불할 수 있었다",
+       "tone": "warn"
+      },
+      "관리자 나가 줬다"
+     ]
+    ]
+   }
   },
   {
    "short": "바깥 시스템",
