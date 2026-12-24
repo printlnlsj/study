@@ -14,8 +14,8 @@ const range = i => (i.values ? { min: 0, max: i.values.length - 1, step: 1, valu
 const read = (i, raw) => (i.values ? i.values[+raw] : +raw);
 
 // ---------- 코드 색 ----------
-const KW = /^(def|async|await|return|if|else|elif|for|while|in|not|try|except|catch|finally|with|as|import|from|class|new|public|private|static|final|record|sealed|interface|permits|implements|switch|case|const|let|function|throw|raise|int|String|void|SELECT|INSERT|INTO|VALUES|CREATE|UNIQUE|INDEX|TABLE|ON|WHERE|EXCEPT|FROM|BEGIN|COMMIT|IF|NOT|EXISTS|CONFLICT|DO|NOTHING|AND|OR|LIKE|None|True|False|null|true|false)$/;
-const paint = line => line.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|((?:^|\s)(?:#|\/\/|--) .*$)|([A-Za-z_]\w*)|([^A-Za-z_"'#/-]+|.)/g,
+const KW = /^(def|async|await|return|if|else|elif|for|while|in|not|try|except|catch|finally|with|as|import|from|class|new|public|private|static|final|record|sealed|interface|permits|implements|switch|case|const|let|function|throw|raise|int|String|void|SELECT|INSERT|INTO|VALUES|CREATE|UNIQUE|INDEX|TABLE|ON|WHERE|EXCEPT|FROM|BEGIN|COMMIT|IF|NOT|EXISTS|CONFLICT|DO|NOTHING|AND|OR|LIKE|JOIN|LEFT|INNER|GROUP|ORDER|BY|HAVING|LIMIT|UPDATE|SET|DELETE|ALTER|DROP|OVER|PARTITION|AS|DISTINCT|RUN|COPY|CMD|ENTRYPOINT|WORKDIR|EXPOSE|export|type|enum|extends|yield|None|True|False|null|true|false)$/;
+export const paint = line => line.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|((?<!\S)(?:#|\/\/|--) .*$)|([A-Za-z_]\w*)|([^A-Za-z_"'#/-]+|.)/g,
   (m, str, com, word) => (str ? `<i class="s">${esc(m)}</i>` : com ? `<i class="c">${esc(m)}</i>` : word && KW.test(word) ? `<i class="k">${esc(m)}</i>` : esc(m)));
 
 const codeBox = (f, inline) => {

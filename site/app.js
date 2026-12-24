@@ -3,9 +3,13 @@
 import { marked } from './vendor/marked.esm.js';
 import { load as yamlLoad } from './vendor/js-yaml.mjs';
 import { createStage, FLOW } from './iso.js';
-import { renderView } from './views.mjs';
+import { renderView, paint } from './views.mjs';
 
 marked.use({ tokenizer: { del: src => (src.startsWith('~~') ? false : undefined) } }); // "1~3위, 3~5위"의 물결표가 취소선이 되지 않게 한다
+marked.use({ renderer: {
+  code: text => `<pre><code>${text.split('\n').map(paint).join('\n')}</code></pre>`,
+  table: (head, body) => `<div class="tbl"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>`,
+} });
 const WIKI = 'wiki/';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,9 +32,11 @@ function splitDoc(text) {
   return { fm, body: m ? m[2] : text };
 }
 function sectionsOf(body, depth = 1) {
-  const out = new Map(), re = new RegExp(`^${'#'.repeat(depth)} +(.+)$`, 'gm');
-  let m, lastTitle = null, lastEnd = 0;
+  const out = new Map(), re = new RegExp(`^\`\`\`|^${'#'.repeat(depth)} +(.+)$`, 'gm');
+  let m, lastTitle = null, lastEnd = 0, fence = false;
   while ((m = re.exec(body))) {
+    if (!m[1]) { fence = !fence; continue; } // 코드 안의 "# 주석"은 제목이 아니다
+    if (fence) continue;
     if (lastTitle !== null) out.set(lastTitle, body.slice(lastEnd, m.index).trim());
     lastTitle = m[1].trim(); lastEnd = re.lastIndex;
   }
@@ -78,11 +84,11 @@ function normLesson(l) {
 // ---------- 마크다운 ----------
 function md(text, doc, inline = false) {
   const src = (doc?.fm?.sources || []);
-  const t = String(text || '').replace(/\[\^([^\]]+)\]/g, (_, id) => {
+  // 각주와 굵은 글씨는 코드 밖에서만 바꾼다
+  const b = String(text || '').split(/(^```[\s\S]*?^```|`[^`\n]+`)/m).map((part, k) => (k % 2 ? part : part.replace(/\[\^([^\]]+)\]/g, (_, id) => {
     const i = src.findIndex(s => s.id === id);
     return i < 0 ? '' : `<sup class="fn"><a href="${esc(src[i].resource)}" title="${esc(src[i].title || id)}">${i + 1}</a></sup>`;
-  });
-  const b = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  }))).join('').replace(/(^```[\s\S]*?^```)|\*\*((?:[^*\n`]|`[^`\n]*`)+)\*\*/gm, (m, code, bold) => code || `<strong>${bold}</strong>`);
   return inline ? marked.parseInline(b) : marked.parse(b);
 }
 // wiki 안의 .md 링크는 사이트 안 이동으로, 바깥 링크는 새 탭으로. 아직 없는 문서는 링크를 뗀다.
@@ -153,11 +159,12 @@ function openLesson(doc, n) {
   if (!cur || cur.doc !== doc) {
     leaveLesson();
     const sec = doc.sections, links = sectionsOf(sec.get('이어지는 레슨') || '', 2);
-    const qs = [...sectionsOf(sec.get('면접 질문') || '', 2)];
+    const qs = [...sectionsOf(sec.get('면접 질문') || '', 2)], all = [...sectionsOf(sec.get('전체 정리') || '', 2)];
     $('#main').innerHTML = `<div class="lesson">
       <div class="l-main">
         <header class="l-head"><div class="crumb">${esc(doc.cat)}</div><h1>${esc(doc.title)}</h1><p>${esc(doc.desc)}</p>
           <div class="badges"><span class="chip">${l.minutes}분</span><span class="chip">${esc(l.level || '')}</span><span class="chip">${N}단계</span>${doc.fm.generated?.at ? `<span class="chip">작성 ${dateOf(doc.fm.generated.at)}</span>` : ''}${isStale(doc) ? '<span class="chip warn">점검 필요</span>' : ''}</div>
+          ${all.length ? `<a class="btn" href="#/learn/${doc.id}/t0">전체 정리 ${all.length}갈래 보기</a>` : ''}
           ${links.get('먼저') ? `<div class="prereq"><b>먼저 보면 좋은 레슨</b><div class="mdx" id="prereq"></div></div>` : ''}</header>
         <div class="tiles" id="tiles">${(l.metrics || []).map(m => `<div class="tile" data-id="${m.id}"><span>${esc(m.label)}</span><b><i>–</i><small>${esc(m.unit || '')}</small></b></div>`).join('')}</div>
         <div class="stage-wrap" id="stage-wrap"><svg class="stage" id="stage" role="img" aria-label="${esc(doc.title)} 그림"></svg><div class="view" id="view"></div>
@@ -168,6 +175,9 @@ function openLesson(doc, n) {
       <aside class="l-side"><section class="guide" id="guide"></section>
         <section class="goals"><h4>배울 내용</h4><ul id="goals">${(l.goals || []).map(g => `<li data-step="${g.step}"><i></i><span>${esc(g.text)}</span></li>`).join('')}</ul></section></aside>
       <div class="l-after" id="after">
+        ${all.length ? `<section id="all"><header><h2>전체 정리</h2><button class="btn" id="allbtn">모두 펼치기</button></header>
+          <p class="lead">위 단계는 원리를, 여기는 ${esc(doc.title)} 전체를 갈래별로 다룬다.</p>
+          <div class="qa">${all.map(([t], i) => `<details id="t${i + 1}"><summary><b>${i + 1}</b>${esc(t)}</summary><div class="mdx" data-t="${i}"></div></details>`).join('')}</div></section>` : ''}
         ${qs.length ? `<section><h2>면접 질문</h2><div class="qa">${qs.map(([q], i) => `<details><summary>${esc(q)}</summary><div class="mdx" data-q="${i}"></div></details>`).join('')}</div><a class="btn" href="#/practice">연습에서 카드로 풀기</a></section>` : ''}
         ${sec.get('최신 동향') ? `<section><h2>최신 동향</h2><div class="mdx" id="trend"></div></section>` : ''}
         <section><h2>출처</h2><ol class="src">${(doc.fm.sources || []).map(s => `<li><a href="${esc(s.resource)}" target="_blank" rel="noopener">${esc(s.title || s.resource)}</a></li>`).join('')}</ol>
@@ -178,6 +188,8 @@ function openLesson(doc, n) {
     if (links.get('다음')) put($('#nextl'), md(links.get('다음'), doc), doc);
     if (sec.get('최신 동향')) put($('#trend'), md(sec.get('최신 동향'), doc), doc);
     qs.forEach(([, a], i) => put($(`[data-q="${i}"]`), md(a, doc), doc));
+    all.forEach(([, a], i) => put($(`[data-t="${i}"]`), md(a, doc), doc));
+    if (all.length) $('#allbtn').onclick = e => { const ds = $$('#all details'), open = ds.some(d => !d.open); ds.forEach(d => { d.open = open; }); e.target.textContent = open ? '모두 접기' : '모두 펼치기'; };
     cur = { doc, stage: createStage($('#stage')), step: 0, shown: {} };
     $('#replay').onclick = replay;
     $('#pause').onclick = () => $('#pause').classList.toggle('on', cur.stage.pause());
@@ -307,6 +319,7 @@ function buildIndex() {
       index.push({ kind: '단계', title: s.title, text, sub: `${d.title} · ${i + 1}단계`, href: `#/learn/${d.id}/${i + 1}` });
       for (const m of ((s.body || []).join(' ')).matchAll(/\*\*([^*]+)\*\*/g)) if (!terms.has(m[1])) { terms.add(m[1]); index.push({ kind: '용어', title: m[1], text: '', sub: `${d.title} · ${i + 1}단계`, href: `#/learn/${d.id}/${i + 1}` }); }
     });
+    [...sectionsOf(d.sections?.get('전체 정리') || '', 2)].forEach(([t, a], i) => index.push({ kind: '전체 정리', title: t, text: plain(a), sub: d.title, href: `#/learn/${d.id}/t${i + 1}` }));
     for (const [q, a] of sectionsOf(d.sections?.get('면접 질문') || '', 2)) index.push({ kind: '면접 질문', title: q, text: plain(a), sub: d.title, href: `#/learn/${d.id}` });
   }
 }
@@ -338,9 +351,15 @@ function route() {
   if (parts[0] === 'practice') return practice();
   if (parts[0] === 'cheatsheets') return cheats();
   if (parts[0] === 'learn') {
+    const topic = /^t\d+$/.test(parts[parts.length - 1]) ? parts.pop() : ''; // t3 = 전체 정리의 3번째, t0 = 맨 위
     const step = /^\d+$/.test(parts[parts.length - 1]) ? +parts.pop() : 0;
     const doc = docs.get(parts.slice(1).join('/'));
-    if (doc) return openLesson(doc, step || (cur?.doc === doc ? cur.step : 1));
+    if (doc) {
+      openLesson(doc, step || (cur?.doc === doc ? cur.step : 1));
+      const to = topic && ($('#' + topic) || $('#all'));
+      if (to) { if (to.tagName === 'DETAILS') to.open = true; to.scrollIntoView({ block: 'start' }); }
+      return;
+    }
   }
   home();
 }

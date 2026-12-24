@@ -107,7 +107,7 @@ for (const f of mds) {
   const text = read(f, 'utf8'), m = text.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   let fm;
   try { fm = load(m[1]); } catch (e) { err(f, `frontmatter를 읽을 수 없다: ${e.message}`); continue; }
-  const body = m[2], sources = new Set((fm.sources || []).map(s => s.id)), rel = f.slice(5);
+  const body = m[2].replace(/^```[\s\S]*?^```/gm, '').replace(/`[^`\n]+`/g, ''), sources = new Set((fm.sources || []).map(s => s.id)), rel = f.slice(5);
   if (!fm.type) err(f, 'type이 없다');
   if (!index.includes(`(${rel}) - ${fm.description}`)) err(f, 'index.md에 없거나 description이 다르다');
   if (fm.stale_after && new Date(fm.stale_after) <= new Date()) warn(f, 'stale_after가 지났다');
@@ -122,6 +122,8 @@ for (const f of mds) {
   }
   if (fm['x-study-lesson']) {
     for (const h of ['한 줄 정의', '핵심 용어', '외워둘 숫자', '면접 질문', '최신 동향', '이어지는 레슨']) if (!new RegExp(`^# ${h}$`, 'm').test(body)) err(f, `"# ${h}" 제목이 없다`);
+    const all = body.split(/^# /m).find(x => x.startsWith('전체 정리\n')), n = (all?.match(/^## /gm) || []).length, min = fm.type === 'Entity' ? 8 : 5;
+    if (n < min) err(f, `"# 전체 정리"의 갈래가 ${n}개다 (${min}개 이상)`);
     checkLesson(join(dirname(f), fm['x-study-lesson']), sources);
   }
 }
@@ -137,7 +139,9 @@ if (existsSync(list)) {
   scan('커밋 메시지', sh('git log --format=%B'));
 } else warn('비공개 단어', `목록이 없어 검사하지 않았다 (${list})`);
 
-for (const w of warns) console.log('경고 ', w);
-for (const e of errs) console.log('오류 ', e);
+// node site/check.mjs redis 처럼 쓰면 이름이 들어간 줄만 보여준다
+const only = process.argv[2], pick = a => a.filter(x => !only || x.includes(only));
+for (const w of pick(warns)) console.log('경고 ', w);
+for (const e of pick(errs)) console.log('오류 ', e);
 console.log(`문서 ${mds.length}개 · 오류 ${errs.length}개 · 경고 ${warns.length}개`);
 process.exit(errs.length ? 1 : 0);

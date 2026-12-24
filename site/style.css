@@ -293,10 +293,18 @@ main { min-width: 0; padding: 26px 28px 80px; }
 .goals li.on { color: var(--ink); }
 .goals li.on i { border-color: var(--ok); background: var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.6 9.5 3.6' stroke='%23fff' stroke-width='1.9' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat; }
 
-.l-after { grid-column: 1 / -1; display: grid; gap: 14px; max-width: 860px; margin-top: 10px; }
+.l-after { grid-column: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 860px; margin-top: 10px; }
 .l-after section { padding: 20px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); }
 .l-after h2 { font-size: 18px; margin-bottom: 12px; }
-.qa { display: grid; gap: 8px; margin-bottom: 14px; }
+.qa { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
+#all header { display: flex; justify-content: space-between; align-items: center; } #all h2 { margin: 0; } #all .lead { margin: 6px 0 14px; font-size: 14px; color: var(--mute); }
+#all details { scroll-margin-top: 76px; } #all { scroll-margin-top: 70px; } #all summary b { display: inline-block; min-width: 1.7em; color: var(--pri); font-variant-numeric: tabular-nums; }
+.l-head .btn { justify-self: start; margin-top: 10px; }
+.mdx pre { margin: 0 0 .9em; padding: 12px 14px; overflow-x: auto; border-radius: 12px; border: 1px solid var(--line); background: var(--stage2); }
+.mdx pre code { padding: 0; background: none; font: 500 13px/1.65 ui-monospace, SFMono-Regular, Menlo, "Pretendard Variable", monospace; }
+.mdx pre i { font-style: normal; } .mdx pre .k { color: var(--info); font-weight: 700; } .mdx pre .s { color: var(--ok); } .mdx pre .c { color: var(--mute); }
+.tbl { margin: 0 0 .9em; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; } .tbl table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tbl :is(th, td) { padding: 8px 12px; text-align: left; vertical-align: top; min-width: 90px; border-top: 1px solid var(--line); } .tbl thead th { border-top: 0; font-size: 12.5px; color: var(--mute); background: var(--stage2); } .tbl code { white-space: nowrap; }
 details { border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
 details[open] { padding-bottom: 14px; }
