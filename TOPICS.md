@@ -93,7 +93,7 @@
 - [x] MUI와 Material React Table
 - [x] Vite
 - [x] Vitest와 Testing Library
-- [ ] jQuery와 Tabulator
+- [x] jQuery와 Tabulator
 - [ ] ECharts
 - [x] 웹 스프레드시트 (Univer, ExcelJS)
 
