@@ -79,7 +79,7 @@
 
 - [x] Redis
 - [x] Elasticsearch
-- [ ] PostgreSQL
+- [x] PostgreSQL
 - [ ] MySQL
 - [ ] SQL Server
 - [ ] 벡터 DB (Chroma)

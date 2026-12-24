@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [PostgreSQL](entities/postgresql.md) 기술 레슨과 전체 정리.
 * **Creation** [SQL](entities/sql.md) 기술 레슨과 전체 정리.
 * **Creation** [React](entities/react.md) 기술 레슨과 전체 정리.
 * **Creation** [TypeScript](entities/typescript.md) 기술 레슨과 전체 정리.

@@ -1,0 +1,854 @@
+{
+ "minutes": 16,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ms",
+   "label": "주문 조회 (실습)",
+   "unit": "ms"
+  },
+  {
+   "id": "mb",
+   "label": "stock 크기 (실습)",
+   "unit": "MB"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "조회"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "UPDATE"
+  },
+  {
+   "kind": "static",
+   "label": "VACUUM"
+  }
+ ],
+ "goals": [
+  {
+   "text": "EXPLAIN ANALYZE에서 무엇을 볼지 말한다",
+   "step": 1
+  },
+  {
+   "text": "인덱스가 있는데 Seq Scan이 나오는 이유를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "MVCC와 dead tuple, VACUUM의 관계를 설명한다",
+   "step": 6
+  },
+  {
+   "text": "긴 트랜잭션의 피해와 찾는 법을 말한다",
+   "step": 9
+  },
+  {
+   "text": "인덱스의 비용을 숫자로 말한다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": 0,
+   "label": "서버"
+  },
+  "be": {
+   "type": "block",
+   "color": "violet",
+   "x": 6.2,
+   "y": 0,
+   "label": "backend process"
+  },
+  "heap": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.2,
+   "y": 0,
+   "label": "orders"
+  },
+  "stock": {
+   "type": "db",
+   "color": "coral",
+   "x": 10.2,
+   "y": 0,
+   "label": "stock"
+  },
+  "av": {
+   "type": "block",
+   "color": "amber",
+   "x": 10.2,
+   "y": 4,
+   "label": "autovacuum"
+  }
+ },
+ "steps": [
+  {
+   "short": "EXPLAIN ANALYZE",
+   "chapter": "background",
+   "title": "주문 100만 row에서 19 row를 찾는 데 22ms",
+   "body": [
+    "**PostgreSQL**은 연결마다 **backend process**를 하나씩 붙여 SQL을 처리하는 관계형 DB다. table의 row는 **heap** 파일에 8kB **page** 단위로 들어 있다. 회원 한 명의 주문 19건을 찾는데 heap을 끝까지 읽는다.",
+    "느린 SQL은 **실행 계획(Execution Plan)**부터 본다. `EXPLAIN`은 planner의 추정을, `EXPLAIN ANALYZE`는 실제로 실행한 row 수와 시간까지 보여 준다.[^pg-explain] `cost`는 ms가 아니라 방법끼리 견주는 점수다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`EXPLAIN ANALYZE`는 SQL을 **정말 실행한다**. `UPDATE`나 `DELETE`는 `BEGIN`과 `ROLLBACK`으로 감싼다."
+   },
+   "changes": [
+    "+ orders 100만 row"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 22,
+     "tone": "bad"
+    },
+    "mb": {
+     "v": 35,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "인덱스가 없을 때",
+      "tone": "bad",
+      "code": "EXPLAIN ANALYZE\nSELECT * FROM orders WHERE member_id = 42;",
+      "out": "Seq Scan on orders  (cost=0.00..19853.00 rows=21 width=29)\n                    (actual time=1.253..22.179 rows=19 loops=1)\n  Filter: (member_id = 42)\n  Rows Removed by Filter: 999981\nPlanning Time: 0.041 ms\nExecution Time: 22.188 ms",
+      "outTone": "bad",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "`Seq Scan`은 table 전체를 읽는다는 뜻이다. 999,981 row를 읽고 버렸다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "B-tree Index",
+   "chapter": "solution",
+   "title": "인덱스로 읽을 page를 줄인다",
+   "body": [
+    "**B-tree Index**는 값 순서로 정렬된 트리다. 끝에는 row의 위치인 **ctid**(page 번호, page 안 번호)가 적혀 있다. `member_id = 42`의 위치 19개만 찾아 그 page만 읽는다.",
+    "읽은 page가 7,353개에서 22개로 줄고 시간은 22ms에서 0.05ms가 됐다. 빨라진 이유는 계산이 빨라져서가 아니라 **읽을 것이 줄어서**다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "운영 중에는 `CREATE INDEX CONCURRENTLY`로 만든다. 그냥 만들면 끝날 때까지 그 table의 쓰기가 멈춘다. 실패하면 `INVALID` 인덱스가 남으니 지우고 다시 만든다.[^pg-ci]"
+   },
+   "changes": [
+    "+ orders_member_idx",
+    "~ 조회 22ms → 0.05ms"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.05,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "인덱스를 만든 뒤",
+      "tone": "ok",
+      "code": "CREATE INDEX orders_member_idx ON orders (member_id);\nEXPLAIN (ANALYZE, BUFFERS)\nSELECT * FROM orders WHERE member_id = 42;",
+      "out": "Bitmap Heap Scan on orders  (cost=4.59..85.48 rows=21 width=29)\n                            (actual time=0.022..0.046 rows=19 loops=1)\n  Recheck Cond: (member_id = 42)\n  Heap Blocks: exact=19\n  Buffers: shared hit=19 read=3\n  ->  Bitmap Index Scan on orders_member_idx  (...)\n        Index Cond: (member_id = 42)\nExecution Time: 0.054 ms\n(줄인 예시)",
+      "outTone": "ok",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "`BUFFERS`는 읽은 page 수를 보여 준다. `hit`은 메모리, `read`는 디스크나 OS cache에서 읽은 것이다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Selectivity",
+   "chapter": "problem",
+   "title": "status 인덱스를 만들고 조회한다",
+   "body": [
+    "이번에는 `status`에 인덱스를 만들었다. `orders`의 99%는 `paid`, 1%는 `pending`이다.",
+    "조건에 맞는 row의 비율을 **Selectivity**라고 한다. planner는 `ANALYZE`가 모아 둔 통계로 이 비율을 추정한다. 99%를 읽어야 하면 인덱스와 heap을 오가는 것보다 처음부터 끝까지 읽는 편이 싸다. 같은 인덱스라도 `status = 'pending'`에는 Index Scan이 나온다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "드문 값만 찾는다면 **Partial Index**가 답이다. `WHERE status = 'pending'`을 붙여 만든 인덱스는 240kB로, 전체 인덱스 6,792kB의 1/28이었다."
+   },
+   "view": {
+    "type": "quiz",
+    "q": "planner가 고르는 방법은?",
+    "code": "CREATE INDEX orders_status_idx ON orders (status);\nANALYZE orders;\nEXPLAIN SELECT * FROM orders WHERE status = 'paid';",
+    "options": [
+     {
+      "t": "Index Scan. 인덱스가 있으니까",
+      "why": "인덱스는 쓸 수 있는 후보일 뿐이다. planner는 추정 cost가 가장 낮은 방법을 고른다."
+     },
+     {
+      "t": "Seq Scan. 거의 모든 row가 맞으니까",
+      "ok": true,
+      "why": "99만 row를 하나씩 따라가느니 table을 통째로 읽는 편이 싸다. 고장이 아니라 맞는 선택이다."
+     },
+     {
+      "t": "Index Only Scan. 가장 빠르니까",
+      "why": "`SELECT *`는 인덱스에 없는 column도 필요하다. Index Only Scan은 필요한 column이 모두 인덱스에 있을 때만 된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "MVCC",
+   "chapter": "background",
+   "title": "UPDATE는 새 tuple을 쓴다",
+   "body": [
+    "PostgreSQL은 읽는 쪽과 쓰는 쪽이 서로 기다리지 않게 하려고 **MVCC(Multiversion Concurrency Control)**를 쓴다. row 하나의 여러 버전을 함께 두고, 트랜잭션마다 자기가 볼 버전을 고르는 방식이다. 버전 하나를 **tuple**이라고 한다.",
+    "`UPDATE`는 옛 tuple을 고치지 않는다. 옛 tuple에 \"이 트랜잭션이 끝냈다\"(`xmax`)고 적고 새 tuple을 쓴다. 아무도 볼 일이 없어진 옛 tuple이 **dead tuple**이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`DELETE`도 `xmax`만 적는다. 그래서 대량 `DELETE` 직후에 디스크는 줄지 않는다."
+   },
+   "changes": [
+    "+ tuple 버전"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "page 안을 직접 본다 (pageinspect)",
+      "code": "INSERT INTO t VALUES (1, 10);\nUPDATE t SET v = 11 WHERE id = 1;\nSELECT lp, t_ctid, t_xmin, t_xmax\nFROM heap_page_items(get_raw_page('t', 0));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "row는 하나인데 page에는 tuple이 두 개가 된다."
+       }
+      ],
+      "out": " lp | t_ctid | t_xmin | t_xmax\n----+--------+--------+--------\n  1 | (0,2)  |    746 |    747   ← 옛 tuple (v = 10)\n  2 | (0,2)  |    747 |      0   ← 새 tuple (v = 11)",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Bloat",
+   "chapter": "problem",
+   "title": "dead tuple이 쌓이면 table이 부푼다",
+   "body": [
+    "`stock` 100만 row의 수량을 한 번씩 `UPDATE`했다. row 수는 그대로인데 dead tuple이 100만 개 생기고 파일은 35MB에서 **69MB**가 됐다. 이렇게 빈 곳과 dead tuple로 부푼 상태를 **Bloat**이라고 한다.",
+    "Seq Scan은 dead tuple이 든 page도 읽는다. 같은 데이터를 읽는데 읽을 page가 두 배다. 인덱스에도 옛 tuple을 가리키는 항목이 남는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "\"데이터는 안 늘었는데 갈수록 느려진다\"면 bloat을 의심한다. `pg_stat_user_tables`의 `n_dead_tup`을 본다."
+   },
+   "changes": [
+    "~ dead tuple 100만 개",
+    "~ stock 35MB → 69MB"
+   ],
+   "metrics": {
+    "mb": {
+     "v": 69,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "be",
+    {
+     "id": "stock",
+     "pill": "dead tuple 100만",
+     "tone": "bad"
+    },
+    {
+     "id": "av",
+     "pill": "아직 안 돎",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "users>app",
+    "app>be",
+    "be>stock",
+    {
+     "from": "av",
+     "to": "stock",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "be",
+      "stock"
+     ],
+     "kind": "write",
+     "rate": 1.4
+    }
+   ]
+  },
+  {
+   "short": "VACUUM",
+   "chapter": "solution",
+   "title": "VACUUM은 dead tuple을 치운다",
+   "body": [
+    "**VACUUM**은 아무도 볼 수 없는 dead tuple을 지우고, 그 자리를 다음 `INSERT`와 `UPDATE`가 쓸 수 있다고 표시한다. 보통은 **autovacuum**이 알아서 돌린다. 읽기와 쓰기를 막지 않는다.",
+    "`VACUUM FULL`은 table을 새 파일에 다시 쓴다. 실습에서도 35MB로 돌아왔다. 대신 끝날 때까지 `ACCESS EXCLUSIVE` lock으로 **읽기까지 막는다**. PostgreSQL 19의 `REPACK (CONCURRENTLY)`는 읽기와 쓰기를 막지 않고 같은 일을 한다.[^pg19]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "정상 상태의 목표는 bloat 0이 아니다. dead tuple이 생기는 속도만큼 치워서 **크기가 더 늘지 않는 것**이다."
+   },
+   "changes": [
+    "+ VACUUM"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "마지막 크기는? (처음 35MB, UPDATE 직후 69MB)",
+    "code": "UPDATE stock SET qty = qty - 1;  -- 100만 row\nVACUUM stock;\nSELECT pg_size_pretty(pg_relation_size('stock'));",
+    "options": [
+     {
+      "t": "35MB",
+      "why": "dead tuple은 사라졌지만 파일은 줄지 않는다. 빈 자리는 이 table이 다시 쓰려고 남겨 둔다."
+     },
+     {
+      "t": "69MB",
+      "ok": true,
+      "why": "`VACUUM`은 자리를 재사용 가능으로 표시할 뿐 OS에 돌려주지 않는다. 대신 한 번 더 전부 `UPDATE`해도 69MB 그대로다."
+     },
+     {
+      "t": "104MB",
+      "why": "`VACUUM`이 자리를 비워 두지 못했을 때의 크기다. 다음 다음 단계에서 실제로 이렇게 된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "autovacuum threshold",
+   "chapter": "technique",
+   "title": "autovacuum은 언제 도는가",
+   "body": [
+    "autovacuum은 dead tuple이 **50 + 전체 row의 20%**를 넘으면 그 table을 `VACUUM`한다.[^pg-av] 작은 table에는 알맞지만 큰 table에는 너무 늦다. 1억 row면 dead tuple이 2천만 개 쌓일 때까지 기다린다.",
+    "큰 table만 비율을 낮춘다. `ALTER TABLE stock SET (autovacuum_vacuum_scale_factor = 0.01)`처럼 table마다 정할 수 있다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "autovacuum이 부담된다고 끄지 않는다. 자주 돌수록 한 번에 할 일이 적어진다."
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "table row 수",
+      "values": [
+       10000,
+       100000,
+       1000000,
+       10000000,
+       100000000,
+       1000000000
+      ],
+      "value": 1000000,
+      "unit": " row"
+     },
+     {
+      "id": "sf",
+      "label": "scale_factor",
+      "values": [
+       0.01,
+       0.02,
+       0.05,
+       0.1,
+       0.2
+      ],
+      "value": 0.2
+     }
+    ],
+    "outputs": [
+     {
+      "label": "VACUUM이 시작되는 dead tuple 수",
+      "expr": "min(100000000, 50+sf*n)",
+      "unit": "개",
+      "max": 100000000,
+      "warn": 1000000,
+      "bad": 10000000
+     },
+     {
+      "label": "그때 전체 row 대비",
+      "expr": "min(100000000, 50+sf*n)/n*100",
+      "unit": "%",
+      "max": 25,
+      "warn": 10,
+      "bad": 25,
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "50+sf*n > 100000000",
+      "tone": "info",
+      "text": "`autovacuum_vacuum_max_threshold`(기본 1억)에 걸려 비율보다 일찍 시작한다. PostgreSQL 18부터 있는 상한이다."
+     },
+     {
+      "if": "sf*n >= 10000000",
+      "tone": "bad",
+      "text": "dead tuple 천만 개가 쌓일 때까지 기다린다. 이 table만 `scale_factor`를 낮춘다."
+     },
+     {
+      "if": "sf*n >= 1000000",
+      "tone": "warn",
+      "text": "한 번에 치울 양이 많다. 자주 바뀌는 table이면 비율을 낮춘다."
+     },
+     {
+      "tone": "ok",
+      "text": "기본값으로 충분하다."
+     }
+    ],
+    "note": "`autovacuum_vacuum_threshold`는 기본값 50으로 두고 계산했다."
+   }
+  },
+  {
+   "short": "Long Transaction",
+   "chapter": "problem",
+   "title": "열어 둔 트랜잭션 하나가 VACUUM을 막는다",
+   "body": [
+    "VACUUM은 **가장 오래된 트랜잭션이 아직 볼 수 있는 tuple**을 지우지 못한다. 누군가 `REPEATABLE READ`로 보고서를 조회하고 `COMMIT`을 잊으면, 그 뒤에 생긴 dead tuple은 어느 table의 것이든 남는다.",
+    "실습에서 트랜잭션을 연 채 `UPDATE`와 `VACUUM`을 두 번 반복했다. 로그에는 `1000000 are dead but not yet removable`이 찍히고 `stock`은 **104MB**가 됐다. 그 트랜잭션은 `stock`을 읽은 적도 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`idle in transaction`은 트랜잭션을 열어 놓고 아무것도 안 하는 상태다. 트랜잭션 안에서 외부 API를 부르는 코드가 흔한 원인이다."
+   },
+   "changes": [
+    "~ stock 35MB → 104MB"
+   ],
+   "metrics": {
+    "mb": {
+     "v": 104,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 6,
+    "unit": "시간",
+    "ticks": [
+     0,
+     2,
+     4,
+     6
+    ],
+    "title": "시간은 예시",
+    "panels": [
+     {
+      "title": "트랜잭션을 연 채 잊었다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "보고서",
+        "bars": [
+         [
+          0,
+          0.5,
+          "SELECT",
+          "info"
+         ],
+         [
+          0.5,
+          5,
+          "idle in transaction",
+          "bad"
+         ]
+        ]
+       },
+       {
+        "label": "UPDATE",
+        "bars": [
+         [
+          0.6,
+          6,
+          "dead tuple이 계속 생긴다",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "VACUUM",
+        "bars": [
+         [
+          1.5,
+          2,
+          "✕",
+          "bad"
+         ],
+         [
+          3.5,
+          4,
+          "✕",
+          "bad"
+         ],
+         [
+          5.2,
+          5.8,
+          "✓",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        5,
+        "트랜잭션이 끝나야 다음 VACUUM이 치울 수 있다",
+        "ok"
+       ]
+      ]
+     },
+     {
+      "title": "조회가 끝나면 바로 COMMIT한다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "보고서",
+        "bars": [
+         [
+          0,
+          0.5,
+          "SELECT",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "UPDATE",
+        "bars": [
+         [
+          0.6,
+          6,
+          "dead tuple이 생긴다",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "VACUUM",
+        "bars": [
+         [
+          1.5,
+          2,
+          "✓",
+          "ok"
+         ],
+         [
+          3.5,
+          4,
+          "✓",
+          "ok"
+         ],
+         [
+          5.2,
+          5.8,
+          "✓",
+          "ok"
+         ]
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "pg_stat_activity",
+   "chapter": "solution",
+   "title": "오래된 트랜잭션을 찾아 끝내고, 다시 못 생기게 한다",
+   "body": [
+    "`pg_stat_activity`에는 연결마다 지금 상태와 트랜잭션 시작 시각이 있다. 오래된 것을 찾아 `pg_terminate_backend()`로 끝낸다. 끝낸 뒤 `VACUUM`을 돌리자 `2000000 removed`가 찍혔다. 파일은 104MB 그대로다. 줄이려면 `VACUUM FULL`이나 `REPACK`으로 다시 쓴다.",
+    "그다음은 재발 방지다. `idle_in_transaction_session_timeout`은 기본이 0(끔)이다.[^pg-client] 애플리케이션 계정에 1분 정도로 걸어 두면 잊힌 트랜잭션을 DB가 끊는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "애플리케이션이 붙을 때 `application_name`을 정해 두면 누가 연 트랜잭션인지 바로 안다."
+   },
+   "changes": [
+    "+ idle_in_transaction_session_timeout"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "찾고, 끝내고, 막는다",
+      "tone": "ok",
+      "code": "SELECT pid, application_name, state,\n       date_trunc('second', now() - xact_start) AS xact_age\nFROM pg_stat_activity\nWHERE state LIKE 'idle in transaction%';\n\nSELECT pg_terminate_backend(145);\n\nALTER ROLE app SET idle_in_transaction_session_timeout = '1min';",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "warn",
+        "text": "연결을 끊고 트랜잭션을 rollback한다. 무엇을 하던 연결인지 먼저 확인한다."
+       },
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "새로 맺는 연결부터 적용된다."
+       }
+      ],
+      "out": " pid | application_name |        state        | xact_age\n-----+------------------+---------------------+----------\n 145 | report           | idle in transaction | 00:00:07",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Lock Queue",
+   "chapter": "problem",
+   "title": "0.1초짜리 ALTER TABLE이 전체를 세운다",
+   "body": [
+    "긴 트랜잭션은 배포도 망친다. `ALTER TABLE ... ADD COLUMN`은 순식간에 끝나지만 `ACCESS EXCLUSIVE` lock이 필요하다. 앞에 긴 `SELECT` 트랜잭션이 있으면 기다린다.",
+    "문제는 그 뒤다. lock은 줄을 선다. 기다리는 `ALTER` 뒤로 들어온 **평범한 `SELECT`까지 모두 기다린다**. 실습에서는 id로 1 row를 읽는 조회가 3.9초 걸렸다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "DDL 앞에는 항상 `SET lock_timeout = '2s'`를 붙인다. 못 잡으면 `canceling statement due to lock timeout`으로 포기하고, 잠시 뒤 다시 시도한다."
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "보고서",
+     "ALTER",
+     "사용자 조회",
+     {
+      "t": "orders",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "from": "보고서",
+      "to": "orders",
+      "text": "SELECT (트랜잭션을 열어 둠)",
+      "tone": "ok"
+     },
+     {
+      "from": "ALTER",
+      "to": "orders",
+      "text": "ACCESS EXCLUSIVE lock 요청"
+     },
+     {
+      "at": "ALTER",
+      "text": "보고서를 기다린다",
+      "tone": "warn"
+     },
+     {
+      "from": "사용자 조회",
+      "to": "orders",
+      "text": "SELECT 1 row"
+     },
+     {
+      "at": "사용자 조회",
+      "text": "ALTER 뒤에서 기다린다",
+      "tone": "bad"
+     },
+     {
+      "gap": "보고서가 COMMIT"
+     },
+     {
+      "from": "orders",
+      "to": "ALTER",
+      "text": "lock 획득, 바로 끝남",
+      "tone": "ok"
+     },
+     {
+      "from": "orders",
+      "to": "사용자 조회",
+      "text": "3.9초 만에 응답",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Index Cost",
+   "chapter": "tradeoff",
+   "title": "인덱스는 쓰기로 값을 치른다",
+   "body": [
+    "인덱스가 많을수록 읽기는 빨라지지만 `INSERT`마다 모든 인덱스를 고쳐야 한다. 50만 row를 넣어 재 보니 인덱스 5개일 때 **7.7배** 느렸고, 인덱스가 table보다 컸다.",
+    "`UPDATE`에도 영향이 있다. 바뀐 column에 인덱스가 없고 page에 빈자리가 있으면 PostgreSQL은 인덱스를 건드리지 않는 **HOT(Heap-Only Tuple) update**를 한다.[^pg-hot] 자주 바뀌는 column에 인덱스를 걸면 이 이득을 잃는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`pg_stat_user_indexes`의 `idx_scan`이 몇 달째 0이면 지울 후보다. 복제본에서 쓰이는지도 확인하고 지운다."
+   },
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "인덱스 0개",
+     "인덱스 1개",
+     "인덱스 5개"
+    ],
+    "rows": [
+     [
+      "50만 row `INSERT`",
+      {
+       "t": "0.44초",
+       "tone": "ok"
+      },
+      {
+       "t": "0.62초",
+       "tone": "ok"
+      },
+      {
+       "t": "3.38초",
+       "tone": "bad"
+      }
+     ],
+     [
+      "table 크기",
+      "37MB",
+      "37MB",
+      "37MB"
+     ],
+     [
+      "인덱스 크기",
+      "0",
+      {
+       "t": "13MB",
+       "tone": "ok"
+      },
+      {
+       "t": "92MB",
+       "tone": "bad"
+      }
+     ],
+     [
+      "쓰는 곳",
+      "로그 적재용 임시 table",
+      "대부분의 table",
+      "읽기가 훨씬 많은 table"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "적게 읽고, 짧게 열고, 제때 치운다",
+   "body": [
+    "- **EXPLAIN ANALYZE**: scan 종류, 버린 row, 추정과 실제의 차이를 본다.\n- **Index**: 읽을 page를 줄인다. 대부분의 row가 맞는 조건에는 쓰이지 않는다. 드문 값만 찾으면 Partial Index를 쓴다.\n- **MVCC**: `UPDATE`는 새 tuple을 쓰고 옛 tuple은 dead tuple이 된다.\n- **VACUUM**: 자리를 재사용하게 한다. 큰 table은 `scale_factor`를 낮춘다.\n- **Long Transaction**: VACUUM도 DDL도 막는다. timeout으로 막는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"인덱스를 걸었습니다\"에서 멈추지 말고, 실행 계획에서 무엇이 줄었는지와 쓰기에서 무엇을 냈는지까지 말한다."
+   },
+   "changes": [
+    "~ stock 104MB → 35MB (VACUUM FULL)"
+   ],
+   "metrics": {
+    "mb": {
+     "v": 35,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "be",
+    {
+     "id": "heap",
+     "x": 10.2,
+     "y": -2.2,
+     "pill": "Index Scan",
+     "tone": "ok"
+    },
+    {
+     "id": "stock",
+     "x": 10.2,
+     "y": 2.2,
+     "pill": "bloat 없음",
+     "tone": "ok"
+    },
+    {
+     "id": "av",
+     "x": 6.2,
+     "y": 4.6,
+     "pill": "제때 돎",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "users>app",
+    "app>be",
+    {
+     "from": "be",
+     "to": "heap",
+     "bend": "y"
+    },
+    {
+     "from": "be",
+     "to": "stock",
+     "bend": "y"
+    },
+    {
+     "from": "av",
+     "to": "stock",
+     "dashed": true,
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "be",
+      "heap"
+     ],
+     "kind": "request",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "be",
+      "stock"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "av",
+      "stock"
+     ],
+     "kind": "static",
+     "rate": 0.6,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
