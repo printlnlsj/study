@@ -584,6 +584,7 @@ app에 직접 요청해 조금씩 오는지 먼저 확인한다. 직접은 되�
 - [Git과 GitHub Actions](github-actions.md): 설정을 저장소에 두고 저절로 배포하는 방법
 - [LLM 응답 속도](../concepts/llm-latency.md): streaming으로 첫 글자를 앞당기는 이유
 - [OpenTelemetry](opentelemetry.md): nginx 뒤 여러 서비스의 시간을 잇는 방법
+- [Vite](vite.md): build 결과를 배포할 때 cache header와 `try_files`가 필요한 이유
 
 [^beginners]: nginx: Beginner's Guide
 [^events]: nginx: Connection processing methods

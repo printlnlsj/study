@@ -477,6 +477,7 @@ read-modify-write로 처리하면 Lost Update가 생긴다. 그래서 atomic com
 - [중복 저장 막기](../concepts/duplicate-save.md): 락만 믿지 않고 DB로 한 번 더 막는 방법
 - [Python](python.md): worker 프로세스마다 따로인 전역 변수를 Redis로 옮기는 이유
 - [Java](java.md): singleton 객체의 필드에서 생기는 race condition
+- [Spring Cache와 Caffeine](spring-cache.md): Cache-Aside를 `@Cacheable`로 쓰는 방법
 
 [^types]: Redis: Data types
 [^set]: Redis: SET

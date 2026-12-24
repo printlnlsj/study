@@ -441,6 +441,7 @@ key 자체의 중복도 Unique Index로 막아야 한다. 같은 key가 동시�
 - [JPA와 Hibernate](../entities/jpa-hibernate.md): `@Version`으로 Lost Update를 막는 방법
 - [WebClient와 WebFlux](../entities/webclient.md): timeout 뒤 retry가 중복 저장을 만드는 과정
 - [React](../entities/react.md): 저장 버튼을 두 번 누르는 화면 쪽 이야기
+- [TanStack Query와 Zustand](../entities/tanstack-query-zustand.md): mutation retry가 중복 저장을 만드는 경우
 
 [^rfc9110]: RFC 9110, HTTP Semantics
 [^pg-unique]: PostgreSQL, Unique Indexes

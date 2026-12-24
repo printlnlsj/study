@@ -649,6 +649,7 @@ I/O bound 앱은 worker 하나로도 많은 요청을 받으므로 코어 수 �
 - [SQLAlchemy](sqlalchemy.md): 요청마다 세션을 만들고 커넥션을 돌려주는 방법
 - [nginx](nginx.md): Proxy Buffering, timeout, Header 전달
 - [LLM 응답 속도 줄이기](../concepts/llm-latency.md): Streaming으로 첫 글자를 앞당기는 이유
+- [OpenAPI와 Swagger](openapi-swagger.md): API 문서로 client 코드를 만드는 방법
 
 [^features]: FastAPI: Features
 [^first]: FastAPI: First Steps
