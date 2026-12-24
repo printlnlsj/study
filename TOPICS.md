@@ -67,7 +67,7 @@
 - [ ] OpenAPI와 Swagger
 - [x] Gradle
 - [x] Flyway
-- [ ] JUnit과 Mockito (AssertJ, ArchUnit)
+- [x] JUnit과 Mockito (AssertJ, ArchUnit)
 - [ ] Lombok과 Jackson
 - [x] Apache POI
 - [x] Thymeleaf

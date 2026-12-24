@@ -43,6 +43,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [WebClient와 WebFlux](entities/webclient.md) - RestClient와 WebClient 고르기, subscribe와 event loop, timeout·retry·커넥션 풀 사고, SSE 받기, WebFlux 서버와 Virtual Thread 시대의 선택 기준까지 정리한 전체.
 * [Gradle](entities/gradle.md) - build script로 compile, 테스트, 패키징을 자동화하는 build tool. 세 phase와 task graph, input·output 기반 Build Cache, implementation과 api, version conflict 해결까지.
 * [Flyway](entities/flyway.md) - 번호 붙은 SQL 파일과 flyway_schema_history로 DB 구조를 버전 관리하고, checksum 불일치와 migration 실패, 무중단 변경을 다루는 법.
+* [JUnit과 Mockito](entities/junit-mockito.md) - Java 테스트를 쓰고 실행하는 도구. Unit·Integration·E2E test 나누기, test lifecycle, Test Double과 over-mocking, flaky test, Testcontainers, coverage와 mutation testing까지.
 * [Apache POI](entities/apache-poi.md) - Java로 xlsx를 읽고 쓰는 라이브러리. XSSF가 OOM을 내는 이유와 SXSSF·SAX로 Heap을 일정하게 유지하는 법, 수식·날짜·style·보안을 다룬다.
 * [Thymeleaf](entities/thymeleaf.md) - 서버에서 HTML을 만드는 Java template engine. Server-Side Rendering 흐름, auto escape와 XSS, fragment, form binding과 CSRF, SSTI, SPA와의 선택 기준을 다룬다.
 * [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
