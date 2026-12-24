@@ -1,6 +1,6 @@
 # study — LLM Wiki + OKF v0.3 + 공부 사이트
 
-개발 공부 내용을 쌓는 개인 지식 베이스. 사람은 주제를 고르고 질문하고, LLM이 최신 내용을 검색해 위키를 쓰고 관리한다. 사이트는 위키를 그대로 읽어 단계별 입체 그림으로 보여준다.
+개발 공부 내용을 쌓는 개인 지식 베이스. 사람은 주제를 고르고 질문하고, LLM이 최신 내용을 검색해 위키를 쓰고 관리한다. 사이트는 위키를 그대로 읽어 단계별로 보여준다. 단계마다 가장 이해하기 쉬운 표현을 고르고, 입체 그림은 그중 하나다.
 
 - 패턴: [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)
 - 형식: [OKF v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md)
@@ -20,6 +20,7 @@
 index.html, site/   사이트. 빌드 과정 없음. wiki/를 fetch해서 그린다.
   app.js            화면: 레슨, 연습, 치트시트, 검색, 진도
   iso.js            입체 그림 엔진 (부품, 장면 전환, 흐르는 점)
+  views.mjs         입체 그림이 아닌 표현 7가지 (순서 그림, 시간 막대, 코드 읽기, 비교표, 맞혀 보기, 직접 해보기, 골라 가기)
   check.mjs         점검: 형식, 링크, 각주, 글자 겹침, 비공개 단어
   vendor/           marked, js-yaml (고정 버전 복사본)
 wiki/               OKF 번들 루트. LLM이 전부 작성·관리한다.
@@ -104,7 +105,7 @@ sources:
 }
 ```
 
-- 그림은 레슨 하나에 하나. 단계마다 `show`에 그 단계에 보일 개체를 전부 적는다. 문자열이면 `entities`의 기본값, 객체면 기본값에 덮어쓴다. 같은 `id`는 단계 사이에 이어져서 위치가 바뀌면 미끄러지듯 움직인다.
+- 장면은 레슨 하나에 하나. 장면 단계마다 `show`에 그 단계에 보일 개체를 전부 적는다. 문자열이면 `entities`의 기본값, 객체면 기본값에 덮어쓴다. 같은 `id`는 단계 사이에 이어져서 위치가 바뀌면 미끄러지듯 움직인다.
 - 좌표는 격자 단위. x는 오른쪽 아래, y는 왼쪽 아래로 간다. 개체 사이는 1.6칸 이상 띄운다.
 - `type`: `block`(서버), `db`(원통), `crowd`(사용자 무리), `device`(노트북), `zone`(점선 영역), `card`(메모 카드: `title`, `lines`).
 - `color`: indigo, teal, coral, amber, violet, sky, slate, pink.
@@ -113,7 +114,45 @@ sources:
 - `callout.kind`: warn, insight, tip.
 - `flows.kind`: request, response, fail, cache, write, static. `end: "fail"`이면 끝에서 터지고 돌아오지 않는다. `backKind`로 돌아오는 점의 색을 바꾼다.
 - 지표 값은 다음 단계로 이어진다. 바뀌는 것만 적는다. 실측이 아닌 숫자는 라벨에 "(예시)"를 붙인다.
-- 단계는 6~12개. 한 단계에 새 개념 하나.
+- 단계는 4~12개. 한 단계에 새 개념 하나.
+
+### 표현 고르기
+
+단계마다 "무엇을 보여주면 말로 설명하지 않아도 되는가"를 묻고 하나를 고른다. 한 레슨에 두 가지 이상을 섞는다. 모든 단계가 입체 그림이면 `check.mjs`가 경고한다.
+
+| 보여줄 것 | 표현 | `view.type` |
+|---|---|---|
+| 부품이 어디에 있고 무엇이 어디로 흐르나 | 입체 그림 | 없음 (`show`, `links`, `flows`) |
+| 누가 누구에게 어떤 순서로 말하나, 순서가 엇갈려 생기는 사고 | 순서 그림 | `sequence` |
+| 겹침, 기다림, 언제부터 언제까지 | 시간 막대 | `timeline` |
+| 실제로 치는 코드·명령·설정과 그 결과, 고치기 전과 후 | 코드 읽기 | `code` |
+| 여러 후보를 같은 기준으로 견주기 | 비교표 | `table` |
+| 직관이 틀리는 곳 | 맞혀 보기 | `quiz` |
+| 숫자를 바꾸면 결과가 어떻게 달라지나 | 직접 해보기 | `lab` |
+| 상황에 따라 답이 갈리는 선택, 원인 좁히기 | 골라 가기 | `decide` |
+
+`view`가 있는 단계에는 `show`, `links`, `flows`를 쓰지 않는다. 제목, 본문, 지표는 그대로 쓴다. `view.title`은 선택이다.
+
+```json
+{ "type": "sequence", "actors": ["앱", { "t": "DB", "tone": "info" }],
+  "messages": [{ "from": "앱", "to": "DB", "text": "조회", "tone": "ok" }, { "at": "앱", "text": "기다린다" }, { "gap": "다시 켠 뒤" }] }
+{ "type": "timeline", "max": 10, "unit": "초", "ticks": [0, 5, 10], "labels": { "0": "시작" },
+  "panels": [{ "title": "차례로", "tone": "bad", "lanes": [{ "label": "스레드 1", "bars": [[0, 4, "계산", "info"]] }], "marks": [[4, "여기서 끝난다", "ok"]] }] }
+{ "type": "code", "files": [{ "name": "고친 뒤", "tone": "ok", "code": "…", "notes": [{ "line": 1, "tone": "ok", "text": "…" }], "out": "실행 결과", "outTone": "ok" }] }
+{ "type": "table", "head": ["", "A", "B"], "rows": [["속도", { "t": "빠르다", "tone": "ok" }, "느리다"]], "pick": 1 }
+{ "type": "quiz", "q": "결과는?", "code": "…", "options": [{ "t": "0건", "ok": true, "why": "…" }, { "t": "699건", "why": "…" }] }
+{ "type": "lab", "inputs": [{ "id": "n", "label": "일꾼", "min": 1, "max": 10, "step": 1, "value": 2, "unit": "명" }, { "id": "ms", "label": "시간", "values": [10, 100], "value": 10, "unit": "ms" }],
+  "outputs": [{ "label": "처리량", "expr": "n*1000/ms", "unit": "건", "max": 1000, "warn": 500, "bad": 800, "digits": 0 }], "say": [{ "if": "n > 5", "tone": "warn", "text": "…" }, { "tone": "ok", "text": "…" }], "note": "가정" }
+{ "type": "decide", "start": "a", "nodes": { "a": { "q": "질문?", "options": [["답", "b"]] }, "b": { "result": "결론", "why": "이유", "tone": "ok" } } }
+```
+
+- `tone`: ok, warn, bad, info, neutral. 글에는 마크다운 한 줄 문법과 `[^출처]` 각주를 쓸 수 있다.
+- `sequence`: 등장인물 2~5개, 한 화면에 말 10개 이하. 이름은 `actors`와 글자까지 같게 쓴다.
+- `timeline`: 한 줄의 막대는 순서대로, 겹치지 않게 놓는다. 막대 안 글자는 짧게 쓰고 긴 설명은 `marks`에 쓴다.
+- `code`: 실행 결과를 적을 때는 실제 출력과 같게 쓴다. 줄였으면 "줄인 예시"라고 적는다. 메모는 꼭 볼 줄에만 단다.
+- `quiz`: 답하기 전에는 설명과 지표가 가려진다. 그래서 단계의 `title`과 `short`에 답이 드러나지 않게 쓴다. 틀린 보기는 실제로 많이 하는 착각으로 만들고, 보기마다 `why`를 단다. 레슨에 한두 개.
+- `lab`: `expr`에는 입력 `id`와 `min max ceil floor round`를 쓴다. `say`는 위에서부터 처음 맞는 것이 나온다. 끝값까지 움직였을 때 배우는 점이 있어야 한다.
+- `decide`: 질문은 3번 안에 결론에 닿게 한다.
 
 ## index.md / log.md
 

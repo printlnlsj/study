@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** 레슨 16개의 87단계를 입체 그림에서 더 쉬운 표현(코드 28, 비교표 15, 시간 막대 14, 직접 해보기 9, 맞혀 보기 8, 순서 그림 7, 골라 가기 6)으로 바꿨다. 장면으로 남긴 단계는 그대로다.
 * **Creation** [Redis](entities/redis.md) 기술 레슨. 12단계, 면접 질문 5개.
 * **Creation** [Elasticsearch](entities/elasticsearch.md) 기술 레슨. 12단계, 면접 질문 6개.
 * **Creation** [Java](entities/java.md) 기술 레슨. 12단계, 면접 질문 5개.
