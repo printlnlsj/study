@@ -66,6 +66,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [LangGraph](entities/langgraph.md) - AI workflow를 State, Node, Edge로 된 graph로 적고, Reducer·Checkpointer·interrupt로 병렬 실행, resume, human-in-the-loop를 다루는 runtime.
 * [OpenAI API](entities/openai-api.md) - 기억이 없는 모델을 HTTP로 부르면서 대화, 비용, Streaming, Function Calling, Structured Outputs, 429를 앱이 책임지는 방법.
 * [MCP](entities/mcp.md) - AI 앱(Host)과 바깥 도구를 잇는 공개 규격. Tools·Resources·Prompts, stdio와 Streamable HTTP, Tool Poisoning과 OAuth 2.1까지.
+* [임베딩 모델](entities/embedding-models.md) - 글을 벡터로 바꾸는 모델. Prompt·max_seq_length·Re-indexing에서 조용히 나는 사고와 Reranker, Quantization, 모델 고르기까지.
 
 # 인프라
 
