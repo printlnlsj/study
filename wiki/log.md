@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Spring Batch](entities/spring-batch.md) 기술 레슨과 전체 정리.
 * **Creation** [Lombok과 Jackson](entities/lombok-jackson.md) 기술 레슨과 전체 정리.
 * **Creation** [JUnit과 Mockito](entities/junit-mockito.md) 기술 레슨과 전체 정리.
 * **Creation** [Gradle](entities/gradle.md) 기술 레슨과 전체 정리.

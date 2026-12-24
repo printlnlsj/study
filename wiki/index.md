@@ -40,6 +40,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Spring Security](entities/spring-security.md) - SecurityFilterChain이 요청을 거르는 순서, 401과 403, session과 JWT, CSRF를 꺼도 되는 조건, @PreAuthorize가 안 걸리는 경우까지 정리한 Spring Security 전체.
 * [JPA와 Hibernate](entities/jpa-hibernate.md) - 자바 객체와 테이블을 잇는 JPA와 Hibernate에서 영속성 컨텍스트가 하는 일, N+1과 fetch 전략, 컬렉션 fetch join과 Pagination의 충돌.
 * [MyBatis](entities/mybatis.md) - SQL을 직접 쓰고 결과 매핑을 맡기는 MyBatis에서 SQL Injection, Dynamic SQL의 함정, resultMap, 대량 INSERT, local cache를 다루는 법.
+* [Spring Batch](entities/spring-batch.md) - 대량 작업을 chunk로 나눠 commit하고 실패한 곳부터 restart하는 batch 프레임워크. Job과 JobRepository, Skip과 Retry, Paging의 함정, Partitioning, Spring Batch 6까지.
 * [WebClient와 WebFlux](entities/webclient.md) - RestClient와 WebClient 고르기, subscribe와 event loop, timeout·retry·커넥션 풀 사고, SSE 받기, WebFlux 서버와 Virtual Thread 시대의 선택 기준까지 정리한 전체.
 * [Gradle](entities/gradle.md) - build script로 compile, 테스트, 패키징을 자동화하는 build tool. 세 phase와 task graph, input·output 기반 Build Cache, implementation과 api, version conflict 해결까지.
 * [Flyway](entities/flyway.md) - 번호 붙은 SQL 파일과 flyway_schema_history로 DB 구조를 버전 관리하고, checksum 불일치와 migration 실패, 무중단 변경을 다루는 법.

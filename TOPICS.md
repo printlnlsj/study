@@ -61,7 +61,7 @@
 - [x] Spring Security
 - [x] JPA와 Hibernate (Querydsl)
 - [x] MyBatis
-- [ ] Spring Batch
+- [x] Spring Batch
 - [x] WebClient와 WebFlux
 - [ ] Spring Cache와 Caffeine
 - [ ] OpenAPI와 Swagger
