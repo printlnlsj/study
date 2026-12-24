@@ -1,0 +1,923 @@
+{
+ "minutes": 15,
+ "level": "입문",
+ "metrics": [
+  {
+   "id": "ttft",
+   "label": "첫 토큰까지 (예시)",
+   "unit": "초"
+  },
+  {
+   "id": "inp",
+   "label": "요청 하나의 input (예시)",
+   "unit": "토큰"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "키 유출"
+  }
+ ],
+ "goals": [
+  {
+   "text": "대화가 이어지는 원리를 stateless라는 말로 설명한다",
+   "step": 4
+  },
+  {
+   "text": "대화가 길어질수록 비용이 빨리 느는 이유를 계산으로 보인다",
+   "step": 6
+  },
+  {
+   "text": "Function Calling의 왕복을 call_id까지 짚어 설명한다",
+   "step": 8
+  },
+  {
+   "text": "Structured Outputs가 막아 주는 것과 못 막는 것을 나눈다",
+   "step": 9
+  },
+  {
+   "text": "429를 받고 retry할지 멈출지 판단한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "user": {
+   "type": "device",
+   "x": -1.6,
+   "y": 0,
+   "label": "브라우저"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3,
+   "y": 0,
+   "label": "앱 서버"
+  },
+  "api": {
+   "type": "block",
+   "color": "violet",
+   "x": 7.4,
+   "y": 0,
+   "label": "OpenAI API",
+   "sub": "/v1/responses"
+  },
+  "gpt": {
+   "type": "block",
+   "color": "amber",
+   "x": 11.4,
+   "y": 0,
+   "label": "GPT 모델"
+  },
+  "thief": {
+   "type": "crowd",
+   "x": 1.4,
+   "y": 4.6,
+   "label": "키를 주운 사람"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 3,
+   "y": -4.4,
+   "label": "주문 DB"
+  },
+  "rule": {
+   "type": "card",
+   "x": 9.4,
+   "y": -4.6,
+   "title": "응답을 받으면",
+   "lines": [
+    "status — completed 인가",
+    "refusal — 거절인가",
+    "usage — 몇 토큰을 썼나"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "Responses API",
+   "chapter": "background",
+   "title": "모델 호출은 HTTP POST 하나다",
+   "body": [
+    "상담 챗봇을 만든다. 앱 서버가 `POST /v1/responses`에 `model`과 `input`을 보내면 GPT 모델이 만든 답이 돌아온다. **Responses API**는 OpenAI가 새 프로젝트에 권하는 기본 API다.[^migrate]",
+    "모델은 우리 서버에 없다. 인터넷 너머에 있고, 쓴 만큼 요금을 낸다. 그래서 느릴 수도, 실패할 수도, 비쌀 수도 있다. 이 레슨은 그 세 가지를 다룬다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "답의 글은 SDK의 `response.output_text`로 꺼낸다. `output` 배열에는 reasoning, tool call도 섞여 들어오므로 `output[0]`이 글이라고 믿지 않는다.[^text]"
+   },
+   "changes": [
+    "+ 앱 서버",
+    "+ OpenAI API"
+   ],
+   "metrics": {
+    "ttft": {
+     "v": 8,
+     "tone": "bad"
+    },
+    "inp": {
+     "v": 60,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "user",
+    "app",
+    "api",
+    "gpt"
+   ],
+   "links": [
+    "user>app",
+    "app>api",
+    "api>gpt"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "app",
+      "api",
+      "gpt"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "API key 노출",
+   "chapter": "problem",
+   "title": "브라우저에 넣은 API key는 공개된 것이다",
+   "body": [
+    "서버를 거치지 않고 브라우저에서 바로 부르면 간단해 보인다. 하지만 **API key**는 요청 header에 실린다. 개발자 도구를 열면 누구나 읽고, 그 사람이 쓴 요금은 우리가 낸다.",
+    "key는 서버의 환경 변수 `OPENAI_API_KEY`나 secret manager에만 둔다. JavaScript SDK는 브라우저에서 돌리면 기본으로 막는다. 푸는 옵션의 이름이 `dangerouslyAllowBrowser`다.[^node]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Git에 올라간 key는 지워도 기록에 남는다. 코드를 고치기 전에 **key부터 revoke**하고 새로 만든다."
+   },
+   "changes": [
+    "+ 노출된 API key"
+   ],
+   "show": [
+    {
+     "id": "user",
+     "pill": "sk-… 노출",
+     "tone": "bad"
+    },
+    "thief",
+    {
+     "id": "app",
+     "pill": "거치지 않음",
+     "tone": "warn"
+    },
+    "api",
+    "gpt"
+   ],
+   "links": [
+    "user>app",
+    "app>api",
+    "api>gpt",
+    {
+     "from": "thief",
+     "to": "user",
+     "dashed": true,
+     "label": "key 복사"
+    },
+    {
+     "from": "thief",
+     "to": "api",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "thief",
+      "api"
+     ],
+     "kind": "fail",
+     "rate": 1.2,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "두 번째 요청",
+   "chapter": "problem",
+   "title": "방금 알려 준 주문 번호를 다시 물었다",
+   "body": [
+    "두 요청은 서로 이어지지 않는다. OpenAI 문서도 요청 하나하나가 독립적이고 **stateless**하다고 적는다.[^state] stateless는 서버가 앞 요청을 기억하지 않는다는 뜻이다.",
+    "ChatGPT가 앞말을 아는 것은 모델이 기억해서가 아니다. 앱이 지난 대화를 매번 다시 보내기 때문이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"모델이 앞말을 까먹는다\"는 버그는 대부분 앱이 대화를 안 보낸 것이다. 실제로 보낸 `input`부터 확인한다."
+   },
+   "view": {
+    "type": "quiz",
+    "q": "두 번째 요청의 답은?",
+    "code": "client.responses.create(model=MODEL, input=\"내 주문 번호는 1024야\")\nr = client.responses.create(model=MODEL, input=\"내 주문 번호가 뭐야?\")\nprint(r.output_text)",
+    "options": [
+     {
+      "t": "1024라고 답한다",
+      "why": "같은 `client`를 썼으니 이어질 것 같지만, `client`는 연결 설정일 뿐 대화를 담지 않는다."
+     },
+     {
+      "t": "모른다고 하거나 되묻는다",
+      "ok": true,
+      "why": "두 번째 요청에는 질문 한 줄만 들어 있다. 앞의 요청과 이어 줄 정보가 없다."
+     },
+     {
+      "t": "응답이 저장되니(`store` 기본값 true) 1024를 안다",
+      "why": "응답은 저장된다. 하지만 `previous_response_id`로 가리키지 않으면 모델에게 전달되지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Conversation State",
+   "chapter": "solution",
+   "title": "대화 전체를 매번 다시 보낸다",
+   "body": [
+    "방법은 두 가지다. 첫째, 앱이 대화를 배열로 들고 있다가 **통째로** 보낸다. 받은 `output`도 그대로 붙인다. reasoning item이 섞여 있어도 빼지 않는다.[^state]",
+    "둘째, `previous_response_id`로 앞 응답을 가리킨다. 저장된 응답을 OpenAI가 이어 준다. 보내는 글은 짧아지지만 **요금은 이어진 input 전체로 계산된다**.[^state]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "어느 쪽을 쓰든 대화의 원본은 우리 DB에도 남긴다. 저장된 응답은 기본 30일이고,[^state] 다른 모델이나 회사로 옮길 때 필요하다."
+   },
+   "changes": [
+    "~ input 60 → 900 토큰"
+   ],
+   "metrics": {
+    "inp": {
+     "v": 900,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "앱",
+     {
+      "t": "Responses API",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "from": "앱",
+      "to": "Responses API",
+      "text": "[질문 1]"
+     },
+     {
+      "from": "Responses API",
+      "to": "앱",
+      "text": "답 1, id=resp_1",
+      "tone": "ok"
+     },
+     {
+      "at": "앱",
+      "text": "질문 1 뒤에 답 1을 붙인다"
+     },
+     {
+      "from": "앱",
+      "to": "Responses API",
+      "text": "[질문 1, 답 1, **질문 2**]"
+     },
+     {
+      "from": "Responses API",
+      "to": "앱",
+      "text": "앞말을 아는 답 2",
+      "tone": "ok"
+     },
+     {
+      "gap": "또는 previous_response_id"
+     },
+     {
+      "from": "앱",
+      "to": "Responses API",
+      "text": "resp_1 + 질문 2"
+     },
+     {
+      "at": "Responses API",
+      "text": "저장된 [질문 1, 답 1]을 앞에 붙인다"
+     },
+     {
+      "from": "Responses API",
+      "to": "앱",
+      "text": "답 2. input 요금은 전체 기준",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "토큰",
+   "chapter": "technique",
+   "title": "요금과 길이는 글자가 아니라 토큰으로 센다",
+   "body": [
+    "**토큰(Token)**은 모델이 글을 읽고 쓰는 조각이다. 자주 쓰는 말은 통째로 한 토큰이고, 드문 말은 여러 개로 쪼개진다. 요금표도, 한도도 토큰 기준이다.",
+    "`tiktoken`으로 직접 세 볼 수 있다. 아래 한국어는 20글자가 12 토큰, 같은 뜻의 영어는 43글자가 9 토큰이다. \"한 글자는 몇 토큰\"이라는 고정된 비율은 없다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`tiktoken`은 글자만 센다. tool 정의와 이미지까지 정확히 알려면 `client.responses.input_tokens.count(...)`를 쓴다.[^count]"
+   },
+   "changes": [
+    "+ 토큰 계산"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "tiktoken 0.14.0",
+      "code": "import tiktoken\n\nenc = tiktoken.get_encoding(\"o200k_base\")\nfor s in [\"오늘 주문한 신발은 언제 도착하나요?\",\n          \"When will the shoes I ordered today arrive?\"]:\n    ids = enc.encode(s)\n    print(len(s), \"글자 →\", len(ids), \"토큰\")\n    print([enc.decode([i]) for i in ids])",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "`o200k_base`는 GPT-4o와 GPT-5.5가 쓰는 encoding이다. `tiktoken` 0.14.0은 GPT-6 계열의 이름을 아직 모른다."
+       }
+      ],
+      "out": "20 글자 → 12 토큰\n['오늘', ' 주문', '한', ' 신', '발', '은', ' 언제', ' 도', '착', '하', '나요', '?']\n43 글자 → 9 토큰\n['When', ' will', ' the', ' shoes', ' I', ' ordered', ' today', ' arrive', '?']"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Context Window와 비용",
+   "chapter": "problem",
+   "title": "대화가 두 배 길어지면 비용은 네 배에 가까워진다",
+   "body": [
+    "매번 전체를 다시 보내므로 열 번째 요청에는 앞의 아홉 번이 들어 있다. 한 대화에서 보낸 input을 모두 더하면 횟수의 **제곱**에 가깝게 는다.",
+    "**Context Window**는 요청 하나에 담을 수 있는 최대 토큰이다. input, output, reasoning을 합친 값이다. GPT-6.2 Sol은 1,050,000 토큰이다.[^sol] 한도에 닿기 훨씬 전에 비용과 속도가 먼저 문제가 된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "같은 앞부분을 싸게 다시 쓰는 Prompt Caching, 오래된 대화를 줄이는 Compaction, 최근 몇 번만 보내기로 줄인다."
+   },
+   "changes": [
+    "~ input 900 → 8,000 토큰"
+   ],
+   "metrics": {
+    "inp": {
+     "v": 8000,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "주고받은 횟수",
+      "min": 1,
+      "max": 40,
+      "step": 1,
+      "value": 10,
+      "unit": "번"
+     },
+     {
+      "id": "t",
+      "label": "한 번에 늘어나는 양",
+      "values": [
+       200,
+       500,
+       1000,
+       2000
+      ],
+      "value": 500,
+      "unit": "토큰"
+     },
+     {
+      "id": "p",
+      "label": "input 100만 토큰 가격",
+      "values": [
+       0.1,
+       1,
+       2,
+       8
+      ],
+      "value": 2,
+      "unit": "달러"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "마지막 요청의 input",
+      "expr": "1000+n*t",
+      "unit": "토큰",
+      "max": 81000,
+      "warn": 20000,
+      "bad": 50000,
+      "digits": 0
+     },
+     {
+      "label": "대화 전체의 input 합계",
+      "expr": "n*1000+t*n*(n+1)/2",
+      "unit": "토큰",
+      "max": 1680000,
+      "warn": 200000,
+      "bad": 800000,
+      "digits": 0
+     },
+     {
+      "label": "대화 1,000건의 input 비용",
+      "expr": "(n*1000+t*n*(n+1)/2)*p/1000",
+      "unit": "달러",
+      "max": 13440,
+      "warn": 500,
+      "bad": 3000,
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "n < 3",
+      "tone": "info",
+      "text": "한두 번 묻는 기능이면 system prompt 1,000 토큰이 비용의 대부분이다."
+     },
+     {
+      "if": "n*t >= 20000 && p >= 2",
+      "tone": "bad",
+      "text": "마지막 요청 하나만 보면 싸 보이지만 합계가 비용이다. 오래된 대화를 줄이고 Prompt Caching을 켠다."
+     },
+     {
+      "if": "n*t >= 20000",
+      "tone": "warn",
+      "text": "가격이 낮은 모델이 합계를 눌러 준다. 그래도 매번 읽는 양은 그대로라 느려진다."
+     },
+     {
+      "tone": "ok",
+      "text": "횟수를 두 배로 올려 본다. 합계가 두 배보다 훨씬 많이 는다."
+     }
+    ],
+    "note": "system prompt 1,000 토큰, Prompt Caching 없음, output 요금 제외로 계산했다. 가격 0.1 / 1 / 2 / 8달러는 GPT-6 Luna, 6.1 Terra, 6.2 Sol, 6.3 Astra의 Standard input 가격이다(2026-12-24 확인).[^pricing]"
+   }
+  },
+  {
+   "short": "Streaming",
+   "chapter": "solution",
+   "title": "첫 토큰이 나오는 순간부터 보여 준다",
+   "body": [
+    "기본 동작은 답을 **다 만든 뒤** 한 번에 보내는 것이다. 답이 길면 빈 화면이 몇 초씩 이어진다. `stream=True`를 주면 만들어지는 대로 **SSE(Server-Sent Events)**로 흘려 보낸다.[^stream]",
+    "전체 시간은 그대로다. 줄어드는 것은 첫 글자까지의 시간인 **TTFT(Time To First Token)**다. 전체를 줄이는 방법은 [LLM 응답 속도 줄이기](../concepts/llm-latency.md)에 있다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "연결이 끊겨도 반복문은 예외 없이 끝날 수 있다. `response.completed`를 받기 전까지는 완성된 답이 아니다.[^stream]"
+   },
+   "changes": [
+    "~ 첫 토큰 8초 → 1초"
+   ],
+   "metrics": {
+    "ttft": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 8,
+    "unit": "초",
+    "ticks": [
+     0,
+     1,
+     4,
+     8
+    ],
+    "title": "시간은 예시",
+    "panels": [
+     {
+      "title": "기본값 — 다 만든 뒤 보낸다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "모델",
+        "bars": [
+         [
+          0,
+          1,
+          "input",
+          "info"
+         ],
+         [
+          1,
+          8,
+          "output 토큰 생성",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          8,
+          "빈 화면",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        8,
+        "8초: 전부 한 번에 나온다",
+        "warn"
+       ]
+      ]
+     },
+     {
+      "title": "stream=True — 만들면서 보낸다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "모델",
+        "bars": [
+         [
+          0,
+          1,
+          "input",
+          "info"
+         ],
+         [
+          1,
+          8,
+          "output 토큰 생성",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          1,
+          "대기",
+          "warn"
+         ],
+         [
+          1,
+          8,
+          "글자가 이어서 나온다",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1,
+        "1초: TTFT",
+        "ok"
+       ],
+       [
+        8,
+        "8초: response.completed",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Function Calling",
+   "chapter": "solution",
+   "title": "모델은 call을 적고, 실행은 우리 코드가 한다",
+   "body": [
+    "모델은 우리 주문 DB를 모른다. **Function Calling**(Tool Calling)은 쓸 수 있는 함수를 JSON Schema로 알려 주고, 모델이 부를 함수의 이름과 `arguments`를 돌려주는 방식이다.[^fc]",
+    "우리 코드가 실행한 뒤 결과를 `function_call_output`으로 붙여 **다시 요청한다**. `call_id`가 어느 call의 결과인지 잇는다. 여러 개가 한꺼번에 올 수도 있다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`arguments`는 모델이 쓴 글이다. 사용자 입력처럼 검증하고, 로그인한 회원의 주문인지는 **우리 코드가** 확인한다."
+   },
+   "changes": [
+    "+ get_order tool",
+    "~ 요청 1번 → 2번"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "tool loop",
+      "code": "items = [{\"role\": \"user\", \"content\": \"1024번 주문 어디쯤 왔어?\"}]\nfor _ in range(5):\n    r = client.responses.create(model=MODEL, tools=tools, input=items)\n    items += r.output\n    calls = [o for o in r.output if o.type == \"function_call\"]\n    if not calls:\n        break\n    for c in calls:\n        result = get_order(**json.loads(c.arguments))\n        print(c.name, c.arguments, \"->\", result)\n        items.append({\"type\": \"function_call_output\", \"call_id\": c.call_id,\n                      \"output\": json.dumps(result, ensure_ascii=False)})\nprint(r.output_text)",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "횟수를 직접 제한한다. 직접 만든 function의 반복은 API가 막아 주지 않는다.[^fc]"
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "function_call과 reasoning item을 **그대로** 붙인다. 빼면 다음 요청이 앞뒤를 잃는다."
+       },
+       {
+        "line": 11,
+        "tone": "ok",
+        "text": "`call_id`로 결과의 짝을 맞춘다."
+       }
+      ],
+      "out": "get_order {\"order_id\": 1024} -> {'status': '배송 중'}\n1024번 주문은 배송 중입니다.",
+      "outTone": "ok"
+     }
+    ],
+    "title": "모델 자리에 정해진 답을 주는 mock server를 두고 openai 3.76.1로 돌린 결과"
+   }
+  },
+  {
+   "short": "Structured Outputs",
+   "chapter": "solution",
+   "title": "JSON Schema를 강제하고, 남은 세 가지를 검사한다",
+   "body": [
+    "\"JSON으로 답해\"라고 부탁만 하면 앞에 인사말이 붙거나 key가 빠져 `json.loads`가 깨진다. **Structured Outputs**는 답이 우리가 준 JSON Schema를 따르게 강제하는 기능이다.[^so]",
+    "그래도 세 가지는 남는다. 안전상 거절한 **refusal**, `max_output_tokens`에 걸려 잘린 **incomplete**, 그리고 형식은 맞지만 **값이 틀린** 답이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "JSON mode(`json_object`)는 문법이 맞는 JSON만 보장하고 schema는 보장하지 않는다. 새로 만들 때는 Structured Outputs를 쓴다.[^so]"
+   },
+   "changes": [
+    "+ JSON Schema",
+    "~ 형식 오류 → refusal · incomplete만 검사"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "부탁만 한다",
+      "tone": "bad",
+      "code": "r = client.responses.create(model=MODEL,\n    input=f\"조건을 JSON으로 뽑아 줘: {question}\")\ncond = json.loads(r.output_text)",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "앞에 \"네, 여기 있습니다\"가 붙는 날 터진다."
+       }
+      ]
+     },
+     {
+      "name": "Structured Outputs",
+      "tone": "ok",
+      "code": "class Cond(BaseModel):\n    category: str\n    max_price: int | None\n\nr = client.responses.parse(model=MODEL, input=question, text_format=Cond)\nif r.status == \"incomplete\":\n    raise RuntimeError(r.incomplete_details.reason)\ncond = r.output_parsed\nif cond is None:\n    return \"도와드릴 수 없는 질문입니다.\"\nprint(repr(cond))",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "모든 field는 required여야 한다. 없을 수 있는 값은 `null`을 허용한다."
+       },
+       {
+        "line": 8,
+        "tone": "warn",
+        "text": "refusal이면 `output_parsed`가 `None`이다."
+       }
+      ],
+      "out": "Cond(category='신발', max_price=100000)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "429 Too Many Requests",
+   "chapter": "problem",
+   "title": "429라고 다 retry하면 안 된다",
+   "body": [
+    "**Rate Limit**은 분당 요청 수(RPM)와 분당 토큰 수(TPM) 같은 한도다. 어느 하나라도 먼저 닿으면 429가 온다.[^rl] 그런데 잔액이 없거나 spend limit에 걸려도 똑같이 429다.[^err]",
+    "앞의 것은 기다리면 풀리고, 뒤의 것은 몇 번을 다시 보내도 풀리지 않는다. `error.code`를 읽고 나눈다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "공식 SDK는 이미 2번 더 시도한다.[^rl] 그 위에 worker의 retry 3번을 얹으면 최대 9번이 나간다. retry는 **한 층에서만** 한다."
+   },
+   "changes": [
+    "+ error.code 분기"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "`error.code`가 무엇인가?",
+      "options": [
+       [
+        "`rate_limit_exceeded`",
+        "b"
+       ],
+       [
+        "`slow_down`",
+        "slow"
+       ],
+       [
+        "`credit_balance_exhausted`, `…_spend_limit_exceeded`",
+        "bill"
+       ]
+      ]
+     },
+     "b": {
+      "q": "요청 하나가 TPM 한도보다 큰가?",
+      "options": [
+       [
+        "그렇다",
+        "shrink"
+       ],
+       [
+        "아니다",
+        "c"
+       ]
+      ]
+     },
+     "c": {
+      "q": "지금 답을 기다리는 사람이 있나?",
+      "options": [
+       [
+        "있다",
+        "back"
+       ],
+       [
+        "없다. 밤새 끝나면 된다",
+        "batch"
+       ]
+      ]
+     },
+     "slow": {
+      "result": "보내는 속도를 줄이고 천천히 올린다",
+      "why": "한도 안이어도 트래픽이 갑자기 늘면 받는다. 분당 100만 input 토큰을 넘긴 뒤에는 15분마다 50% 이하로 늘리라고 권한다.",
+      "tone": "warn"
+     },
+     "bill": {
+      "result": "retry를 멈추고 사람에게 알린다",
+      "why": "결제나 한도 설정을 고쳐야 풀린다. retry는 로그만 늘린다.",
+      "tone": "bad"
+     },
+     "shrink": {
+      "result": "input이나 `max_output_tokens`를 줄인다",
+      "why": "기다려도 요청이 한도보다 크면 계속 거절된다.",
+      "tone": "warn"
+     },
+     "back": {
+      "result": "`Retry-After`만큼, 없으면 exponential backoff + jitter",
+      "why": "간격을 배로 늘리고 무작위를 섞어, 여러 서버가 같은 순간에 다시 몰리지 않게 한다. 전체 deadline을 넘기면 포기한다.",
+      "tone": "ok"
+     },
+     "batch": {
+      "result": "Batch API로 옮긴다",
+      "why": "분당 한도와 따로 계산되고 가격은 절반이다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "Service Tier",
+   "chapter": "tradeoff",
+   "title": "같은 모델도 기다리는 만큼 싸진다",
+   "body": [
+    "비용은 모델과 처리 방식에서 정해진다. 사람이 기다리는 답과 밤새 만들면 되는 요약을 같은 가격으로 부를 이유가 없다.",
+    "단점도 함께 온다. Batch는 24시간 안에 끝난 것만 돌려주고, Fast mode는 두 배를 낸다. 그리고 어느 쪽이든 **우리가 고칠 수 없는 외부 서비스**다. 모델은 예고 뒤에 종료되고, 보낸 내용은 우리 서버를 떠난다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "분류나 이름표 붙이기처럼 답이 정해진 일이면 규칙, 작은 자체 모델이 나을 수 있다. 같은 질문 묶음으로 재고 정한다."
+   },
+   "changes": [
+    "~ 가격 1배 → 0.5배 (Batch)"
+   ],
+   "view": {
+    "type": "table",
+    "title": "GPT-6.2 Sol, 100만 토큰 기준 (2026-12-24 확인)[^pricing]",
+    "head": [
+     "처리 방식",
+     "input / output",
+     "언제 끝나나",
+     "쓰는 곳"
+    ],
+    "rows": [
+     [
+      "Fast mode",
+      {
+       "t": "$4 / $20",
+       "tone": "warn"
+      },
+      {
+       "t": "Standard보다 빠르다",
+       "tone": "ok"
+      },
+      "화면에서 기다리는 답"
+     ],
+     [
+      "Standard",
+      "$2 / $10",
+      "바로",
+      "기본값"
+     ],
+     [
+      "Background `2h`",
+      "$1.4 / $7",
+      "2시간 목표",
+      "오후 회의 전까지"
+     ],
+     [
+      "Background `8h`",
+      {
+       "t": "$1.2 / $6",
+       "tone": "ok"
+      },
+      "8시간 목표",
+      "밤새 돌리는 검토"
+     ],
+     [
+      "Batch API",
+      {
+       "t": "$1 / $5",
+       "tone": "ok"
+      },
+      {
+       "t": "24시간. 넘으면 expired",
+       "tone": "warn"
+      },
+      "대량 분류, 임베딩, 평가"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "OpenAI API 호출에서 챙길 일곱 가지",
+   "body": [
+    "- **API key**: 서버에만 둔다. 샜으면 revoke부터.\n- **Stateless**: 대화는 앱이 이어 준다.\n- **토큰**: 요금과 한도의 단위. 긴 대화는 합계로 비용을 본다.\n- **Streaming**: 전체가 아니라 TTFT를 줄인다. `response.completed`까지 확인한다.\n- **Function Calling**: 모델은 적고, 실행과 권한 확인은 우리가 한다.\n- **Structured Outputs**: 형식은 맡기고 refusal, incomplete, 값을 검사한다.\n- **429**: `error.code`를 읽고 retry할 것만 backoff로 다시 보낸다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"API를 붙였습니다\"에서 멈추지 말고, 답이 잘렸을 때, 429가 왔을 때, 모델이 종료될 때 어떻게 했는지까지 말한다."
+   },
+   "changes": [
+    "~ 첫 토큰 8초 → 1초"
+   ],
+   "show": [
+    "user",
+    {
+     "id": "app",
+     "pill": "key · 대화 · retry",
+     "tone": "ok"
+    },
+    "api",
+    "gpt",
+    {
+     "id": "db",
+     "pill": "get_order",
+     "tone": "info"
+    },
+    "rule"
+   ],
+   "links": [
+    "user>app",
+    "app>api",
+    "api>gpt",
+    {
+     "from": "app",
+     "to": "db",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "app",
+      "api",
+      "gpt"
+     ],
+     "kind": "request",
+     "rate": 1.1
+    },
+    {
+     "route": [
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    }
+   ]
+  }
+ ]
+}

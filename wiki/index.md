@@ -64,6 +64,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 * [LangChain](entities/langchain.md) - provider마다 다른 LLM API를 공통 인터페이스로 맞추고, tool을 쓰는 agent loop를 대신 돌려주는 프레임워크와 그 트레이드오프.
 * [LangGraph](entities/langgraph.md) - AI workflow를 State, Node, Edge로 된 graph로 적고, Reducer·Checkpointer·interrupt로 병렬 실행, resume, human-in-the-loop를 다루는 runtime.
+* [OpenAI API](entities/openai-api.md) - 기억이 없는 모델을 HTTP로 부르면서 대화, 비용, Streaming, Function Calling, Structured Outputs, 429를 앱이 책임지는 방법.
 
 # 인프라
 
