@@ -38,6 +38,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 * [Spring Boot](entities/spring-boot.md) - Auto-configuration과 DI, proxy로 동작하는 @Transactional의 함정, 요청 처리 순서부터 설정, 테스트, 배포, 업그레이드까지 정리한 Spring Boot 전체.
 * [Spring Security](entities/spring-security.md) - SecurityFilterChain이 요청을 거르는 순서, 401과 403, session과 JWT, CSRF를 꺼도 되는 조건, @PreAuthorize가 안 걸리는 경우까지 정리한 Spring Security 전체.
+* [JPA와 Hibernate](entities/jpa-hibernate.md) - 자바 객체와 테이블을 잇는 JPA와 Hibernate에서 영속성 컨텍스트가 하는 일, N+1과 fetch 전략, 컬렉션 fetch join과 Pagination의 충돌.
 * [WebClient와 WebFlux](entities/webclient.md) - RestClient와 WebClient 고르기, subscribe와 event loop, timeout·retry·커넥션 풀 사고, SSE 받기, WebFlux 서버와 Virtual Thread 시대의 선택 기준까지 정리한 전체.
 * [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
 * [Pydantic](entities/pydantic.md) - Trust Boundary에서 값을 검사하는 Pydantic의 Validation 순서, 조용한 Type Coercion과 strict mode, PATCH의 null과 unset, LLM Structured Output 검증.

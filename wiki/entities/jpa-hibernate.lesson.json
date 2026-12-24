@@ -1,0 +1,861 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "sql",
+   "label": "주문 100건 조회의 SQL 수 (예시)",
+   "unit": "번"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "SQL"
+  },
+  {
+   "kind": "response",
+   "label": "결과"
+  },
+  {
+   "kind": "cache",
+   "label": "1차 캐시에서 바로"
+  },
+  {
+   "kind": "write",
+   "label": "flush"
+  }
+ ],
+ "goals": [
+  {
+   "text": "영속성 컨텍스트와 1차 캐시가 하는 일을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "Dirty Checking이 UPDATE를 보내는 시점을 말한다",
+   "step": 3
+  },
+  {
+   "text": "N+1이 터지는 순간과 fetch join, @EntityGraph, batch fetch의 차이를 설명한다",
+   "step": 5
+  },
+  {
+   "text": "LazyInitializationException과 OSIV의 관계를 말한다",
+   "step": 6
+  },
+  {
+   "text": "컬렉션 fetch join과 Pagination이 충돌하는 이유를 설명한다",
+   "step": 8
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.8,
+   "y": 0,
+   "label": "OrderService"
+  },
+  "pc": {
+   "type": "block",
+   "color": "amber",
+   "x": 6.6,
+   "y": 0,
+   "label": "영속성 컨텍스트",
+   "sub": "1차 캐시 · snapshot"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 10.4,
+   "y": 0,
+   "label": "DB",
+   "sub": "orders · member"
+  },
+  "jdbc": {
+   "type": "card",
+   "x": 6.6,
+   "y": -4.6,
+   "title": "JDBC로 직접 쓸 때",
+   "lines": [
+    "SQL 문자열을 쓴다",
+    "? 에 값을 하나씩 넣는다",
+    "ResultSet을 객체로 옮긴다",
+    "컬럼이 늘면 세 곳을 고친다"
+   ]
+  },
+  "key": {
+   "type": "card",
+   "x": 7,
+   "y": -4.8,
+   "title": "1차 캐시",
+   "lines": [
+    "Order#1 → 객체 A",
+    "Member#7 → 객체 B"
+   ]
+  },
+  "flush": {
+   "type": "card",
+   "x": 7,
+   "y": -4.8,
+   "title": "flush 때 보내는 것",
+   "lines": [
+    "새 Entity → INSERT",
+    "바뀐 Entity → UPDATE",
+    "지운 Entity → DELETE"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "JDBC와 ORM",
+   "chapter": "background",
+   "title": "객체와 row 사이를 손으로 옮긴다",
+   "body": [
+    "주문 목록 화면을 만든다. JDBC로 쓰면 SQL을 적고, `?`에 값을 넣고, 결과의 컬럼을 객체 필드로 하나씩 옮긴다. 테이블마다 같은 코드를 반복한다.",
+    "**ORM(Object-Relational Mapping)**은 클래스와 테이블을 짝지어 두고 이 옮기는 일을 맡는 기술이다. **JPA(Jakarta Persistence)**는 자바 ORM의 표준 명세이고, **Hibernate**는 그 명세를 구현한 라이브러리다. **Spring Data JPA**는 그 위에서 repository 코드를 줄여 준다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "SQL이 사라진 것이 아니라 **내가 안 볼 때 나간다**. 이 레슨의 사고는 전부 \"지금 어떤 SQL이 몇 번 나갔나\"를 몰라서 생긴다."
+   },
+   "changes": [
+    "+ OrderService",
+    "+ DB"
+   ],
+   "show": [
+    "users",
+    "app",
+    "db",
+    "jdbc"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "app",
+     "bend": "y"
+    },
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "영속성 컨텍스트",
+   "chapter": "solution",
+   "title": "영속성 컨텍스트가 Entity를 기억한다",
+   "body": [
+    "**영속성 컨텍스트(Persistence Context)**는 트랜잭션 동안 읽고 만든 Entity를 `종류 + ID`로 담아 두는 공간이다. `EntityManager`가 관리한다. 여기 담긴 상태를 managed라고 한다.",
+    "같은 트랜잭션에서 `find(Member.class, 1L)`을 두 번 부르면 SELECT는 한 번만 나가고 **같은 객체**가 돌아온다. 이 기억을 1차 캐시(First-level Cache)라고 한다.[^intro]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "1차 캐시는 트랜잭션이 끝나면 사라진다. 요청 사이에 값을 나누는 캐시가 아니다."
+   },
+   "changes": [
+    "+ 영속성 컨텍스트"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "pc",
+     "pill": "managed",
+     "tone": "ok"
+    },
+    "db",
+    "key"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "app",
+     "bend": "y"
+    },
+    "app>pc",
+    "pc>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "pc"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "pc",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "save() 없는 수정",
+   "chapter": "technique",
+   "title": "save()를 부르지 않은 수정 메서드",
+   "body": [
+    "영속성 컨텍스트는 Entity를 읽을 때의 값을 snapshot으로 함께 보관한다. **flush**는 지금 값과 snapshot을 견줘 다른 것만 SQL로 보내는 동작이다. 이 비교를 **Dirty Checking**이라고 한다.",
+    "flush는 커밋 직전, 그리고 바뀐 값이 결과에 영향을 줄 JPQL을 실행하기 직전에 일어난다.[^intro] 실제 로그에서도 메서드의 마지막 줄이 지난 뒤에 UPDATE가 나갔다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "거꾸로도 터진다. 화면에 보여 주려고 managed Entity의 이름을 가려(`홍*동`) 두면, 커밋 때 그 값이 DB에 저장된다. 가공은 DTO에서 한다."
+   },
+   "changes": [
+    "+ Dirty Checking",
+    "+ flush"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "메서드가 정상으로 끝나면 DB의 이름은?",
+    "code": "@Transactional\npublic void rename(Long id, String name) {\n    Member m = members.findById(id).orElseThrow();\n    m.setName(name);\n}",
+    "options": [
+     {
+      "t": "그대로다. `save()`를 안 불렀다",
+      "why": "`save()`는 새 Entity를 등록할 때 필요하다. 이미 managed인 Entity는 바뀐 것을 스스로 찾아낸다."
+     },
+     {
+      "t": "바뀐다. 커밋 직전에 UPDATE가 나간다",
+      "ok": true,
+      "why": "`findById`로 읽은 순간 managed가 됐다. 커밋 직전 flush가 snapshot과 비교해 `update member set … where id=?`를 보낸다."
+     },
+     {
+      "t": "예외가 난다. 트랜잭션 안에서는 setter를 못 쓴다",
+      "why": "막는 장치는 없다. 그래서 의도하지 않은 수정도 조용히 저장된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "N+1",
+   "chapter": "problem",
+   "title": "N+1: 주문 목록 1번, 회원 조회 N번",
+   "body": [
+    "**Lazy Loading**은 연관 객체를 실제로 쓸 때 읽는 방식이다. 그 전에는 가짜 객체인 proxy가 들어 있다. 주문 목록을 읽은 뒤 반복문에서 `getMember().getName()`을 부르면, 그때마다 SELECT가 하나씩 나간다.",
+    "목록 1번 + 회원 N번이라서 **N+1**이다. 주문이 3건이면 4번이라 개발할 때는 안 보이고, 운영에서 100건이 되면 101번이 된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "EAGER로 바꿔도 낫지 않는다. JPQL로 목록을 읽으면 회원을 **바로** N번 더 읽을 뿐이다. `@ManyToOne`과 `@OneToOne`은 기본이 EAGER라서 `fetch = LAZY`를 직접 적는다.[^jpa32]"
+   },
+   "changes": [
+    "~ SQL 1번 → 101번"
+   ],
+   "metrics": {
+    "sql": {
+     "v": 101,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "주문 3건을 읽는 코드",
+      "tone": "bad",
+      "code": "for (Order o : orders.findAll()) {\n    System.out.println(o.getMember().getName());\n}",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "SELECT 1번. 주문만 읽는다."
+       },
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "proxy를 처음 건드리는 순간 SELECT가 나간다. 주문 수만큼 반복된다."
+       }
+      ],
+      "out": "select … from orders o1_0\nselect … from member m1_0 where m1_0.id=?\nselect … from member m1_0 where m1_0.id=?\nselect … from member m1_0 where m1_0.id=?\n(컬럼 목록과 이름 출력은 줄인 예시)",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "fetch 전략",
+   "chapter": "solution",
+   "title": "fetch join, @EntityGraph, batch fetch",
+   "body": [
+    "**fetch join**은 JPQL의 `join fetch o.member`로 연관 Entity까지 한 번에 읽는다. **`@EntityGraph`**는 같은 일을 repository 메서드 위의 애너테이션으로 한다. 실행해 보면 fetch join은 `join`, `@EntityGraph`는 `left join`이 나갔다.",
+    "**batch fetch**는 proxy를 하나씩 읽지 않고 ID를 모아 `where id = any (?)`로 읽는다. `hibernate.default_batch_fetch_size=100`이면 주문 250건의 회원을 3번에 읽는다. 쿼리를 고치지 않아도 전체에 적용된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "기본은 전부 LAZY + batch fetch로 깔고, 느린 화면의 쿼리만 fetch join으로 한 번 더 줄인다."
+   },
+   "changes": [
+    "+ fetch join",
+    "+ @EntityGraph",
+    "+ default_batch_fetch_size"
+   ],
+   "metrics": {
+    "sql": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "주문 수",
+      "min": 10,
+      "max": 500,
+      "step": 10,
+      "value": 100,
+      "unit": "건"
+     },
+     {
+      "id": "rtt",
+      "label": "DB까지 RTT",
+      "values": [
+       0.5,
+       1,
+       2,
+       5,
+       10
+      ],
+      "value": 1,
+      "unit": "ms"
+     },
+     {
+      "id": "b",
+      "label": "batch fetch size",
+      "values": [
+       10,
+       50,
+       100,
+       500
+      ],
+      "value": 100
+     }
+    ],
+    "outputs": [
+     {
+      "label": "N+1의 SQL 수",
+      "expr": "1 + n",
+      "unit": "번",
+      "max": 501,
+      "warn": 50,
+      "bad": 100
+     },
+     {
+      "label": "N+1이 기다리는 시간",
+      "expr": "(1 + n) * rtt",
+      "unit": "ms",
+      "max": 5010,
+      "warn": 100,
+      "bad": 300
+     },
+     {
+      "label": "batch fetch의 SQL 수",
+      "expr": "1 + ceil(n / b)",
+      "unit": "번",
+      "max": 501,
+      "warn": 50,
+      "bad": 100
+     },
+     {
+      "label": "batch fetch가 기다리는 시간",
+      "expr": "(1 + ceil(n / b)) * rtt",
+      "unit": "ms",
+      "max": 5010,
+      "warn": 100,
+      "bad": 300
+     }
+    ],
+    "say": [
+     {
+      "if": "(1 + n) * rtt > 300",
+      "tone": "bad",
+      "text": "N+1은 **SQL이 빨라도 느리다.** 왕복 횟수가 시간을 정한다. fetch join이면 왕복은 1번이다."
+     },
+     {
+      "if": "(1 + n) * rtt > 100",
+      "tone": "warn",
+      "text": "사람이 느끼기 시작한다. DB가 다른 지역에 있으면 RTT부터 커진다."
+     },
+     {
+      "tone": "ok",
+      "text": "주문이 적고 DB가 가까우면 N+1이 숨는다. 주문 수와 RTT를 올려 본다."
+     }
+    ],
+    "note": "주문마다 회원이 모두 다르고, SQL 실행 시간은 0이라고 가정했다. RTT(Round Trip Time)는 네트워크 왕복 시간이다."
+   }
+  },
+  {
+   "short": "LazyInitializationException",
+   "chapter": "problem",
+   "title": "LazyInitializationException: 트랜잭션이 끝난 뒤의 Lazy Loading",
+   "body": [
+    "proxy는 영속성 컨텍스트가 살아 있어야 DB를 읽는다. 트랜잭션이 끝난 뒤 Controller나 화면에서 건드리면 `LazyInitializationException`이 난다.",
+    "**OSIV(Open Session In View)**는 영속성 컨텍스트를 HTTP 요청이 끝날 때까지 열어 두는 방식이다. Spring Boot의 `spring.jpa.open-in-view`는 기본이 `true`라서[^boot-props] 이 예외가 안 보인다. 대신 화면을 만들며 나가는 N+1도 안 보이고, 커넥션도 더 오래 붙잡을 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`spring.jpa.open-in-view=false`로 끄고, Service 안에서 필요한 것을 다 읽어 DTO로 돌려준다. 예외가 나는 곳이 곧 fetch 전략을 빠뜨린 곳이다."
+   },
+   "changes": [
+    "+ open-in-view=false"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Controller",
+     {
+      "t": "OrderService",
+      "tone": "info"
+     },
+     "DB"
+    ],
+    "messages": [
+     {
+      "from": "Controller",
+      "to": "OrderService",
+      "text": "주문 1번 조회"
+     },
+     {
+      "at": "OrderService",
+      "text": "트랜잭션 시작, 영속성 컨텍스트가 열린다",
+      "tone": "ok"
+     },
+     {
+      "from": "OrderService",
+      "to": "DB",
+      "text": "`select … from orders where id=?`"
+     },
+     {
+      "from": "DB",
+      "to": "OrderService",
+      "text": "주문 row (items는 아직 안 읽음)"
+     },
+     {
+      "at": "OrderService",
+      "text": "커밋, 영속성 컨텍스트가 닫힌다",
+      "tone": "warn"
+     },
+     {
+      "from": "OrderService",
+      "to": "Controller",
+      "text": "Order (detached)"
+     },
+     {
+      "at": "Controller",
+      "text": "`order.getItems().size()`"
+     },
+     {
+      "at": "Controller",
+      "text": "`Cannot lazily initialize collection of role 'shop.Order.items' with key '1' (no session)`",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "컬렉션 fetch join",
+   "chapter": "problem",
+   "title": "컬렉션 fetch join은 row를 늘린다",
+   "body": [
+    "주문과 상품을 fetch join하면 결과의 row는 주문 수가 아니라 **상품 수**만큼 나온다. 주문 2건에 상품이 3개씩이면 6 row다. Hibernate는 이것을 주문 객체 2개로 다시 묶는다.",
+    "여기에 \"주문 2건만\"이라는 `LIMIT 2`를 그대로 붙이면 1번 주문의 상품 2개만 잘려 나온다. DB의 `LIMIT`는 주문이 아니라 row를 센다. 이것이 컬렉션 fetch join과 Pagination의 충돌이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "컬렉션 두 개(`List`)를 함께 fetch join하면 row가 곱으로 는다. Hibernate는 아예 `MultipleBagFetchException: cannot simultaneously fetch multiple bags`로 막는다."
+   },
+   "changes": [
+    "~ 주문 2건 → 6 row"
+   ],
+   "view": {
+    "type": "table",
+    "title": "`LIMIT 2`를 그대로 붙이면",
+    "head": [
+     "row",
+     "orders.id",
+     "order_item.name",
+     "LIMIT 2"
+    ],
+    "rows": [
+     [
+      "1",
+      "1",
+      "키보드",
+      {
+       "t": "나온다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "2",
+      "1",
+      "마우스",
+      {
+       "t": "나온다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "3",
+      "1",
+      "모니터",
+      {
+       "t": "잘린다: 1번 주문의 상품이 빠짐",
+       "tone": "bad"
+      }
+     ],
+     [
+      "4",
+      "2",
+      "의자",
+      {
+       "t": "잘린다: 2번 주문이 통째로 빠짐",
+       "tone": "bad"
+      }
+     ],
+     [
+      "5",
+      "2",
+      "책상",
+      {
+       "t": "잘린다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "6",
+      "2",
+      "전등",
+      {
+       "t": "잘린다",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Pagination 버전 차이",
+   "chapter": "technique",
+   "title": "컬렉션 fetch join + Pagination, Hibernate 버전별 동작",
+   "body": [
+    "Hibernate 7.3까지는 `LIMIT` 없이 **전부 읽은 뒤 JVM 메모리에서** 잘랐다. 경고 `HHH90003004`가 로그에 남고, 주문이 10만 건이면 10만 건을 모두 읽는다. 7.4부터는 주문을 먼저 자르는 subquery로 바꿔 SQL 안에서 처리한다.[^h74]",
+    "그런데 7.4에는 새 함정이 있다. 같은 JPQL을 **limit 없이 먼저** 실행하면 query plan cache에 남은 SQL이 다시 쓰여서, 뒤의 `setMaxResults(2)`가 조용히 무시된다. 이 레슨을 쓰며 7.4.18에서 그대로 재현했다. 수정 버전은 8.1로 잡혀 있다.[^hhh20943]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "버전에 기대지 않는 방법은 둘이다. 컬렉션은 fetch join하지 않고 batch fetch에 맡기거나, **주문 ID만 먼저 페이지로 읽고** `where o.id in :ids`로 fetch join한다."
+   },
+   "changes": [
+    "~ JVM 메모리 → SQL subquery"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Hibernate 7.3까지의 SQL (컬럼 목록은 줄인 예시)",
+      "tone": "bad",
+      "code": "select o.*, i.*\nfrom orders o join order_item i on o.id = i.order_id\norder by o.id",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "`LIMIT`가 없다. 전부 읽고 메모리에서 자른다. 7.4에서도 `org.hibernate.limitInMemory` 힌트를 주면 이렇게 나간다."
+       }
+      ]
+     },
+     {
+      "name": "Hibernate 7.4부터의 SQL (컬럼 목록은 줄인 예시)",
+      "tone": "ok",
+      "code": "select o.*, i.*\nfrom (select * from orders o\n      where exists (select 1 from order_item i where o.id = i.order_id)\n      order by o.id offset ? rows fetch first ? rows only) o\njoin order_item i on o.id = i.order_id\norder by o.id",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "주문을 먼저 2건으로 자르고, 그다음 상품을 붙인다."
+       }
+      ]
+     },
+     {
+      "name": "7.4.18에서 재현한 버그 (주문 5건, 상품 15개)",
+      "tone": "warn",
+      "code": "em.createQuery(q, Order.class).getResultList();\nem.createQuery(q, Order.class).setMaxResults(2).getResultList();",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "2건이 와야 하는데 5건이 온다. 예외도 경고도 없다. 순서를 바꿔 `setMaxResults`를 먼저 실행하면 2건이 온다."
+       }
+      ],
+      "out": "주문 5건, 상품 15개\n주문 5건, 상품 15개",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "fetch 전략 고르기",
+   "chapter": "technique",
+   "title": "어떤 fetch 전략을 쓸까",
+   "body": [
+    "답은 두 가지로 갈린다. 화면에 필요한 것이 Entity인가 컬럼 몇 개인가, 그리고 함께 읽을 것이 `@ManyToOne` 쪽인가 컬렉션인가.",
+    "`@ManyToOne` 쪽은 fetch join해도 row가 늘지 않는다. 그래서 Pagination과 함께 써도 안전하다. 조심할 것은 언제나 컬렉션이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "읽기만 하는 목록 화면은 대부분 DTO projection이 답이다. 영속성 컨텍스트에 담지 않으니 Dirty Checking 비용도 없다."
+   },
+   "changes": [
+    "+ DTO projection"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "조회한 것을 고쳐서 저장하나?",
+      "options": [
+       [
+        "아니다. 화면에 컬럼 몇 개만 보여 준다",
+        "dto"
+       ],
+       [
+        "그렇다. 또는 Entity 전체가 필요하다",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "함께 읽을 연관관계는?",
+      "options": [
+       [
+        "`@ManyToOne`, `@OneToOne`",
+        "one"
+       ],
+       [
+        "`@OneToMany` 컬렉션",
+        "c"
+       ]
+      ]
+     },
+     "c": {
+      "q": "Pagination을 하나?",
+      "options": [
+       [
+        "한다",
+        "page"
+       ],
+       [
+        "안 한다",
+        "many"
+       ]
+      ]
+     },
+     "dto": {
+      "result": "DTO projection",
+      "why": "JPQL의 `select new` 또는 Querydsl로 필요한 컬럼만 읽는다. N+1이 생길 자리가 없다.",
+      "tone": "ok"
+     },
+     "one": {
+      "result": "fetch join 또는 @EntityGraph",
+      "why": "row가 늘지 않는다. 여러 개를 한 번에 붙여도 되고 Pagination도 안전하다.",
+      "tone": "ok"
+     },
+     "page": {
+      "result": "컬렉션은 batch fetch에 맡긴다",
+      "why": "주문만 `LIMIT`로 읽고, 상품은 `default_batch_fetch_size`로 모아 읽는다. SQL은 2~3번이고 버전에 따라 결과가 달라지지 않는다.",
+      "tone": "ok"
+     },
+     "many": {
+      "result": "컬렉션 하나만 fetch join",
+      "why": "둘째 컬렉션부터는 batch fetch에 맡긴다. `List` 두 개를 함께 fetch join하면 `MultipleBagFetchException`이 난다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "JPA와 MyBatis",
+   "chapter": "tradeoff",
+   "title": "JPA가 맞는 곳, SQL Mapper가 맞는 곳",
+   "body": [
+    "JPA는 **객체를 읽어 고치고 저장하는 일**에서 코드를 가장 많이 줄인다. 대신 영속성 컨텍스트와 flush를 모르면 SQL이 언제 나가는지 짐작할 수 없다.",
+    "통계, 여러 테이블을 엮는 조회, 대량 수정은 SQL을 직접 쓰는 편이 짧고 빠르다. 그래서 실무에서는 저장은 JPA, 복잡한 조회는 [MyBatis](mybatis.md)나 Querydsl로 나누는 조합이 흔하다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "한 트랜잭션에서 섞을 때는 JPA가 아직 flush하지 않은 값을 MyBatis가 못 본다. SQL을 직접 부르기 전에 `em.flush()`를 한다."
+   },
+   "changes": [
+    "~ 저장은 JPA, 복잡한 조회는 SQL"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "JPA (Hibernate)",
+     "MyBatis"
+    ],
+    "rows": [
+     [
+      "단순 CRUD",
+      {
+       "t": "SQL 없이 끝난다",
+       "tone": "ok"
+      },
+      {
+       "t": "문장마다 SQL을 쓴다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "복잡한 조회와 통계",
+      {
+       "t": "JPQL로 부족하면 native SQL",
+       "tone": "warn"
+      },
+      {
+       "t": "SQL 그대로",
+       "tone": "ok"
+      }
+     ],
+     [
+      "나가는 SQL",
+      {
+       "t": "로그를 봐야 안다",
+       "tone": "warn"
+      },
+      {
+       "t": "내가 쓴 그대로",
+       "tone": "ok"
+      }
+     ],
+     [
+      "수정",
+      {
+       "t": "Dirty Checking",
+       "tone": "ok"
+      },
+      {
+       "t": "UPDATE를 직접 쓴다",
+       "tone": "neutral"
+      }
+     ],
+     [
+      "동시 수정 막기",
+      {
+       "t": "`@Version` 한 줄",
+       "tone": "ok"
+      },
+      {
+       "t": "WHERE에 version을 직접 넣는다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "DB를 바꿀 때",
+      {
+       "t": "Dialect가 SQL을 맞춘다",
+       "tone": "ok"
+      },
+      {
+       "t": "SQL을 고친다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "테이블 구조가 복잡한 기존 DB",
+      {
+       "t": "매핑이 어렵다",
+       "tone": "warn"
+      },
+      {
+       "t": "결과만 매핑하면 된다",
+       "tone": "ok"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "나가는 SQL을 알고 쓴다",
+   "body": [
+    "- **영속성 컨텍스트**: 트랜잭션 동안 Entity를 기억한다. 같은 ID는 같은 객체다.\n- **Dirty Checking**: `save()` 없이도 flush 때 UPDATE가 나간다.\n- **N+1**: 전부 LAZY로 두고 fetch join, `@EntityGraph`, batch fetch로 줄인다.\n- **LazyInitializationException**: OSIV를 끄고 Service 안에서 DTO로 바꾼다.\n- **컬렉션 fetch join**: Pagination과 함께 쓰지 않고 batch fetch에 맡긴다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"N+1은 fetch join으로 해결합니다\"에서 멈추지 말고, 컬렉션일 때 row가 느는 것과 Pagination의 충돌까지 말한다."
+   },
+   "changes": [
+    "~ SQL 101번 → 1번"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "pc",
+     "pill": "Dirty Checking",
+     "tone": "ok"
+    },
+    {
+     "id": "db",
+     "pill": "SQL 1번",
+     "tone": "ok"
+    },
+    "flush"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "app",
+     "bend": "y"
+    },
+    "app>pc",
+    "pc>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "pc"
+     ],
+     "kind": "cache",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "pc",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 0.6
+    }
+   ]
+  }
+ ]
+}
