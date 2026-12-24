@@ -82,7 +82,7 @@
 - [x] PostgreSQL
 - [x] MySQL
 - [x] SQL Server
-- [ ] 벡터 DB (Chroma)
+- [x] 벡터 DB (Chroma)
 - [x] 그래프 DB (Neo4j, ArangoDB)
 - [x] BigQuery
 

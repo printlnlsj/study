@@ -1,0 +1,1020 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "ms",
+   "label": "검색 latency (실험)",
+   "unit": "ms"
+  },
+  {
+   "id": "rc",
+   "label": "recall@10 (실험)",
+   "unit": "%"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "query"
+  },
+  {
+   "kind": "response",
+   "label": "결과"
+  },
+  {
+   "kind": "write",
+   "label": "upsert"
+  },
+  {
+   "kind": "cache",
+   "label": "graph 탐색"
+  }
+ ],
+ "goals": [
+  {
+   "text": "exact kNN이 느려지는 이유와 recall의 뜻을 말한다",
+   "step": 3
+  },
+  {
+   "text": "HNSW가 layer를 내려가며 찾는 과정을 설명한다",
+   "step": 4
+  },
+  {
+   "text": "M, efConstruction, ef가 각각 무엇을 바꾸는지 구분한다",
+   "step": 5
+  },
+  {
+   "text": "metadata filter를 붙였을 때 결과가 모자라는 이유를 설명한다",
+   "step": 7
+  },
+  {
+   "text": "Chroma, pgvector, Elasticsearch 가운데 하나를 이유와 함께 고른다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "label": "서비스"
+  },
+  "emb": {
+   "type": "block",
+   "color": "violet",
+   "x": 3.4,
+   "y": -2.4,
+   "label": "Embedding 모델"
+  },
+  "vdb": {
+   "type": "db",
+   "color": "teal",
+   "x": 6.8,
+   "y": 0,
+   "label": "벡터 DB",
+   "sub": "id · vector · metadata"
+  },
+  "z2": {
+   "type": "zone",
+   "color": "violet",
+   "x": 0,
+   "y": 0,
+   "w": 1.9,
+   "d": 8.2,
+   "label": "Layer 2"
+  },
+  "z1": {
+   "type": "zone",
+   "color": "sky",
+   "x": 3.2,
+   "y": 0,
+   "w": 1.9,
+   "d": 8.2,
+   "label": "Layer 1"
+  },
+  "z0": {
+   "type": "zone",
+   "color": "teal",
+   "x": 6.4,
+   "y": 0,
+   "w": 1.9,
+   "d": 8.2,
+   "label": "Layer 0"
+  },
+  "a2": {
+   "type": "block",
+   "color": "indigo",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 0,
+   "y": 3.2,
+   "label": "entry point"
+  },
+  "b2": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 0,
+   "y": 0,
+   "label": "B"
+  },
+  "a1": {
+   "type": "block",
+   "color": "indigo",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 3.2,
+   "y": 3.2,
+   "label": "A"
+  },
+  "b1": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 3.2,
+   "y": 0,
+   "label": "B"
+  },
+  "c1": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 3.2,
+   "y": -3.2,
+   "label": "C"
+  },
+  "a0": {
+   "type": "block",
+   "color": "indigo",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 6.4,
+   "y": 3.2,
+   "label": "A"
+  },
+  "e0": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 6.4,
+   "y": 1.6,
+   "label": "E"
+  },
+  "b0": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 6.4,
+   "y": 0,
+   "label": "B"
+  },
+  "d0": {
+   "type": "block",
+   "color": "teal",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 6.4,
+   "y": -1.6,
+   "label": "D"
+  },
+  "c0": {
+   "type": "block",
+   "color": "slate",
+   "w": 0.6,
+   "d": 0.6,
+   "h": 18,
+   "x": 6.4,
+   "y": -3.2,
+   "label": "C"
+  },
+  "chk": {
+   "type": "card",
+   "x": 7.6,
+   "y": -4.2,
+   "title": "운영에서 보는 것",
+   "lines": [
+    "recall@10 — exact 결과와 비교",
+    "p95 latency",
+    "graph가 메모리에 들어가는가"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "벡터 DB",
+   "chapter": "background",
+   "title": "벡터 DB는 가장 가까운 벡터를 찾는다",
+   "body": [
+    "\"조용한 키보드\"로 검색했는데 상품명에는 \"저소음 키보드\"라고만 적혀 있다. 글자가 달라 키워드 검색은 놓친다. [임베딩 모델](embedding-models.md)은 글을 벡터로 바꿔 뜻이 비슷하면 가깝게 놓는다.",
+    "**벡터 DB(Vector Database)**는 벡터를 원문 id, metadata와 함께 저장하고, query 벡터와 가장 가까운 k개를 찾는다. 이 일을 **kNN(k-Nearest Neighbors)** 검색이라고 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "벡터 DB는 뜻을 모른다. 숫자 사이의 **거리(distance)**만 잰다. 검색 품질의 절반은 임베딩 모델이 정한다."
+   },
+   "changes": [
+    "+ Embedding 모델",
+    "+ 벡터 DB"
+   ],
+   "show": [
+    "app",
+    "emb",
+    "vdb"
+   ],
+   "links": [
+    {
+     "from": "app",
+     "to": "emb",
+     "bend": "y",
+     "label": "글"
+    },
+    {
+     "from": "emb",
+     "to": "vdb",
+     "bend": "x",
+     "label": "vector"
+    },
+    {
+     "from": "app",
+     "to": "vdb",
+     "label": "top-k"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "app",
+      "emb",
+      "vdb"
+     ],
+     "kind": "write",
+     "rate": 0.7,
+     "back": false
+    },
+    {
+     "route": [
+      "app",
+      "vdb"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "exact kNN",
+   "chapter": "problem",
+   "title": "exact kNN은 모든 벡터와 거리를 잰다",
+   "body": [
+    "가장 정직한 방법은 query 벡터와 저장된 벡터 **전부**의 거리를 재고 가까운 10개를 고르는 것이다. 이것이 **exact kNN**(brute force, flat search)이다. 놓치는 것이 없다.",
+    "비용은 벡터 수와 차원(dimension) 수에 비례한다. 100만 개 × 768차원이면 한 번 검색할 때 메모리 3GB를 처음부터 끝까지 읽는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "그렇다고 늘 나쁜 것은 아니다. 1만 개라면 0.5ms다. **수만 개까지는 index 없이 시작**해도 된다. filter로 후보가 줄어드는 경우도 같다."
+   },
+   "changes": [
+    "+ exact kNN",
+    "~ 100만 개 → 76ms"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 75.9,
+     "tone": "bad"
+    },
+    "rc": {
+     "v": 100,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "NumPy로 만든 exact kNN — 768차원, float32",
+      "tone": "warn",
+      "code": "s = X @ q                          # 모든 벡터와 inner product\ntop = np.argpartition(-s, 10)[:10]",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "벡터가 10배면 계산도 10배다. 줄일 방법이 없다."
+       }
+      ],
+      "out": "   10,000개      31MB     0.46ms\n  100,000개     307MB     3.10ms\n1,000,000개    3072MB    75.91ms",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "ANN과 recall",
+   "chapter": "solution",
+   "title": "ANN: recall을 조금 내주고 속도를 얻는다",
+   "body": [
+    "**ANN(Approximate Nearest Neighbor)** 검색은 일부 벡터만 보고 답한다. 훨씬 빠르지만 진짜 상위 10개 가운데 몇 개를 놓칠 수 있다.",
+    "얼마나 맞혔는지는 **recall@k**로 잰다. exact kNN이 찾은 k개 가운데 ANN도 찾은 비율이다. 10개 가운데 9개를 찾으면 recall@10은 90%다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "일반 인덱스는 결과를 바꾸지 않는다. **ANN index는 결과를 바꾼다.** pgvector 문서도 index를 만들면 다른 결과가 나온다고 적어 두었다.[^pgv]"
+   },
+   "changes": [
+    "+ ANN index",
+    "+ recall@10"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.25,
+     "tone": "ok"
+    },
+    "rc": {
+     "v": 90.5,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "10만 개 × 256차원, 합성 데이터로 잰 값",
+    "head": [
+     "",
+     "exact kNN",
+     "ANN (HNSW, ef=40)",
+     "ANN (HNSW, ef=160)"
+    ],
+    "rows": [
+     [
+      "query 하나",
+      {
+       "t": "1.70ms",
+       "tone": "bad"
+      },
+      {
+       "t": "0.25ms",
+       "tone": "ok"
+      },
+      {
+       "t": "0.67ms",
+       "tone": "ok"
+      }
+     ],
+     [
+      "recall@10",
+      {
+       "t": "100%",
+       "tone": "ok"
+      },
+      {
+       "t": "90.5%",
+       "tone": "warn"
+      },
+      {
+       "t": "98.4%",
+       "tone": "ok"
+      }
+     ],
+     [
+      "추가 메모리",
+      {
+       "t": "없음",
+       "tone": "ok"
+      },
+      "graph만큼",
+      "graph만큼"
+     ],
+     [
+      "쓰기 비용",
+      {
+       "t": "저장만",
+       "tone": "ok"
+      },
+      {
+       "t": "graph에 연결",
+       "tone": "warn"
+      },
+      {
+       "t": "graph에 연결",
+       "tone": "warn"
+      }
+     ],
+     [
+      "맞는 규모",
+      "수만 개까지",
+      "그 위",
+      "그 위"
+     ]
+    ],
+    "pick": 3
+   }
+  },
+  {
+   "short": "HNSW",
+   "chapter": "solution",
+   "title": "HNSW: 위 layer에서 크게, 아래 layer에서 촘촘히",
+   "body": [
+    "**HNSW(Hierarchical Navigable Small World)**는 가까운 벡터끼리 선으로 이은 graph를 여러 layer로 쌓은 index다.[^hnsw] 위 layer일수록 벡터가 적어 한 번에 멀리 건너뛴다. 맨 아래 Layer 0에는 모든 벡터가 있다.",
+    "검색은 맨 위의 **entry point**에서 시작한다. 이웃 가운데 query에 더 가까운 쪽으로 옮겨 가고, 더 가까운 이웃이 없으면 같은 벡터로 한 layer 내려간다. Layer 0에서는 후보를 여러 개 들고 주변을 훑어 상위 k개를 고른다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "skip list와 같은 생각이다. 전부 보는 대신 몇 걸음만 옮긴다. 대신 **벡터와 graph가 메모리에 있어야** 빠르다. 매 걸음이 random access이기 때문이다."
+   },
+   "changes": [
+    "+ HNSW graph",
+    "~ 전부 비교 → 이웃만 비교"
+   ],
+   "show": [
+    "z2",
+    "z1",
+    "z0",
+    "a2",
+    "b2",
+    "a1",
+    "b1",
+    "c1",
+    "a0",
+    "e0",
+    "b0",
+    {
+     "id": "d0",
+     "pill": "가장 가깝다",
+     "tone": "ok"
+    },
+    "c0"
+   ],
+   "links": [
+    "a2>b2",
+    {
+     "from": "b2",
+     "to": "b1",
+     "dashed": true
+    },
+    "a1>b1",
+    "b1>c1",
+    {
+     "from": "c1",
+     "to": "c0",
+     "dashed": true
+    },
+    "a0>e0",
+    "e0>b0",
+    "b0>d0",
+    "d0>c0"
+   ],
+   "flows": [
+    {
+     "route": [
+      "a2",
+      "b2",
+      "b1",
+      "c1",
+      "c0",
+      "d0"
+     ],
+     "kind": "cache",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "M과 ef",
+   "chapter": "technique",
+   "title": "M, efConstruction, ef로 recall과 latency를 맞춘다",
+   "body": [
+    "**M**은 벡터 하나가 갖는 이웃 수다. **ef**(`ef_search`, `num_candidates`)는 검색할 때 들고 다니는 후보 수다. 둘 다 키우면 recall이 오르고 느려진다.",
+    "차이는 바꾸는 비용이다. ef는 query마다 바꿀 수 있다. M과 **efConstruction**(graph를 만들 때의 후보 수)은 **index를 다시 만들어야** 바뀐다. 그래서 ef부터 조절한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "efConstruction을 20 → 100 → 400으로 키우자 recall은 80% → 91% → 91%, 만드는 시간은 1.4초 → 6.5초 → 23초였다. 어느 지점부터는 시간만 든다."
+   },
+   "changes": [
+    "+ M · ef",
+    "~ recall 90.5% → 98.4%"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.67,
+     "tone": "ok"
+    },
+    "rc": {
+     "v": 98.4,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "title": "10만 개 × 256차원에서 잰 값",
+    "inputs": [
+     {
+      "id": "m",
+      "label": "M (index를 다시 만들어야 바뀐다)",
+      "values": [
+       4,
+       8,
+       16,
+       32
+      ],
+      "value": 16
+     },
+     {
+      "id": "ef",
+      "label": "ef (query마다 바꿀 수 있다)",
+      "values": [
+       10,
+       20,
+       40,
+       80,
+       160,
+       320
+      ],
+      "value": 40
+     }
+    ],
+    "outputs": [
+     {
+      "label": "놓친 비율 (100% − recall@10)",
+      "expr": "100 - {4:{10:20,20:35.1,40:55,80:71.8,160:82.3,320:88.7},8:{10:52.6,20:69.7,40:82.5,80:89.4,160:93.6,320:97.5},16:{10:68.7,20:81.5,40:90.5,80:95.6,160:98.4,320:99.7},32:{10:77.3,20:88.3,40:94,80:97.6,160:99.3,320:99.9}}[m][ef]",
+      "unit": "%",
+      "max": 80,
+      "warn": 5,
+      "bad": 20,
+      "digits": 1
+     },
+     {
+      "label": "query latency",
+      "expr": "{4:{10:0.03,20:0.05,40:0.08,80:0.12,160:0.19,320:0.32},8:{10:0.06,20:0.09,40:0.13,80:0.2,160:0.31,320:0.59},16:{10:0.11,20:0.16,40:0.25,80:0.4,160:0.67,320:1.18},32:{10:0.12,20:0.18,40:0.29,80:0.54,160:0.93,320:1.51}}[m][ef]",
+      "unit": "ms",
+      "max": 1.7,
+      "warn": 0.7,
+      "bad": 1.4,
+      "digits": 2
+     },
+     {
+      "label": "벡터당 graph 메모리 (M × 약 10바이트)",
+      "expr": "m*10",
+      "unit": "B",
+      "max": 320,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "{4:{10:20,20:35.1,40:55,80:71.8,160:82.3,320:88.7},8:{10:52.6,20:69.7,40:82.5,80:89.4,160:93.6,320:97.5},16:{10:68.7,20:81.5,40:90.5,80:95.6,160:98.4,320:99.7},32:{10:77.3,20:88.3,40:94,80:97.6,160:99.3,320:99.9}}[m][ef] < 80",
+      "tone": "bad",
+      "text": "진짜 상위 10개 가운데 둘 넘게 놓친다. **오류는 나지 않는다.** 재지 않으면 모른다."
+     },
+     {
+      "if": "{4:{10:0.03,20:0.05,40:0.08,80:0.12,160:0.19,320:0.32},8:{10:0.06,20:0.09,40:0.13,80:0.2,160:0.31,320:0.59},16:{10:0.11,20:0.16,40:0.25,80:0.4,160:0.67,320:1.18},32:{10:0.12,20:0.18,40:0.29,80:0.54,160:0.93,320:1.51}}[m][ef] > 1.4",
+      "tone": "warn",
+      "text": "exact kNN(1.70ms)과 거의 같아졌다. 이 규모에서는 index를 쓰는 뜻이 없다."
+     },
+     {
+      "if": "{4:{10:20,20:35.1,40:55,80:71.8,160:82.3,320:88.7},8:{10:52.6,20:69.7,40:82.5,80:89.4,160:93.6,320:97.5},16:{10:68.7,20:81.5,40:90.5,80:95.6,160:98.4,320:99.7},32:{10:77.3,20:88.3,40:94,80:97.6,160:99.3,320:99.9}}[m][ef] >= 95",
+      "tone": "ok",
+      "text": "recall 95%를 넘겼다. 여기서 ef를 두 배로 올리면 얻는 것은 작고 latency만 늘어난다."
+     },
+     {
+      "tone": "info",
+      "text": "ef를 올려 본다. M이 4면 ef를 끝까지 올려도 95%에 닿지 못한다."
+     }
+    ],
+    "note": "합성 데이터를 `hnswlib`, 스레드 1개로 쟀다. 실제 값은 내 데이터로 잰다. graph 메모리는 hnswlib 문서의 어림값이다.[^hnswlib]"
+   }
+  },
+  {
+   "short": "metadata filter",
+   "chapter": "problem",
+   "title": "WHERE를 붙이면 결과는 몇 개일까?",
+   "body": [
+    "상품 5만 개 가운데 재고가 있는 것은 1%, 493개다. 사용자는 재고 있는 상품만 10개 보고 싶다.",
+    "HNSW graph는 거리만 알고 재고는 모른다. 아래 query는 HNSW index를 타고, `ef_search`는 기본값 40이다. pgvector 0.8까지의 기본 동작처럼 iterative scan은 껐다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "이 문제는 로그에 남지 않는다. 사용자는 \"검색이 안 된다\"고 하는데 서버에는 200 응답만 쌓인다."
+   },
+   "changes": [
+    "+ in_stock 조건 (1%)"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "재고 있는 상품은 493개다. 몇 개가 나올까?",
+    "code": "SET hnsw.iterative_scan = off;\n\nSELECT id FROM products\nWHERE in_stock\nORDER BY embedding <=> :query\nLIMIT 10;",
+    "options": [
+     {
+      "t": "10개. 재고 있는 상품이 493개나 있다",
+      "why": "일반 인덱스라면 맞다. 여기서는 HNSW가 먼저 40개를 고르고, `WHERE`는 그 40개에만 적용된다."
+     },
+     {
+      "t": "10개보다 적다. 0개일 때도 많다",
+      "ok": true,
+      "why": "40개 가운데 1%면 평균 0.4개다. query 50개로 재면 평균 **0.6개**가 나왔다. `EXPLAIN ANALYZE`에는 `Rows Removed by Filter: 40`이 찍힌다."
+     },
+     {
+      "t": "오류가 난다. HNSW index는 `WHERE`와 함께 쓸 수 없다",
+      "why": "함께 쓸 수 있고 오류도 없다. 그래서 더 늦게 발견된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Filtering 방식",
+   "chapter": "solution",
+   "title": "pre-filtering, post-filtering, in-graph filtering",
+   "body": [
+    "앞의 방식이 **post-filtering**이다. 먼저 찾고 나중에 거른다. **pre-filtering**은 조건에 맞는 것을 먼저 추리고 그 안에서 찾는다. **in-graph filtering**은 graph를 걸으면서 조건을 함께 본다.",
+    "pgvector 1.0은 LIMIT이 찰 때까지 graph를 더 훑는 **iterative index scan**을 기본으로 켰다.[^pgvch] 같은 query가 10개를 채웠다. Elasticsearch는 filter를 `knn` **안에** 넣어야 pre-filtering이 된다. 밖의 `bool.filter`에 두면 post-filtering이다.[^esfilter]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "조건에 맞는 것이 수천 개뿐이라면 그것만 exact kNN으로 재는 쪽이 빠르고 정확하다. Lucene도 후보가 적으면 graph를 건너뛰고 직접 잰다.[^esfilter]"
+   },
+   "changes": [
+    "~ 평균 0.6개 → 10개",
+    "+ iterative index scan"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "post-filtering",
+     "pre-filtering + exact",
+     "in-graph filtering"
+    ],
+    "rows": [
+     [
+      "순서",
+      "ANN → filter",
+      "filter → exact kNN",
+      "graph를 걸으며 filter"
+     ],
+     [
+      "결과 수",
+      {
+       "t": "k보다 적을 수 있다",
+       "tone": "bad"
+      },
+      {
+       "t": "맞는 것이 있으면 k개",
+       "tone": "ok"
+      },
+      {
+       "t": "거의 k개",
+       "tone": "ok"
+      }
+     ],
+     [
+      "조건이 좁을 때 (1%)",
+      {
+       "t": "0개에 가깝다",
+       "tone": "bad"
+      },
+      {
+       "t": "가장 빠르고 정확",
+       "tone": "ok"
+      },
+      {
+       "t": "graph를 많이 걷는다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "조건이 넓을 때 (90%)",
+      {
+       "t": "충분하다",
+       "tone": "ok"
+      },
+      {
+       "t": "거의 전부 비교",
+       "tone": "bad"
+      },
+      {
+       "t": "빠르다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "쓰는 곳",
+      "`bool.filter`에 둔 ES `knn`",
+      "pgvector + B-tree 인덱스",
+      "Qdrant, Weaviate(ACORN), ES 9.1+"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Quantization",
+   "chapter": "technique",
+   "title": "Quantization으로 메모리를 줄이고 rescoring으로 되찾는다",
+   "body": [
+    "HNSW는 벡터가 메모리에 있어야 빠르다. 768차원 float32는 하나에 3KB라 1,000만 개면 30GB가 넘는다. **Quantization**은 숫자 하나를 적은 bit로 줄여 저장하는 방법이다.",
+    "bit 하나까지 줄이면(Binary Quantization) 32배 작아지지만 recall이 크게 떨어진다. 그래서 작은 벡터로 후보를 넉넉히 뽑고(oversampling), 그 후보만 원본 벡터로 다시 잰다(**rescoring**)."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "원본은 디스크에 두고 rescoring할 때만 읽는다. **메모리는 줄지만 디스크는 오히려 는다.**[^esdense]"
+   },
+   "changes": [
+    "~ 307MB → 9.6MB",
+    "~ recall 61% → 99%"
+   ],
+   "metrics": {
+    "rc": {
+     "v": 99,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "10만 개 × 768차원, 합성 데이터, exact 검색으로 잰 recall",
+    "head": [
+     "저장 방식",
+     "크기",
+     "recall@10",
+     "10배 뽑아 rescoring"
+    ],
+    "rows": [
+     [
+      "float32",
+      "307MB",
+      {
+       "t": "100%",
+       "tone": "ok"
+      },
+      "-"
+     ],
+     [
+      "float16 (`halfvec`)",
+      "154MB",
+      {
+       "t": "100%",
+       "tone": "ok"
+      },
+      "-"
+     ],
+     [
+      "int8 (Scalar)",
+      "77MB",
+      {
+       "t": "99.0%",
+       "tone": "ok"
+      },
+      "-"
+     ],
+     [
+      "1 bit (Binary)",
+      {
+       "t": "9.6MB",
+       "tone": "ok"
+      },
+      {
+       "t": "61.1%",
+       "tone": "bad"
+      },
+      {
+       "t": "99.0%",
+       "tone": "ok"
+      }
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "Tombstone",
+   "chapter": "problem",
+   "title": "지운 벡터는 graph에 남아 있다",
+   "body": [
+    "graph에서 벡터 하나를 빼면 그 벡터를 지나가던 길이 끊긴다. 그래서 대부분의 HNSW 구현은 **Tombstone**(지웠다는 표시)만 남기고 길로는 계속 쓴다. update는 delete 뒤의 insert다.",
+    "표시만 쌓이면 메모리는 그대로고 검색은 지운 벡터까지 밟고 지나간다. 매일 전체 상품을 다시 upsert하는 batch가 이 상태를 만든다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "내용의 hash를 metadata에 저장하고 **바뀐 것만** upsert한다. 많이 지웠으면 index를 다시 만든다. pgvector는 `REINDEX INDEX CONCURRENTLY` 뒤에 `VACUUM`을 권한다.[^pgv]"
+   },
+   "changes": [
+    "+ Tombstone 8만 개",
+    "~ latency 3배"
+   ],
+   "metrics": {
+    "ms": {
+     "v": 0.68,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "10만 개 가운데 8만 개를 지운 뒤",
+      "tone": "bad",
+      "code": "for i in gone:\n    index.mark_deleted(i)\n\nindex.get_current_count()",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "표시만 한다. 메모리도 graph의 선도 그대로다."
+       }
+      ],
+      "out": "삭제 전   0.22ms   원소 100,000\n삭제 뒤   0.68ms   원소 100,000",
+      "outTone": "bad"
+     },
+     {
+      "name": "남은 2만 개로 다시 만든 뒤",
+      "tone": "ok",
+      "code": "fresh = hnswlib.Index(\"cosine\", 256)\nfresh.init_index(20_000, ef_construction=100, M=16)\nfresh.add_items(X[keep], keep)",
+      "out": "재구성 뒤 0.14ms   원소 20,000",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "벡터 DB 고르기",
+   "chapter": "tradeoff",
+   "title": "Chroma, pgvector, Elasticsearch 가운데 고르기",
+   "body": [
+    "성능 비교표보다 **이미 운영하는 것**이 먼저다. 저장소가 하나 늘면 백업, 권한, 모니터링, 원본과의 동기화도 하나씩 는다.",
+    "원본이 PostgreSQL에 있으면 pgvector가 같은 트랜잭션으로 묶어 준다. 키워드 검색이 중요하면 Elasticsearch가 이미 답을 갖고 있다. 전용 DB는 규모, filter, multi-tenancy가 그것을 요구할 때 고른다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Chroma는 1.0부터 **내장 인증이 없다.**[^chmig] 2026년에는 인증 없이 코드를 실행하는 취약점도 공개됐다.[^chcve] 서버로 띄운다면 외부에 열지 않는다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "q1",
+    "nodes": {
+     "q1": {
+      "q": "지금 어떤 단계인가?",
+      "options": [
+       [
+        "prototype, 노트북에서 실험",
+        "chroma"
+       ],
+       [
+        "운영 서비스",
+        "q2"
+       ]
+      ]
+     },
+     "q2": {
+      "q": "원본 데이터와 검색은 어디에 있나?",
+      "options": [
+       [
+        "PostgreSQL",
+        "q3"
+       ],
+       [
+        "Elasticsearch로 키워드 검색 중",
+        "es"
+       ],
+       [
+        "어느 쪽도 아니다",
+        "q3b"
+       ]
+      ]
+     },
+     "q3": {
+      "q": "벡터 index가 DB 서버 메모리에 들어가나?",
+      "options": [
+       [
+        "들어간다",
+        "pg"
+       ],
+       [
+        "안 들어간다, 수천만 개 이상",
+        "ded"
+       ]
+      ]
+     },
+     "q3b": {
+      "q": "직접 운영할 사람이 있나?",
+      "options": [
+       [
+        "있다",
+        "ded"
+       ],
+       [
+        "없다",
+        "managed"
+       ]
+      ]
+     },
+     "chroma": {
+      "result": "Chroma",
+      "why": "`pip install` 하나로 프로세스 안에서 돈다. 서버가 없어도 되고 파일로 저장된다. 운영으로 옮길 때 다시 고른다.",
+      "tone": "ok"
+     },
+     "pg": {
+      "result": "pgvector",
+      "why": "원본과 embedding이 같은 트랜잭션에 있어 동기화 문제가 없다. JOIN, 권한, 백업도 그대로 쓴다.",
+      "tone": "ok"
+     },
+     "es": {
+      "result": "Elasticsearch `dense_vector`",
+      "why": "BM25, nori, filter, aggregation이 이미 있다. Hybrid Search를 한 곳에서 한다. RRF 같은 일부 기능은 유료 라이선스다.",
+      "tone": "ok"
+     },
+     "ded": {
+      "result": "Qdrant · Milvus · Weaviate",
+      "why": "filter와 함께 쓰는 graph, quantization, sharding이 중심 기능이다. 대신 원본과의 동기화를 직접 만든다.",
+      "tone": "info"
+     },
+     "managed": {
+      "result": "Pinecone 같은 관리형 서비스",
+      "why": "index 튜닝과 서버를 맡긴다. 데이터가 외부로 나가는지, 비용이 어떻게 느는지 먼저 확인한다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "벡터 DB를 쓸 때 확인할 여섯 가지",
+   "body": [
+    "- **규모**: 수만 개까지는 exact kNN도 충분하다.\n- **recall**: ANN은 조용히 놓친다. exact 결과와 비교해 잰다.\n- **ef**: query마다 바꿀 수 있는 파라미터다. M과 efConstruction은 재구성이 필요하다.\n- **filter**: 언제 거르는지 확인한다. post-filtering이면 결과가 모자란다.\n- **메모리**: 벡터 + graph가 들어가야 한다. 모자라면 Quantization과 rescoring.\n- **쓰기**: Tombstone이 쌓인다. 바뀐 것만 upsert한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"HNSW를 씁니다\"에서 멈추지 말고 **recall을 어떻게 쟀는지**와 **filter를 붙였을 때 무엇이 달라졌는지**까지 말한다."
+   },
+   "changes": [
+    "~ 75.9ms → 1ms 미만",
+    "~ recall을 재는 시스템"
+   ],
+   "show": [
+    "app",
+    {
+     "id": "emb",
+     "pill": "같은 모델"
+    },
+    {
+     "id": "vdb",
+     "pill": "recall 98%",
+     "tone": "ok"
+    },
+    "chk"
+   ],
+   "links": [
+    {
+     "from": "app",
+     "to": "emb",
+     "bend": "y"
+    },
+    {
+     "from": "emb",
+     "to": "vdb",
+     "bend": "x"
+    },
+    {
+     "from": "app",
+     "to": "vdb",
+     "label": "filter + top-k"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "app",
+      "emb",
+      "vdb"
+     ],
+     "kind": "write",
+     "rate": 0.5,
+     "back": false
+    },
+    {
+     "route": [
+      "app",
+      "vdb"
+     ],
+     "kind": "request",
+     "rate": 1.4
+    }
+   ]
+  }
+ ]
+}

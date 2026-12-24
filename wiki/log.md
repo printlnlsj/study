@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [벡터 DB](entities/vector-db.md) 기술 레슨과 전체 정리.
 * **Creation** [한국어 형태소 분석과 BM25](entities/korean-morphology.md) 기술 레슨과 전체 정리.
 * **Creation** [웹 스프레드시트 (Univer, ExcelJS)](entities/univer.md) 기술 레슨과 전체 정리.
 * **Creation** [PyMuPDF와 문서 parsing](entities/pymupdf.md) 기술 레슨과 전체 정리.
