@@ -70,7 +70,7 @@
 - [ ] JUnit과 Mockito (AssertJ, ArchUnit)
 - [ ] Lombok과 Jackson
 - [x] Apache POI
-- [ ] Thymeleaf
+- [x] Thymeleaf
 - [x] FastAPI (Uvicorn, Gunicorn)
 - [x] Pydantic
 - [x] SQLAlchemy

@@ -1,0 +1,702 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "rt",
+   "label": "내용이 보이기까지 요청 (예시)",
+   "unit": "회"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "HTML"
+  },
+  {
+   "kind": "static",
+   "label": "JS 파일"
+  },
+  {
+   "kind": "cache",
+   "label": "JSON"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Server-Side Rendering의 흐름을 말한다",
+   "step": 1
+  },
+  {
+   "text": "auto escape가 막는 것과 막지 못하는 것을 구분한다",
+   "step": 4
+  },
+  {
+   "text": "fragment로 layout을 나눈다",
+   "step": 5
+  },
+  {
+   "text": "th:action이 CSRF token을 넣는 과정을 설명한다",
+   "step": 7
+  },
+  {
+   "text": "SSR과 SPA를 상황에 맞게 고른다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "browser": {
+   "type": "device",
+   "x": -1,
+   "y": 0,
+   "label": "브라우저"
+  },
+  "ctrl": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.4,
+   "y": 0,
+   "label": "Controller",
+   "sub": "Spring MVC"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 7.6,
+   "y": -2.2,
+   "label": "주문 DB"
+  },
+  "tl": {
+   "type": "block",
+   "color": "coral",
+   "x": 7.6,
+   "y": 2,
+   "label": "Thymeleaf",
+   "sub": "template engine"
+  },
+  "cdn": {
+   "type": "block",
+   "color": "sky",
+   "x": 3.4,
+   "y": -3.4,
+   "label": "정적 서버",
+   "sub": "JS · CSS"
+  },
+  "api": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.4,
+   "y": 2.2,
+   "label": "API 서버",
+   "sub": "JSON"
+  }
+ },
+ "steps": [
+  {
+   "short": "Server-Side Rendering",
+   "chapter": "background",
+   "title": "Server-Side Rendering으로 주문 목록을 보여준다",
+   "body": [
+    "**Server-Side Rendering(SSR)**은 서버가 완성된 HTML을 만들어 보내는 방식이다. 브라우저는 받은 HTML을 바로 그린다.",
+    "**Thymeleaf**는 Java용 template engine이다. HTML 파일(template)에 데이터를 채워 결과 HTML을 만든다.[^using]",
+    "Controller가 주문을 조회해 **Model**에 담고 template 이름을 돌려준다. Thymeleaf가 그 이름의 파일을 찾아 Model의 값으로 채운다. 요청 한 번이면 내용이 화면에 나온다."
+   ],
+   "changes": [
+    "+ Controller와 template"
+   ],
+   "metrics": {
+    "rt": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "browser",
+    "ctrl",
+    "db",
+    "tl"
+   ],
+   "links": [
+    "browser>ctrl",
+    "ctrl>db",
+    {
+     "from": "ctrl",
+     "to": "tl",
+     "label": "Model"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "ctrl",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "browser",
+      "ctrl",
+      "tl"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    }
+   ]
+  },
+  {
+   "short": "Natural template",
+   "chapter": "background",
+   "title": "Natural template은 그대로 열리는 HTML이다",
+   "body": [
+    "Thymeleaf의 명령은 `th:`로 시작하는 HTML attribute다. 브라우저는 모르는 attribute를 무시한다. 그래서 template 파일을 서버 없이 열어도 화면이 보인다. 이것이 **natural template**이다.[^using]",
+    "태그 안에 적어 둔 \"샘플 상품\"은 파일을 바로 열 때만 보인다. 서버가 처리하면 `th:text`의 값으로 바뀐다."
+   ],
+   "changes": [
+    "+ th:each",
+    "+ th:text",
+    "+ th:href"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "list.html",
+      "tone": "info",
+      "code": "<tr th:each=\"order, stat : ${orders}\">\n  <td th:text=\"${stat.count}\">1</td>\n  <td><a href=\"detail.html\"\n         th:href=\"@{/orders/{id}(id=${order.id}, tab='pay')}\"\n         th:text=\"${order.item}\">샘플 상품</a></td>\n  <td th:text=\"${#numbers.formatInteger(order.price, 1, 'COMMA')}\">1,000</td>\n</tr>",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "orders만큼 tr을 반복한다. stat.count는 1부터 센다"
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "@{ }는 URL을 만든다. 남는 인자는 query string이 된다"
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "\"샘플 상품\"은 결과에서 사라진다"
+       }
+      ]
+     },
+     {
+      "name": "결과 HTML",
+      "tone": "ok",
+      "code": "<tr>\n  <td>1</td>\n  <td><a href=\"/orders/1?tab=pay\">keyboard</a></td>\n  <td>9,000</td>\n</tr>\n<tr>\n  <td>2</td>\n  <td><a href=\"/orders/2?tab=pay\">mouse</a></td>\n  <td>12,500</td>\n</tr>"
+     }
+    ]
+   }
+  },
+  {
+   "short": "사용자 입력 출력",
+   "chapter": "problem",
+   "title": "상품 이름에 HTML 태그가 들어왔다",
+   "body": [
+    "누군가 상품 이름을 `<img src=x onerror=alert(1)>`로 등록했다. 이 이름을 네 가지 방법으로 화면에 출력한다.",
+    "다른 사용자의 브라우저에서 공격자의 script가 실행되는 공격이 **XSS(Cross-Site Scripting)**다."
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "script가 실행되는 것은?",
+    "code": "<p th:text=\"${name}\"></p>          <!-- A -->\n<p>[[${name}]]</p>                 <!-- B -->\n<p th:utext=\"${name}\"></p>         <!-- C -->\n<input th:value=\"${name}\">         <!-- D -->",
+    "options": [
+     {
+      "t": "A. `th:text`",
+      "why": "`<`를 `&lt;`로 바꾼다. 화면에는 태그가 글자 그대로 보인다. 이렇게 바꾸는 동작이 escape다."
+     },
+     {
+      "t": "B. `[[...]]`",
+      "why": "`th:text`를 본문에 바로 쓰는 문법이다. 똑같이 escape한다."
+     },
+     {
+      "t": "C. `th:utext`",
+      "ok": true,
+      "why": "u는 unescaped다. 태그가 그대로 나가서 브라우저가 `onerror`를 실행한다. 직접 만든 안전한 HTML에만 쓴다."
+     },
+     {
+      "t": "D. `th:value`",
+      "why": "attribute 값도 escape한다. 결과는 `value=\"&lt;img ...&gt;\"`다."
+     }
+    ]
+   },
+   "callout": {
+    "kind": "warn",
+    "text": "게시글처럼 HTML을 허용해야 하면 OWASP Java HTML Sanitizer 같은 도구로 허용한 태그만 남긴 뒤 `th:utext`로 출력한다."
+   }
+  },
+  {
+   "short": "Escape의 한계",
+   "chapter": "problem",
+   "title": "Auto escape는 넣는 위치마다 다르게 동작한다",
+   "body": [
+    "**Auto escape**는 값을 출력할 때 위험한 문자를 자동으로 바꾸는 동작이다. HTML 본문에서는 충분하다. 그러나 링크 주소와 JavaScript는 규칙이 다르다.",
+    "특히 `th:href=\"${url}\"`은 `javascript:`로 시작하는 주소를 막지 않는다. 누르는 순간 script가 실행된다. Thymeleaf 문서도 URL scheme은 검사하지 않는다고 밝힌다.[^using]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "사용자가 넣은 URL은 저장할 때 `http`와 `https`만 허용한다. 화면이 아니라 입력에서 막는다."
+   },
+   "changes": [
+    "+ URL scheme 검사",
+    "+ th:inline=\"javascript\""
+   ],
+   "view": {
+    "type": "table",
+    "title": "넣는 위치와 결과 (실험)",
+    "head": [
+     "위치",
+     "넣은 값",
+     "결과"
+    ],
+    "rows": [
+     [
+      "`th:text`",
+      "`<b>`",
+      {
+       "t": "`&lt;b&gt;` 안전",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`@{/search(q=${name})}`",
+      "`</script>`",
+      {
+       "t": "`%3C/script%3E` 안전",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`th:inline=\"javascript\"`의 `[[...]]`",
+      "`</script>`",
+      {
+       "t": "`\"\\u003C\\/script\\u003E\"` 안전",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`th:href=\"${name}\"`",
+      "`javascript:alert(1)`",
+      {
+       "t": "그대로 나간다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`th:onclick`에 문자열",
+      "`a'b`",
+      {
+       "t": "TemplateProcessingException",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`th:data-name` + `this.dataset.name`",
+      "`a'b`",
+      {
+       "t": "`a&#39;b` 안전",
+       "tone": "ok"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Fragment와 layout",
+   "chapter": "solution",
+   "title": "Fragment로 공통 layout을 나눈다",
+   "body": [
+    "화면이 늘자 모든 파일에 같은 `<head>`와 메뉴가 복사됐다. **Fragment**는 이름을 붙여 다른 template에서 불러 쓰는 HTML 조각이다. `th:fragment`로 만든다.[^layouts]",
+    "Fragment는 인자를 받는다. 제목은 문자열로, 본문은 `~{::main}`으로 넘긴다. `~{::main}`은 \"이 파일의 `<main>` 태그\"라는 뜻이다.",
+    "`th:replace`는 태그 자체를 fragment로 바꾼다. `th:insert`는 태그를 남기고 그 안에 넣는다."
+   ],
+   "changes": [
+    "+ fragments/layout.html",
+    "~ 복사된 head와 메뉴 제거"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "fragments/layout.html",
+      "tone": "info",
+      "code": "<html th:fragment=\"page(title, content)\" lang=\"ko\">\n<head>\n  <title th:text=\"${title}\">제목</title>\n  <link rel=\"stylesheet\" th:href=\"@{/css/app.css}\">\n</head>\n<body>\n  <nav>메뉴</nav>\n  <main th:replace=\"${content}\">본문</main>\n</body>\n</html>",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "인자 두 개를 받는 fragment"
+       },
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "넘겨받은 main으로 바뀐다"
+       }
+      ]
+     },
+     {
+      "name": "orders/list.html",
+      "tone": "ok",
+      "code": "<html th:replace=\"~{fragments/layout :: page('주문 목록', ~{::main})}\">\n<body>\n<main>\n  <table>...</table>\n</main>\n</body>\n</html>",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "html 전체를 layout으로 바꾸고 main만 넘긴다"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Form binding",
+   "chapter": "solution",
+   "title": "Form binding으로 입력과 오류를 되돌려준다",
+   "body": [
+    "사용자가 수량을 0으로 보냈다. 화면에는 입력했던 값과 오류 문구가 함께 다시 나와야 한다.",
+    "**Form binding**은 form의 입력과 Java 객체의 field를 잇는 기능이다. `th:object`로 객체를 정하고 `th:field`로 field를 고른다. `th:field` 하나가 `id`, `name`, `value`를 모두 만든다.[^spring]",
+    "검증이 실패하면 redirect하지 않고 같은 template을 다시 그린다. 성공하면 redirect해서 새로고침 때 중복 전송을 막는다."
+   ],
+   "changes": [
+    "+ th:object, th:field",
+    "+ th:errors"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "form.html",
+      "tone": "info",
+      "code": "<form th:action=\"@{/orders}\" th:object=\"${orderForm}\" method=\"post\">\n  <input type=\"number\" th:field=\"*{qty}\" th:errorclass=\"error\">\n  <p th:if=\"${#fields.hasErrors('qty')}\" th:errors=\"*{qty}\">오류</p>\n</form>",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "*{ }는 th:object로 고른 객체의 field다"
+       }
+      ]
+     },
+     {
+      "name": "Controller",
+      "tone": "info",
+      "code": "@PostMapping(\"/orders\")\nString create(@Valid OrderForm orderForm, BindingResult result) {\n    if (result.hasErrors()) return \"orders/form\";\n    return \"redirect:/orders\";\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "BindingResult는 검증할 객체 바로 뒤에 둔다"
+       }
+      ]
+     },
+     {
+      "name": "qty=0을 보낸 결과",
+      "tone": "warn",
+      "code": "<input type=\"number\" id=\"qty\" name=\"qty\" value=\"0\" class=\"error\">\n<p>1 이상이어야 합니다</p>"
+     }
+    ]
+   }
+  },
+  {
+   "short": "CSRF token",
+   "chapter": "technique",
+   "title": "th:action이 CSRF token을 넣는다",
+   "body": [
+    "**CSRF(Cross-Site Request Forgery)**는 로그인한 사용자의 브라우저가 다른 사이트에서 만든 요청을 우리 서버로 보내게 하는 공격이다. 브라우저가 cookie를 자동으로 붙이는 점을 이용한다.",
+    "[Spring Security](spring-security.md)는 form마다 **CSRF token**이라는 임의의 값을 요구한다. `th:action`을 쓰면 Thymeleaf가 숨은 input으로 넣어 준다.[^csrf]",
+    "다른 사이트는 이 값을 읽을 수 없다. token 없이 보내니 403이 나왔다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`action=\"/orders\"`처럼 일반 attribute만 쓰면 token이 들어가지 않는다. \"form을 보냈는데 403\"의 흔한 원인이다."
+   },
+   "changes": [
+    "+ hidden _csrf"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "공격 사이트",
+     {
+      "t": "브라우저",
+      "tone": "info"
+     },
+     {
+      "t": "서버",
+      "tone": "ok"
+     }
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "서버",
+      "text": "GET /orders/new"
+     },
+     {
+      "from": "서버",
+      "to": "브라우저",
+      "text": "form + hidden _csrf",
+      "tone": "ok"
+     },
+     {
+      "from": "브라우저",
+      "to": "서버",
+      "text": "POST /orders + _csrf"
+     },
+     {
+      "from": "서버",
+      "to": "브라우저",
+      "text": "302 /orders",
+      "tone": "ok"
+     },
+     {
+      "gap": "다른 탭에서 공격 사이트를 연다"
+     },
+     {
+      "from": "공격 사이트",
+      "to": "브라우저",
+      "text": "몰래 보내는 form"
+     },
+     {
+      "from": "브라우저",
+      "to": "서버",
+      "text": "POST /orders + cookie, token 없음",
+      "tone": "bad"
+     },
+     {
+      "from": "서버",
+      "to": "브라우저",
+      "text": "403",
+      "tone": "ok",
+      "fail": true
+     }
+    ]
+   }
+  },
+  {
+   "short": "SSTI",
+   "chapter": "problem",
+   "title": "Template 문자열에 입력을 이어 붙이면 SSTI다",
+   "body": [
+    "관리자가 메일 문구를 바꿀 수 있게 하려고 template을 문자열로 조립했다. 여기에 사용자 이름을 이어 붙였다.",
+    "**SSTI(Server-Side Template Injection)**는 입력이 데이터가 아니라 template 코드로 실행되는 공격이다. XSS는 브라우저에서, SSTI는 **서버**에서 실행된다.",
+    "Thymeleaf 3.1은 위험한 class 접근을 막는다. 그러나 2026년에만 이 제한을 우회하는 취약점이 여러 번 나왔다.[^adv] 제한은 두 번째 방어선이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`[[${7*7}]]`을 넣었을 때 49가 나오면 SSTI다. 입력을 변수로 넘기면 글자 그대로 나온다."
+   },
+   "changes": [
+    "~ 문자열 조립 → 변수"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": "String input = \"[[${7*7}]]\";          // 사용자 입력\n\nengine.process(\"<p>\" + input + \"</p>\", ctx);",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "입력이 template의 일부가 된다"
+       }
+      ],
+      "out": "<p>49</p>",
+      "outTone": "bad"
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": "String input = \"[[${7*7}]]\";          // 사용자 입력\n\nctx.setVariable(\"input\", input);\nengine.process(\"<p th:text=\\\"${input}\\\"></p>\", ctx);",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "입력은 값으로만 쓰인다"
+       }
+      ],
+      "out": "<p>[[${7*7}]]</p>",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "SPA와 비교",
+   "chapter": "tradeoff",
+   "title": "SPA는 브라우저가 화면을 만든다",
+   "body": [
+    "**SPA(Single Page Application)**는 빈 HTML과 JavaScript를 먼저 받고, 브라우저가 API의 JSON으로 화면을 그리는 방식이다. [React](react.md) 앱이 대표적이다.",
+    "첫 내용이 보이려면 HTML, JavaScript, JSON을 차례로 받아야 한다. 대신 그 뒤로는 필요한 데이터만 받아 화면 일부만 바꾼다.",
+    "SSR은 클릭할 때마다 page 전체를 다시 받는다. 화면 상태가 복잡할수록 SPA가 편하고, 조회와 form 위주라면 SSR이 단순하다."
+   ],
+   "changes": [
+    "+ 정적 서버",
+    "+ JSON API",
+    "~ 화면 rendering: 서버 → 브라우저"
+   ],
+   "metrics": {
+    "rt": {
+     "v": 3,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    "browser",
+    "cdn",
+    "api",
+    {
+     "id": "db",
+     "x": 7.6,
+     "y": 2.2
+    }
+   ],
+   "links": [
+    "browser>cdn",
+    "browser>api",
+    "api>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "cdn"
+     ],
+     "kind": "request",
+     "backKind": "static",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "browser",
+      "api",
+      "db"
+     ],
+     "kind": "request",
+     "backKind": "cache",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "SSR·SPA 고르기",
+   "chapter": "tradeoff",
+   "title": "SSR, SSR + HTMX, SPA 중에서 고른다",
+   "body": [
+    "둘 중 하나만 있는 것은 아니다. **HTMX**는 HTML attribute로 요청을 보내고, 받은 HTML 조각을 화면에 끼워 넣는 작은 JavaScript 라이브러리다.[^htmx] Thymeleaf의 fragment를 그대로 응답으로 쓴다."
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "화면이 하는 일은?",
+      "options": [
+       [
+        "조회와 form이 대부분이다",
+        "b"
+       ],
+       [
+        "drag, 실시간 편집처럼 화면 상태가 많다",
+        "spa"
+       ]
+      ]
+     },
+     "b": {
+      "q": "page 일부만 바꿔야 하는 곳이 있나?",
+      "options": [
+       [
+        "거의 없다",
+        "ssr"
+       ],
+       [
+        "검색 결과, 목록 추가 정도",
+        "htmx"
+       ]
+      ]
+     },
+     "ssr": {
+      "result": "Thymeleaf SSR",
+      "why": "배포할 앱이 하나고 API와 인증을 따로 만들지 않는다. 관리자 화면과 로그인 화면에 잘 맞는다.",
+      "tone": "ok"
+     },
+     "htmx": {
+      "result": "Thymeleaf + HTMX",
+      "why": "JSON API 없이 fragment를 돌려준다. 화면 상태가 더 늘어나면 SPA를 다시 검토한다.",
+      "tone": "ok"
+     },
+     "spa": {
+      "result": "SPA",
+      "why": "브라우저에 상태를 두는 편이 단순하다. API, 빌드, 인증을 따로 관리하는 비용이 생긴다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "서버가 HTML을 만들고, 입력은 값으로만 쓴다",
+   "body": [
+    "Controller가 Model을 채우고 Thymeleaf가 HTML을 만든다. 브라우저는 받은 HTML을 그린다.",
+    "- 출력은 `th:text`가 기본이다. `th:utext`와 사용자가 넣은 URL은 따로 검사한다.\n- 공통 부분은 fragment로 나눈다.\n- form은 `th:action`과 `th:field`로 쓴다. CSRF token과 입력값이 자동으로 들어간다.\n- 입력을 template 문자열이나 view 이름에 이어 붙이지 않는다.\n- 조회와 form 위주면 SSR, 화면 상태가 많으면 SPA다."
+   ],
+   "metrics": {
+    "rt": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "browser",
+    {
+     "id": "ctrl",
+     "pill": "@Valid · CSRF"
+    },
+    "db",
+    {
+     "id": "tl",
+     "pill": "auto escape"
+    }
+   ],
+   "links": [
+    "browser>ctrl",
+    "ctrl>db",
+    {
+     "from": "ctrl",
+     "to": "tl"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "browser",
+      "ctrl",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "browser",
+      "ctrl",
+      "tl"
+     ],
+     "kind": "request",
+     "rate": 0.9
+    }
+   ]
+  }
+ ]
+}
