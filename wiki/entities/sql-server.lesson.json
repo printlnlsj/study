@@ -1,0 +1,1014 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "q",
+   "label": "주문 조회 (예시)",
+   "unit": "ms"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "조회"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "쓰기"
+  },
+  {
+   "kind": "cache",
+   "label": "row version 읽기"
+  }
+ ],
+ "goals": [
+  {
+   "text": "SELECT가 UPDATE에 막히는 이유를 Lock으로 설명한다",
+   "step": 2
+  },
+  {
+   "text": "NOLOCK이 왜 답이 아닌지 말한다",
+   "step": 4
+  },
+  {
+   "text": "RCSI가 바꾸는 것과 바꾸지 않는 것을 구분한다",
+   "step": 7
+  },
+  {
+   "text": "인덱스가 있는데 Scan이 나는 이유를 찾는다",
+   "step": 8
+  },
+  {
+   "text": "느린 쿼리의 원인을 순서대로 좁힌다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": -1.9,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.8,
+   "y": -1.9,
+   "label": "주문 서비스",
+   "sub": "Spring · JDBC"
+  },
+  "batch": {
+   "type": "block",
+   "color": "amber",
+   "x": 2.8,
+   "y": 1.9,
+   "label": "정산 batch"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 6.6,
+   "y": 0,
+   "label": "SQL Server"
+  },
+  "legacy": {
+   "type": "block",
+   "color": "slate",
+   "x": 10.4,
+   "y": 0,
+   "label": "옛 시스템"
+  },
+  "ver": {
+   "type": "db",
+   "color": "violet",
+   "x": 10.4,
+   "y": 0,
+   "h": 30,
+   "label": "version store",
+   "sub": "tempdb"
+  }
+ },
+ "steps": [
+  {
+   "short": "원본 DB 하나",
+   "chapter": "background",
+   "title": "여러 시스템이 SQL Server 한 대를 함께 쓴다",
+   "body": [
+    "주문 서비스는 스프링으로 새로 만들었지만, 데이터는 몇 년 된 **SQL Server**에 그대로 있다. 옛 관리 프로그램과 매일 밤 도는 정산 batch도 같은 table을 읽고 쓴다.",
+    "평소에는 빠르다. 그런데 정산 batch가 도는 시간만 되면 주문 조회가 멈춘다. DB의 CPU는 한가하고 오류 로그도 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "CPU가 한가한데 느리면 계산하느라 바쁜 것이 아니라 **무언가를 기다리는** 것이다. SQL Server에서는 Lock부터 의심한다."
+   },
+   "changes": [
+    "+ 주문 서비스",
+    "+ 정산 batch",
+    "+ 옛 시스템"
+   ],
+   "metrics": {
+    "q": {
+     "v": 30,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "batch",
+    "db",
+    "legacy"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    "batch>db",
+    "legacy>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "batch",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "legacy",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "Blocking",
+   "chapter": "problem",
+   "title": "Blocking: SELECT가 UPDATE의 커밋을 기다린다",
+   "body": [
+    "SQL Server의 기본 격리 수준은 `READ COMMITTED`다. 커밋된 값만 읽는다는 약속이고, 기본 설정에서는 이 약속을 **Lock**으로 지킨다. 읽는 쪽은 shared Lock(S), 쓰는 쪽은 exclusive Lock(X)을 잡는다.[^iso]",
+    "S와 X는 함께 잡을 수 없다. 그래서 고치는 중인 row를 읽으려는 `SELECT`는 상대가 커밋할 때까지 선다. 이렇게 Lock 때문에 기다리는 상태를 **Blocking**이라고 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Lock을 기다리는 시간의 기본값은 **무제한**이다.[^locktimeout] 오류가 안 나니 로그에도 안 남고, 커넥션 풀만 조용히 마른다."
+   },
+   "changes": [
+    "~ 주문 조회 30ms → 8초"
+   ],
+   "metrics": {
+    "q": {
+     "v": 8000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "정산 batch",
+     "SQL Server",
+     "주문 조회"
+    ],
+    "messages": [
+     {
+      "from": "정산 batch",
+      "to": "SQL Server",
+      "text": "BEGIN TRAN, UPDATE 주문 100"
+     },
+     {
+      "at": "SQL Server",
+      "text": "주문 100에 X Lock",
+      "tone": "info"
+     },
+     {
+      "from": "주문 조회",
+      "to": "SQL Server",
+      "text": "SELECT 주문 100"
+     },
+     {
+      "at": "주문 조회",
+      "text": "S Lock을 못 잡고 기다린다",
+      "tone": "bad"
+     },
+     {
+      "at": "정산 batch",
+      "text": "다른 계산을 8초 더 한다"
+     },
+     {
+      "from": "정산 batch",
+      "to": "SQL Server",
+      "text": "COMMIT"
+     },
+     {
+      "at": "SQL Server",
+      "text": "X Lock을 푼다",
+      "tone": "ok"
+     },
+     {
+      "from": "SQL Server",
+      "to": "주문 조회",
+      "text": "8초 만에 결과",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Lock Escalation",
+   "chapter": "problem",
+   "title": "Lock Escalation: row Lock이 table Lock으로 바뀐다",
+   "body": [
+    "정산 batch가 고치는 것은 지난달 주문뿐이다. 그런데 오늘 주문 조회까지 멈춘다.",
+    "Lock 하나하나가 메모리를 쓴다. 그래서 한 문장이 table 하나에서 Lock을 5,000개쯤 잡으면, SQL Server는 이것을 **table 전체의 Lock 하나**로 바꾸려고 한다. 이것이 **Lock Escalation**이다.[^lockguide]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "큰 `UPDATE`와 `DELETE`는 `TOP (1000)`씩 나눠 매번 커밋한다. 기준을 안 넘기고, Lock도 짧게 잡는다."
+   },
+   "changes": [
+    "~ row Lock → table Lock"
+   ],
+   "metrics": {
+    "q": {
+     "v": 30000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 10,
+    "unit": "초",
+    "title": "시간은 예시",
+    "ticks": [
+     0,
+     5,
+     10
+    ],
+    "panels": [
+     {
+      "title": "한 문장으로 10만 row를 고친다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "정산 batch",
+        "bars": [
+         [
+          0,
+          1,
+          "row Lock",
+          "warn"
+         ],
+         [
+          1,
+          9,
+          "table Lock (X)",
+          "bad"
+         ]
+        ]
+       },
+       {
+        "label": "오늘 주문 조회",
+        "bars": [
+         [
+          2,
+          9,
+          "기다림",
+          "bad"
+         ],
+         [
+          9,
+          9.6,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1,
+        "Lock 5,000개를 넘어 Escalation이 일어난다",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "title": "1,000 row씩 나누고 매번 커밋한다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "정산 batch",
+        "bars": [
+         [
+          0,
+          1,
+          "1,000",
+          "info"
+         ],
+         [
+          1.3,
+          2.3,
+          "1,000",
+          "info"
+         ],
+         [
+          2.6,
+          3.6,
+          "1,000",
+          "info"
+         ],
+         [
+          3.9,
+          4.9,
+          "1,000",
+          "info"
+         ],
+         [
+          5.2,
+          6.2,
+          "1,000",
+          "info"
+         ],
+         [
+          6.5,
+          7.5,
+          "1,000",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "오늘 주문 조회",
+        "bars": [
+         [
+          2,
+          2.6,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        2.6,
+        "다른 row를 읽는 조회는 바로 끝난다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "NOLOCK",
+   "chapter": "problem",
+   "title": "조회 쿼리마다 NOLOCK을 붙였다",
+   "body": [
+    "`WITH (NOLOCK)`은 `READ UNCOMMITTED`와 같은 table hint다. shared Lock을 잡지 않으니 막히지도 않는다. 그래서 옛 코드에는 거의 모든 `SELECT`에 붙어 있다.",
+    "흔히 \"아직 커밋 안 된 값을 볼 수 있다\" 정도로만 안다. 실제로는 아무도 고치지 않은 row까지 **빠지거나 두 번 나올 수** 있다.[^lockguide][^hints] 매출 합계가 가끔 안 맞는데 다시 돌리면 맞는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`NOLOCK`도 schema Lock은 잡는다. `ALTER TABLE`과는 여전히 서로 막는다.[^hints]"
+   },
+   "changes": [
+    "+ NOLOCK",
+    "~ 합계가 가끔 틀린다"
+   ],
+   "metrics": {
+    "q": {
+     "v": 30,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "주문을 넣는 트랜잭션이 여러 개 도는 중이다. 이 쿼리의 합계는 어디까지 틀릴 수 있나?",
+    "code": "SELECT SUM(amount)\nFROM orders WITH (NOLOCK)\nWHERE ordered_at >= '2026-12-01'",
+    "options": [
+     {
+      "t": "틀리지 않는다. 읽기만 하는 쿼리다",
+      "why": "읽기만 해도, 남이 고치는 중인 값과 자리를 그대로 본다. 결과가 달라진다."
+     },
+     {
+      "t": "아직 커밋 안 된 주문이 더해지는 정도다",
+      "why": "그것(dirty read)도 맞지만 전부가 아니다. 가장 많이 하는 착각이다."
+     },
+     {
+      "t": "이미 커밋된 주문이 빠지거나 두 번 더해질 수도 있다",
+      "ok": true,
+      "why": "읽는 도중에 page split이 나서 row가 다른 page로 옮겨지면, 지나친 곳으로 가서 빠지거나 앞으로 읽을 곳으로 가서 또 읽힌다."
+     },
+     {
+      "t": "틀릴 일이 생기면 오류가 난다",
+      "why": "601 오류로 끝나는 경우도 있다. 하지만 대부분은 오류 없이 틀린 합계가 나온다. 그래서 더 위험하다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "RCSI",
+   "chapter": "solution",
+   "title": "RCSI: Lock 대신 row version을 읽는다",
+   "body": [
+    "**RCSI(READ COMMITTED SNAPSHOT Isolation)**는 읽을 때 Lock을 잡지 않고, 그 문장이 시작될 때 커밋돼 있던 **row version**을 보는 방식이다. 격리 수준 이름은 그대로 `READ COMMITTED`라서 코드를 안 고쳐도 된다.[^iso]",
+    "누군가 row를 고치면 고치기 전 값이 version store에 남는다. 보통은 `tempdb` 안이다.[^lockguide] 조회는 이 값을 읽고 바로 끝난다. 커밋 안 된 값도, 빠지는 row도 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "PostgreSQL과 MySQL InnoDB가 처음부터 쓰는 **MVCC**와 같은 생각이다. Azure SQL Database는 RCSI가 기본으로 켜져 있고, 설치형 SQL Server는 기본이 꺼져 있다.[^iso]"
+   },
+   "changes": [
+    "+ version store",
+    "~ 주문 조회 30초 → 30ms",
+    "~ NOLOCK 제거"
+   ],
+   "metrics": {
+    "q": {
+     "v": 30,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "batch",
+     "pill": "UPDATE 중",
+     "tone": "warn"
+    },
+    {
+     "id": "db",
+     "pill": "X Lock",
+     "tone": "warn"
+    },
+    "ver"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    "batch>db",
+    {
+     "from": "db",
+     "to": "ver",
+     "label": "고치기 전 값"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db",
+      "ver"
+     ],
+     "kind": "cache",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "batch",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "RCSI 켜기",
+   "chapter": "technique",
+   "title": "READ_COMMITTED_SNAPSHOT을 켜고 확인한다",
+   "body": [
+    "RCSI는 쿼리가 아니라 **DB 옵션**이다. 켜는 순간에는 이 명령을 치는 연결 말고 다른 연결이 없어야 한다.[^iso] 그냥 실행하면 다른 연결이 끊길 때까지 끝나지 않는다.",
+    "`WITH ROLLBACK IMMEDIATE`는 남의 트랜잭션을 rollback시키고 연결을 끊는다.[^alterdb] 점검 시간에 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "RCSI는 읽기와 쓰기 사이의 Blocking만 없앤다. **쓰기끼리는 여전히 서로 막는다.** 큰 `UPDATE`를 나누는 일은 그대로 필요하다."
+   },
+   "changes": [
+    "+ READ_COMMITTED_SNAPSHOT ON"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "지금 설정 확인",
+      "tone": "info",
+      "code": "SELECT name, is_read_committed_snapshot_on, snapshot_isolation_state_desc\nFROM sys.databases;",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "`is_read_committed_snapshot_on`이 0이면 읽기가 Lock을 잡는 상태다."
+       }
+      ]
+     },
+     {
+      "name": "점검 시간에 켜기",
+      "tone": "ok",
+      "code": "ALTER DATABASE shop\nSET READ_COMMITTED_SNAPSHOT ON\nWITH ROLLBACK IMMEDIATE;",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "warn",
+        "text": "다른 연결의 진행 중인 트랜잭션을 모두 rollback시킨다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "옛 값으로 판단",
+   "chapter": "problem",
+   "title": "RCSI에서 재고를 읽고 판단하면 oversell이 난다",
+   "body": [
+    "RCSI를 켜기 전에는 결제가 재고를 고치는 동안 다른 결제의 `SELECT`가 **기다렸다가 새 값**을 봤다. 이제는 기다리지 않고 **고치기 전 값**을 본다. Blocking이 우연히 막아 주던 사고가 드러난다.",
+    "읽고 판단해서 쓰는 코드는 한 문장으로 합친다. `UPDATE product SET stock = stock - 1 WHERE id = 7 AND stock >= 1`을 보내고, 바뀐 row 수가 0이면 품절이다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "먼저 읽어야만 한다면 그 `SELECT`에 `WITH (UPDLOCK)`을 붙인다. row version이 아니라 Lock을 잡고 최신 값을 읽는다."
+   },
+   "changes": [
+    "~ 재고 1개에 주문 2건"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "결제 A",
+     "SQL Server",
+     "결제 B"
+    ],
+    "messages": [
+     {
+      "from": "결제 A",
+      "to": "SQL Server",
+      "text": "UPDATE 재고 1 → 0"
+     },
+     {
+      "from": "결제 B",
+      "to": "SQL Server",
+      "text": "SELECT 재고"
+     },
+     {
+      "from": "SQL Server",
+      "to": "결제 B",
+      "text": "**1** (고치기 전 version)",
+      "tone": "warn"
+     },
+     {
+      "at": "결제 B",
+      "text": "1개 남았으니 팔아도 된다",
+      "tone": "bad"
+     },
+     {
+      "from": "결제 A",
+      "to": "SQL Server",
+      "text": "INSERT 주문 A, COMMIT",
+      "tone": "ok"
+     },
+     {
+      "from": "결제 B",
+      "to": "SQL Server",
+      "text": "INSERT 주문 B, COMMIT",
+      "tone": "bad"
+     },
+     {
+      "at": "SQL Server",
+      "text": "재고는 0, 주문은 2건",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Implicit Conversion",
+   "chapter": "problem",
+   "title": "CONVERT_IMPLICIT: 타입이 달라 인덱스를 못 탄다",
+   "body": [
+    "Blocking을 없앴는데도 회원번호 조회가 느리다. `member_no`에는 인덱스가 있다. 그런데 이 column은 `varchar`이고, JDBC 드라이버는 문자열 파라미터를 기본으로 **`nvarchar`**로 보낸다.[^jdbcprops]",
+    "타입이 다르면 우선순위가 낮은 쪽을 바꾼다. `varchar`가 낮아서,[^precedence] 파라미터가 아니라 **column 쪽**에 `CONVERT_IMPLICIT`가 씌워진다. 결과는 인덱스를 끝까지 훑는 Index Scan이거나, 범위로 넓게 찾은 뒤 다시 거르는 느린 Seek이다. 어느 쪽이 될지는 collation에 따라 다르다(추론).[^sqlcat][^collation]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`nvarchar` column이 섞인 DB에서 이 옵션만 끄면 code page에 없는 글자를 잃는다. 그런 값은 `setNString`으로 보낸다.[^jdbcprops]"
+   },
+   "changes": [
+    "~ 회원번호 조회 → CONVERT_IMPLICIT"
+   ],
+   "metrics": {
+    "q": {
+     "v": 1500,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전 — 드라이버 기본값",
+      "tone": "bad",
+      "code": "-- 자바: ps.setString(1, \"M0001234\")\n-- 서버가 받는 것: @P0 nvarchar(4000)\nSELECT id, amount\nFROM orders\nWHERE member_no = @P0   -- member_no varchar(20)",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "bad",
+        "text": "실제로는 `CONVERT_IMPLICIT(nvarchar, member_no) = @P0`로 비교한다."
+       }
+      ]
+     },
+     {
+      "name": "고친 뒤 — 접속 URL",
+      "tone": "ok",
+      "code": "jdbc:sqlserver://db.internal:1433;databaseName=shop;encrypt=true;\nsendStringParametersAsUnicode=false",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "파라미터가 `varchar`로 가서 column에 변환이 안 붙는다. 바로 Index Seek이 된다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Parameter Sniffing",
+   "chapter": "problem",
+   "title": "Parameter Sniffing: 처음 온 값에 맞춘 실행 계획을 모두가 쓴다",
+   "body": [
+    "실행 계획을 만드는 일은 비싸서 한 번 만든 것을 다시 쓴다. 만들 때 **그 순간의 파라미터 값**을 보고 row가 몇 개일지 어림하는데, 이것을 **Parameter Sniffing**이라고 한다.[^qpa]",
+    "row가 적으면 Index Seek 뒤 Key Lookup이 빠르고, 많으면 처음부터 Scan이 빠르다. 계획은 하나인데 회원은 다양하다. 아래에서 두 값을 서로 다르게 해 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "서버를 재시작하거나 통계가 갱신되면 계획을 새로 만든다. \"재시작하니 빨라졌다\"의 정체일 때가 많다."
+   },
+   "changes": [
+    "~ 같은 쿼리, 회원마다 다른 속도"
+   ],
+   "metrics": {
+    "q": {
+     "v": 3000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "first",
+      "label": "계획을 만들 때 온 회원의 주문",
+      "values": [
+       3,
+       30,
+       300,
+       3000,
+       30000,
+       300000
+      ],
+      "value": 3,
+      "unit": "건"
+     },
+     {
+      "id": "cur",
+      "label": "지금 온 회원의 주문",
+      "values": [
+       3,
+       30,
+       300,
+       3000,
+       30000,
+       300000
+      ],
+      "value": 300000,
+      "unit": "건"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "재사용한 계획으로 읽는 page",
+      "expr": "first*3+3 < 20000 ? cur*3+3 : 20000",
+      "unit": "개",
+      "max": 100000,
+      "warn": "min(cur*3+3, 20000)*1.01",
+      "bad": "min(cur*3+3, 20000)*5"
+     },
+     {
+      "label": "이 회원에게 맞춘 계획이라면",
+      "expr": "min(cur*3+3, 20000)",
+      "unit": "개",
+      "max": 100000
+     }
+    ],
+    "say": [
+     {
+      "if": "first*3+3 < 20000 && cur*3+3 > 20000",
+      "tone": "bad",
+      "text": "주문이 적은 회원에게 맞춘 **Seek + Key Lookup**을 그대로 썼다. row마다 table로 다시 가서, 통째로 Scan하는 것보다 많이 읽는다."
+     },
+     {
+      "if": "first*3+3 >= 20000 && cur*3+3 < 20000",
+      "tone": "bad",
+      "text": "주문이 많은 회원에게 맞춘 **Scan**을 그대로 썼다. 몇 건을 찾으려고 table 전체를 읽는다."
+     },
+     {
+      "tone": "ok",
+      "text": "두 회원에게 맞는 계획이 같다. 이럴 때는 재사용이 이득이다."
+     }
+    ],
+    "note": "table은 20,000 page, Key Lookup 한 번에 3 page를 읽는다고 가정한 예시다."
+   }
+  },
+  {
+   "short": "원인 좁히기",
+   "chapter": "solution",
+   "title": "Blocking인가, 실행 계획인가",
+   "body": [
+    "느린 쿼리는 둘 중 하나다. **기다리느라** 느리거나, **많이 읽느라** 느리다. 둘은 고치는 방법이 전혀 다르다. 그래서 순서대로 묻는다.",
+    "`sys.dm_exec_requests`에서 `blocking_session_id`를 보고,[^blocking] 비어 있으면 실행 계획을 본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "계획이 갑자기 바뀐 쿼리는 Query Store에서 좋았던 계획을 골라 고정할 수 있다. 코드 배포 없이 급한 불을 끈다.[^qstore]"
+   },
+   "changes": [
+    "+ 진단 순서"
+   ],
+   "metrics": {
+    "q": {
+     "v": 30,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "`blocking_session_id`가 0이 아닌가?",
+      "options": [
+       [
+        "그렇다. 다른 세션이 막고 있다",
+        "b"
+       ],
+       [
+        "0이다. 막힌 곳이 없다",
+        "c"
+       ]
+      ]
+     },
+     "b": {
+      "q": "막힌 문장은 무엇인가?",
+      "options": [
+       [
+        "SELECT",
+        "b1"
+       ],
+       [
+        "UPDATE, DELETE, INSERT",
+        "b2"
+       ]
+      ]
+     },
+     "b1": {
+      "result": "RCSI를 켠다",
+      "why": "읽기가 Lock을 안 잡게 된다. `NOLOCK`은 합계를 조용히 틀리게 하므로 답이 아니다.",
+      "tone": "ok"
+     },
+     "b2": {
+      "result": "막는 쪽 트랜잭션을 짧게 만든다",
+      "why": "쓰기끼리는 RCSI로도 안 풀린다. 큰 수정은 나누고, 트랜잭션 안에서 외부 API를 부르지 않는다.",
+      "tone": "warn"
+     },
+     "c": {
+      "q": "실행 계획에 무엇이 보이나?",
+      "options": [
+       [
+        "CONVERT_IMPLICIT",
+        "c1"
+       ],
+       [
+        "예상 row와 실제 row가 크게 다르다",
+        "c2"
+       ],
+       [
+        "Scan이고 조건 column에 인덱스가 없다",
+        "c3"
+       ]
+      ]
+     },
+     "c1": {
+      "result": "파라미터 타입을 column과 맞춘다",
+      "why": "`sendStringParametersAsUnicode=false`로 두거나 column을 `nvarchar`로 바꾼다.",
+      "tone": "ok"
+     },
+     "c2": {
+      "result": "Parameter Sniffing과 통계를 본다",
+      "why": "`UPDATE STATISTICS`부터 해 보고, 값마다 row 수가 크게 다르면 `OPTION (RECOMPILE)`이나 covering index를 쓴다.",
+      "tone": "ok"
+     },
+     "c3": {
+      "result": "인덱스를 만든다",
+      "why": "`=` 조건 column을 key로, 더 필요한 column은 `INCLUDE`로 넣는다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "격리 수준 비교",
+   "chapter": "tradeoff",
+   "title": "격리 수준: 무엇을 얻고 무엇을 내나",
+   "body": [
+    "새로 만드는 업무용 DB라면 RCSI가 무난한 출발점이다. 공짜는 아니다. 고칠 때마다 옛 version을 남기므로 `tempdb`가 커지고, row마다 최대 14바이트가 더 든다.[^lockguide]",
+    "오래 열어 둔 트랜잭션이 하나 있으면 그때 이후의 version을 못 지운다. 옛 시스템이 Lock으로 기다리는 동작에 기대고 있다면 켜기 전에 읽고 판단하는 코드를 찾아 고친다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`SNAPSHOT`은 트랜잭션 **전체**가 한 시점을 보고, RCSI는 **문장마다** 새로 본다. `SNAPSHOT`에서는 남이 먼저 고친 row를 고치면 3960 오류로 취소된다.[^lockguide]"
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "기본 READ COMMITTED",
+     "RCSI",
+     "SNAPSHOT",
+     "NOLOCK"
+    ],
+    "pick": 2,
+    "rows": [
+     [
+      "읽기가 쓰기에 막히나",
+      {
+       "t": "막힌다",
+       "tone": "bad"
+      },
+      {
+       "t": "안 막힌다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 막힌다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 막힌다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "커밋 안 된 값을 읽나",
+      {
+       "t": "아니다",
+       "tone": "ok"
+      },
+      {
+       "t": "아니다",
+       "tone": "ok"
+      },
+      {
+       "t": "아니다",
+       "tone": "ok"
+      },
+      {
+       "t": "읽는다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "어느 시점의 값인가",
+      "row를 읽는 순간",
+      "문장을 시작할 때",
+      "트랜잭션을 시작할 때",
+      {
+       "t": "뒤섞인다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "코드 수정",
+      {
+       "t": "없다",
+       "tone": "ok"
+      },
+      {
+       "t": "거의 없다",
+       "tone": "ok"
+      },
+      {
+       "t": "격리 수준 지정, 재시도",
+       "tone": "warn"
+      },
+      {
+       "t": "쿼리마다 hint",
+       "tone": "warn"
+      }
+     ],
+     [
+      "더 드는 것",
+      "기다리는 시간",
+      {
+       "t": "version store",
+       "tone": "warn"
+      },
+      {
+       "t": "version store",
+       "tone": "warn"
+      },
+      {
+       "t": "틀린 결과",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Lock을 먼저 보고, 다음에 실행 계획을 본다",
+   "body": [
+    "- **Blocking**: 기본 `READ COMMITTED`는 읽기도 Lock을 잡아서 쓰기에 막힌다.\n- **RCSI**: 읽기가 row version을 보게 한다. 쓰기끼리는 여전히 막는다.\n- **NOLOCK**: dirty read뿐 아니라 빠진 row, 두 번 읽은 row까지 나온다.\n- **Lock Escalation**: 큰 수정은 5,000개보다 작게 나눠 커밋한다.\n- **Implicit Conversion**: JDBC의 `nvarchar` 파라미터와 `varchar` column을 맞춘다.\n- **Parameter Sniffing**: 값마다 row 수가 크게 다르면 계획 하나로는 모자란다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"NOLOCK을 붙였습니다\"가 아니라 \"누가 막는지 보고 RCSI를 켰고, 읽고 판단하는 코드를 고쳤습니다\"까지 말한다."
+   },
+   "changes": [
+    "~ 주문 조회 8초 → 30ms"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "app",
+     "pill": "varchar 파라미터",
+     "tone": "ok"
+    },
+    {
+     "id": "batch",
+     "pill": "1,000 row씩",
+     "tone": "ok"
+    },
+    {
+     "id": "db",
+     "pill": "RCSI ON",
+     "tone": "ok"
+    },
+    "ver"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    "batch>db",
+    "db>ver"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db",
+      "ver"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "batch",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}

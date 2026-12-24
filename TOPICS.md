@@ -81,7 +81,7 @@
 - [x] Elasticsearch
 - [x] PostgreSQL
 - [x] MySQL
-- [ ] SQL Server
+- [x] SQL Server
 - [ ] 벡터 DB (Chroma)
 - [ ] 그래프 DB (Neo4j, ArangoDB)
 - [ ] BigQuery

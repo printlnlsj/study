@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [SQL Server](entities/sql-server.md) 기술 레슨과 전체 정리.
 * **Creation** [Git과 GitHub Actions](entities/github-actions.md) 기술 레슨과 전체 정리.
 * **Creation** [nginx](entities/nginx.md) 기술 레슨과 전체 정리.
 * **Creation** [Docker](entities/docker.md) 기술 레슨과 전체 정리.
