@@ -33,7 +33,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 # 데이터베이스
 
-* [Redis](entities/redis.md) - 여러 서버가 함께 보는 메모리 저장소 Redis의 자료형과 수명, 값이 사라지는 경쟁 상황, 꺼지거나 가득 찼을 때 벌어지는 일.
+* [Redis](entities/redis.md) - 여러 서버가 함께 쓰는 in-memory data store. Data Type과 TTL, Lost Update와 atomic command, Persistence, Eviction, Replication까지.
 * [Elasticsearch](entities/elasticsearch.md) - 글을 단어로 쪼개 찾는 검색 엔진 Elasticsearch의 샤드와 매핑, 저장한 글이 1초 뒤에 보이는 이유, 깊은 페이지가 느린 이유.
 
 # AI·데이터 도구
