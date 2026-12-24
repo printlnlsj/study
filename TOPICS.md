@@ -52,7 +52,7 @@
 - [x] Java
 - [x] Python
 - [ ] SQL
-- [ ] JavaScript
+- [x] JavaScript
 - [ ] TypeScript
 
 ### 백엔드
