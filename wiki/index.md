@@ -24,7 +24,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 
 * [SSO와 SAML](concepts/saml-sso.md) - 한 번 로그인해 여러 서비스를 쓰는 SSO가 SAML로 동작하는 순서와, Assertion 검증, SameSite 쿠키, 인증서 교체, OIDC와의 비교까지.
 * [RBAC](concepts/rbac.md) - 사용자와 Permission 사이에 Role을 두는 RBAC의 원리, 서버의 인가 검증 위치, IDOR/BOLA, 권한 revoke와 캐시, ABAC·ReBAC와의 비교까지.
-* [의존성 취약점 관리](concepts/dependency-security.md) - 앱에 들어온 남의 코드에서 취약점을 찾아 배포를 막고, 버전 올리기부터 예외 처리까지 순서대로 고치는 방법.
+* [의존성 취약점 관리](concepts/dependency-security.md) - transitive dependency의 취약점을 SCA와 CI gate로 찾아 upgrade, overrides, allowlist 순서로 고치고, 공급망 공격을 cooldown과 provenance로 막는 방법.
 
 # 언어
 

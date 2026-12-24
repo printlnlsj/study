@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Update** [의존성 취약점 관리](concepts/dependency-security.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [RBAC](concepts/rbac.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Update** [SSO와 SAML](concepts/saml-sso.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.
 * **Creation** [임베딩 모델](entities/embedding-models.md) 기술 레슨과 전체 정리.
