@@ -1,0 +1,980 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "pts",
+   "label": "그리는 점 (예시)",
+   "unit": "개"
+  },
+  {
+   "id": "inst",
+   "label": "남아 있는 instance (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청 · 호출"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "그리기"
+  }
+ ],
+ "goals": [
+  {
+   "text": "option 객체로 차트를 선언하는 방식을 설명한다",
+   "step": 1
+  },
+  {
+   "text": "dataset과 encode로 데이터와 모양을 나눈다",
+   "step": 2
+  },
+  {
+   "text": "merge, `replaceMerge`, `notMerge`를 구분해 고른다",
+   "step": 4
+  },
+  {
+   "text": "sampling, large, progressive가 각각 무엇을 줄이는지 말한다",
+   "step": 7
+  },
+  {
+   "text": "resize와 dispose를 빠뜨리면 생기는 일을 설명한다",
+   "step": 9
+  },
+  {
+   "text": "React Component로 안전하게 감싼다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "data": {
+   "type": "card",
+   "x": 0,
+   "y": 0,
+   "title": "주문 데이터",
+   "lines": [
+    "1월 · 120건",
+    "2월 · 200건",
+    "3월 · 150건"
+   ]
+  },
+  "opt": {
+   "type": "card",
+   "x": 4.4,
+   "y": 0,
+   "title": "option",
+   "lines": [
+    "xAxis: category",
+    "series: bar",
+    "tooltip: {}"
+   ]
+  },
+  "ec": {
+   "type": "block",
+   "color": "indigo",
+   "x": 8.6,
+   "y": 0,
+   "label": "ECharts",
+   "sub": "setOption(option)"
+  },
+  "cv": {
+   "type": "block",
+   "color": "teal",
+   "x": 12.6,
+   "y": 0,
+   "label": "Canvas",
+   "sub": "화면"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 0,
+   "y": 0,
+   "label": "DB",
+   "sub": "주문 100만 건"
+  },
+  "api": {
+   "type": "block",
+   "color": "indigo",
+   "x": 4.2,
+   "y": 0,
+   "label": "Server",
+   "sub": "구간마다 GROUP BY"
+  },
+  "chart": {
+   "type": "device",
+   "x": 8.4,
+   "y": 0,
+   "label": "차트",
+   "sub": "ECharts"
+  },
+  "user": {
+   "type": "crowd",
+   "x": 12.4,
+   "y": 0,
+   "label": "사용자",
+   "sub": "dataZoom으로 확대"
+  },
+  "q": {
+   "type": "card",
+   "x": 6.3,
+   "y": -4.2,
+   "title": "확대한 구간만 다시 요청",
+   "lines": [
+    "from=2026-12-01",
+    "to=2026-12-07",
+    "interval=1h"
+   ]
+  },
+  "comp": {
+   "type": "block",
+   "color": "sky",
+   "x": 0,
+   "y": 0,
+   "label": "화면 Component",
+   "sub": "option을 만든다"
+  },
+  "inst": {
+   "type": "block",
+   "color": "indigo",
+   "x": 4.6,
+   "y": 0,
+   "label": "instance",
+   "sub": "setOption · resize"
+  },
+  "box": {
+   "type": "block",
+   "color": "teal",
+   "x": 9.2,
+   "y": 0,
+   "label": "<div>",
+   "sub": "높이가 있어야 한다"
+  },
+  "ro": {
+   "type": "block",
+   "color": "amber",
+   "x": 9.2,
+   "y": 4.2,
+   "label": "ResizeObserver",
+   "sub": "크기 변화"
+  },
+  "end": {
+   "type": "block",
+   "color": "slate",
+   "x": 4.6,
+   "y": 4.2,
+   "label": "dispose()",
+   "sub": "화면이 사라질 때"
+  }
+ },
+ "steps": [
+  {
+   "short": "option 객체",
+   "chapter": "background",
+   "title": "ECharts는 option 객체 하나로 차트를 선언한다",
+   "body": [
+    "**Apache ECharts**는 브라우저에 차트를 그리는 JavaScript 라이브러리다. \"선을 여기서 저기로 그어라\"라고 명령하지 않는다. 축, 데이터, 모양을 적은 **option** 객체를 `setOption()`에 넘기면 ECharts가 그린다.[^api]",
+    "option의 중심은 **series**다. series는 데이터 한 벌과 그것을 그리는 모양(`bar`, `line`, `pie`)을 묶은 것이다. 축은 `xAxis`와 `yAxis`, 마우스를 올리면 나오는 설명은 `tooltip`이 맡는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "option은 평범한 객체다. 그래서 서버가 만들어 주거나, 함수로 만들어 test하거나, 저장했다가 다시 그릴 수 있다."
+   },
+   "changes": [
+    "+ option",
+    "+ series"
+   ],
+   "show": [
+    "data",
+    "opt",
+    "ec",
+    "cv"
+   ],
+   "links": [
+    "data>opt",
+    "opt>ec",
+    "ec>cv"
+   ],
+   "flows": [
+    {
+     "route": [
+      "data",
+      "opt",
+      "ec"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "ec",
+      "cv"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "dataset과 encode",
+   "chapter": "solution",
+   "title": "dataset과 encode는 데이터와 모양을 나눈다",
+   "body": [
+    "series마다 `data`를 넣으면 API 응답을 배열 여러 개로 쪼개야 한다. **dataset**은 데이터를 table 모양 그대로 한 번만 두는 곳이다. **encode**는 어느 컬럼을 x축, y축, tooltip에 쓸지 정하는 mapping이다.[^dataset]",
+    "데이터가 바뀌면 `dataset`만 새로 넣는다. 축과 series 설정은 그대로 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`encode`의 컬럼 이름을 잘못 쓰면 오류 없이 **빈 차트**가 나온다. 축은 보이는데 막대가 없으면 이름의 오타부터 본다."
+   },
+   "changes": [
+    "+ dataset",
+    "+ encode"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "series마다 data",
+      "tone": "warn",
+      "code": "const rows = [\n  { month: \"1월\", paid: 10, canceled: 1 },\n  { month: \"2월\", paid: 20, canceled: 2 },\n];\n\nchart.setOption({\n  xAxis: { type: \"category\", data: rows.map((r) => r.month) },\n  yAxis: {},\n  series: [\n    { name: \"주문\", type: \"bar\", data: rows.map((r) => r.paid) },\n    { name: \"취소\", type: \"line\", data: rows.map((r) => r.canceled) },\n  ],\n});",
+      "notes": [
+       {
+        "line": 7,
+        "tone": "warn",
+        "text": "축과 series의 순서가 어긋나면 값이 다른 달에 그려진다."
+       }
+      ]
+     },
+     {
+      "name": "dataset과 encode",
+      "tone": "ok",
+      "code": "chart.setOption({\n  dataset: { source: rows },\n  xAxis: { type: \"category\" },\n  yAxis: {},\n  series: [\n    { name: \"주문\", type: \"bar\", encode: { x: \"month\", y: \"paid\" } },\n    { name: \"취소\", type: \"line\", encode: { x: \"month\", y: \"canceled\" } },\n  ],\n});\n\n// 데이터만 바꾼다\nchart.setOption({\n  dataset: { source: [{ month: \"3월\", paid: 7, canceled: 1 }] },\n});",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "API 응답을 그대로 넣는다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "컬럼 이름으로 잇는다."
+       }
+      ],
+      "out": "x축: 1월, 2월 → 3월\n계열: 주문, 취소 (그대로)",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "setOption 퀴즈",
+   "chapter": "problem",
+   "title": "series를 하나만 넣어 다시 부르기",
+   "body": [
+    "주문과 취소를 함께 보여주는 차트가 있다. 사용자가 \"취소 숨기기\"를 눌러서, 주문만 담은 option으로 `setOption()`을 다시 불렀다.",
+    "`setOption()`은 처음 그릴 때도, 값을 바꿀 때도 쓰는 함수다.[^inst]"
+   ],
+   "changes": [
+    "~ series 2개 → 1개를 넘김"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "차트에 무엇이 보일까?",
+    "code": "chart.setOption({\n  xAxis: { data: [\"1월\", \"2월\", \"3월\"] }, yAxis: {},\n  series: [\n    { name: \"주문\", type: \"bar\", data: [10, 20, 30] },\n    { name: \"취소\", type: \"bar\", data: [1, 2, 3] },\n  ],\n});\n\nchart.setOption({\n  series: [{ name: \"주문\", type: \"bar\", data: [11, 21, 31] }],\n});",
+    "options": [
+     {
+      "t": "주문만 보인다. 넘긴 series가 하나니까",
+      "why": "React의 state처럼 통째로 바뀐다고 생각하기 쉽다. `setOption()`의 기본은 교체가 아니라 **merge**다."
+     },
+     {
+      "t": "새 값의 주문과, 옛 값의 취소가 함께 보인다",
+      "ok": true,
+      "why": "기본인 Normal Merge는 있던 component를 **지우지 않는다**. 더하거나 고치기만 한다. `series: []`를 넘겨도 둘 다 남는다. 지우려면 다음 단계의 옵션이 필요하다."
+     },
+     {
+      "t": "xAxis를 안 넘겨서 오류가 난다",
+      "why": "merge라서 앞에서 넣은 xAxis가 그대로 쓰인다. 이 오류는 `notMerge: true`로 일부만 넘겼을 때 난다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "merge 방식",
+   "chapter": "technique",
+   "title": "replaceMerge와 notMerge는 지울 범위가 다르다",
+   "body": [
+    "**replaceMerge**는 이름을 적은 종류만 교체한다. `[\"series\"]`라고 쓰면 새 option에 같은 `id`가 없는 series가 지워지고, 축과 확대 상태는 남는다. **notMerge**는 있던 것을 모두 지우고 새 option으로 다시 만든다.[^inst]",
+    "`notMerge: true`는 가장 단순하지만 option **전체**를 넘겨야 한다. 사용자가 끈 legend와 확대한 구간도 처음으로 돌아간다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "series가 늘었다 줄었다 하면 `id`를 붙인다. `id`가 같으면 같은 series로 보고 이어서 움직인다. merge에서 `id`와 `name`이 모두 없으면 순서로 짝을 지어서 엉뚱한 series의 설정을 물려받는다."
+   },
+   "changes": [
+    "+ replaceMerge",
+    "+ notMerge"
+   ],
+   "view": {
+    "type": "code",
+    "title": "주문과 취소가 있는 차트에 주문만 넘긴 결과",
+    "files": [
+     {
+      "name": "기본 (merge)",
+      "tone": "warn",
+      "code": "chart.setOption({ series: [order] });",
+      "out": "series: 주문, 취소   ← 취소가 남는다\nxAxis: 1월, 2월, 3월",
+      "outTone": "bad"
+     },
+     {
+      "name": "replaceMerge",
+      "tone": "ok",
+      "code": "chart.setOption(\n  { series: [order] },\n  { replaceMerge: [\"series\"] },\n);",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "series만 교체한다. 나머지는 merge다."
+       }
+      ],
+      "out": "series: 주문\nxAxis: 1월, 2월, 3월\n끈 legend와 확대 구간: 그대로",
+      "outTone": "ok"
+     },
+     {
+      "name": "notMerge",
+      "tone": "info",
+      "code": "chart.setOption(\n  { ...fullOption, series: [order] },\n  { notMerge: true },\n);",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "일부만 넘기면 `xAxis \"0\" not found` 오류가 난다."
+       }
+      ],
+      "out": "series: 주문\n끈 legend와 확대 구간: 처음으로 돌아감",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "renderer",
+   "chapter": "technique",
+   "title": "Canvas와 SVG renderer는 점의 수로 고른다",
+   "body": [
+    "**renderer**는 화면에 실제로 그리는 부분이다. **Canvas**는 그림판 하나에 픽셀을 칠한다. **SVG**는 막대와 점마다 DOM 요소를 만든다. ECharts는 option을 바꾸지 않고 둘 중 하나를 고를 수 있다.[^renderer]",
+    "점이 많으면 Canvas가 낫다. 요소를 1만 개 만들지 않아도 되기 때문이다. 점이 적고 확대나 인쇄가 필요하면 SVG가 선명하다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "공식 문서는 데이터가 1,000개를 넘으면 Canvas를 권한다. 경험에서 나온 값이라고 적혀 있으니, 애매하면 실제 화면에서 둘 다 재 본다."
+   },
+   "changes": [
+    "+ renderer 선택"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Canvas (기본값)",
+     "SVG"
+    ],
+    "rows": [
+     [
+      "그리는 방식",
+      "픽셀을 칠한다",
+      "요소를 만든다"
+     ],
+     [
+      "점이 많을 때",
+      {
+       "t": "강하다",
+       "tone": "ok"
+      },
+      {
+       "t": "DOM이 커져 느리다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "확대와 인쇄",
+      {
+       "t": "흐려진다. `devicePixelRatio`로 보완",
+       "tone": "warn"
+      },
+      {
+       "t": "선명하다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "메모리",
+      {
+       "t": "차트마다 픽셀 버퍼를 든다",
+       "tone": "warn"
+      },
+      {
+       "t": "적다. 작은 차트를 많이 띄울 때 유리",
+       "tone": "ok"
+      }
+     ],
+     [
+      "서버에서 그리기",
+      "별도 Canvas 구현이 필요하다",
+      {
+       "t": "의존성 없이 문자열로 나온다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "켜는 법",
+      "`init(dom)`",
+      {
+       "t": "`init(dom, null, { renderer: \"svg\" })`"
+      }
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "점이 많을 때",
+   "chapter": "problem",
+   "title": "화면의 px보다 많은 점은 겹쳐서 보이지 않는다",
+   "body": [
+    "센서 값이나 접속 기록은 금방 10만 건이 된다. 그런데 차트의 폭은 600px쯤이다. 한 px 안에 점이 167개씩 들어간다. 다 그려도 사람 눈에는 뭉친 선 하나로 보이고, 브라우저만 느려진다.",
+    "그래서 큰 데이터의 첫 번째 질문은 \"어떻게 빨리 그리나\"가 아니다. **\"이 폭에 몇 개가 필요한가\"**다. 값을 움직여 보자."
+   ],
+   "changes": [
+    "+ 10만 건"
+   ],
+   "metrics": {
+    "pts": {
+     "v": 100000,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "title": "line 차트에서 그려야 하는 점",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "데이터",
+      "values": [
+       100,
+       1000,
+       10000,
+       100000,
+       1000000
+      ],
+      "value": 100000,
+      "unit": "건"
+     },
+     {
+      "id": "w",
+      "label": "차트 폭",
+      "min": 300,
+      "max": 1500,
+      "step": 100,
+      "value": 600,
+      "unit": "px"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "1px에 겹치는 점",
+      "expr": "n/w",
+      "unit": "개",
+      "max": "n/w",
+      "warn": 2,
+      "bad": 20,
+      "digits": 1
+     },
+     {
+      "label": "sampling 없이 그리는 점",
+      "expr": "n",
+      "unit": "개",
+      "max": "n",
+      "warn": 3000,
+      "bad": 50000,
+      "digits": 0
+     },
+     {
+      "label": "sampling을 켰을 때",
+      "expr": "min(n,w)",
+      "unit": "개",
+      "max": "n",
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "n <= w",
+      "tone": "info",
+      "text": "점이 px보다 적다. sampling이 할 일이 없다. 그대로 그린다."
+     },
+     {
+      "if": "n >= 1000000",
+      "tone": "bad",
+      "text": "그리는 것보다 **받아 오는 것**이 먼저 문제다. 100만 건의 JSON은 수십 MB다. 서버에서 줄여야 한다."
+     },
+     {
+      "tone": "warn",
+      "text": "점이 px보다 많다. 줄여서 그려도 눈에 보이는 모양은 거의 같다."
+     }
+    ],
+    "note": "1px에 점 하나를 남긴다고 본 값이다. 실제로 폭 600px에 10만 건을 `lttb`로 그리면 600개가 남았다."
+   }
+  },
+  {
+   "short": "sampling, large",
+   "chapter": "solution",
+   "title": "sampling, large, progressive는 줄이는 것이 다르다",
+   "body": [
+    "**sampling**은 line 차트의 점을 px 수에 맞게 솎는 옵션이다. 무엇을 남길지에 따라 결과가 달라진다. 10만 건 가운데 하나만 186.44로 튀게 만들고 돌려 보면, `average`는 그 값을 166으로 깎는다.[^line] `sampling`이 없어도 앞 점과 거의 같은 자리의 점은 건너뛰어 11,226개만 그렸다.",
+    "**large**는 점마다 모양을 따로 만들지 않고 한 덩어리로 그린다. **progressive**는 여러 frame에 나눠 그려서 화면이 멈추지 않게 한다.[^option]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "장애 감시 차트에 `average`를 쓰면 순간 치솟은 값이 사라진다. 튀는 값이 중요하면 `lttb`, `minmax`, `max`를 쓴다."
+   },
+   "changes": [
+    "+ sampling",
+    "~ 그리는 점 100,000 → 600"
+   ],
+   "metrics": {
+    "pts": {
+     "v": 600,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "최댓값이 186.44인 10만 건을 폭 600px에 그린 결과",
+    "head": [
+     "옵션",
+     "그린 점",
+     "화면의 가장 큰 값",
+     "알맞은 곳"
+    ],
+    "rows": [
+     [
+      "`sampling` 없음",
+      "11,226",
+      {
+       "t": "186.4",
+       "tone": "ok"
+      },
+      "점이 적을 때"
+     ],
+     [
+      "`\"lttb\"`",
+      "600",
+      {
+       "t": "186.4",
+       "tone": "ok"
+      },
+      {
+       "t": "모양을 살린 추세. 기본 선택",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`\"minmax\"`",
+      "1,100",
+      {
+       "t": "186.4",
+       "tone": "ok"
+      },
+      "튀는 값을 놓치면 안 될 때"
+     ],
+     [
+      "`\"average\"`",
+      "599",
+      {
+       "t": "166.2",
+       "tone": "bad"
+      },
+      "흐름만 볼 때"
+     ],
+     [
+      "`large: true`",
+      "모두",
+      "모두",
+      "scatter, bar. 점마다 다른 스타일을 줄 수 없다"
+     ],
+     [
+      "`progressive`",
+      "모두",
+      "모두",
+      "첫 화면이 멈출 때. 나눠 그린다"
+     ]
+    ],
+    "pick": 1
+   }
+  },
+  {
+   "short": "서버 집계",
+   "chapter": "solution",
+   "title": "데이터가 더 크면 서버에서 집계하고 dataZoom으로 좁힌다",
+   "body": [
+    "sampling은 이미 받은 데이터를 솎는다. 100만 건을 받아 오는 시간은 그대로다. 그래서 서버가 시간 구간마다 묶어서(`GROUP BY`) 화면에 필요한 만큼만 보낸다.",
+    "**dataZoom**은 축의 일부 구간만 확대해 보는 component다. 사용자가 좁히면 `datazoom` event로 그 구간을 받아, 더 촘촘한 데이터를 다시 요청한다.[^option]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`datazoom` event는 드래그하는 동안 계속 온다. 멈춘 뒤 한 번만 요청하도록 debounce를 두고, 앞 요청은 취소한다. 평균만 보내지 말고 최댓값도 함께 보내면 튀는 값을 놓치지 않는다."
+   },
+   "changes": [
+    "+ 서버 집계",
+    "+ dataZoom"
+   ],
+   "show": [
+    "db",
+    "api",
+    "chart",
+    "user",
+    {
+     "id": "q"
+    }
+   ],
+   "links": [
+    "user>chart",
+    "chart>api",
+    "api>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "user",
+      "chart"
+     ],
+     "kind": "request",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "chart",
+      "api",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "resize와 dispose",
+   "chapter": "problem",
+   "title": "ECharts instance는 스스로 크기를 바꾸거나 사라지지 않는다",
+   "body": [
+    "`echarts.init(dom)`은 `<div>`의 크기를 한 번 재고 **instance**를 만든다. 나중에 `<div>`가 커져도 차트는 그대로다. `chart.resize()`를 불러야 한다.[^size]",
+    "`<div>`를 지워도 instance는 남는다. ECharts가 목록에 들고 있기 때문이다. 데이터와 event handler까지 함께 남아서 **memory leak**이 된다. `chart.dispose()`로 없앤다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "숨은 탭 안에서 `init()`을 부르면 크기가 0이라 차트가 안 보인다. `Can't get DOM width or height` 경고가 그 신호다. 탭을 연 뒤에 만들거나 `resize()`를 부른다."
+   },
+   "changes": [
+    "+ resize()",
+    "+ dispose()"
+   ],
+   "metrics": {
+    "inst": {
+     "v": 5,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "title": "탭을 열고 닫을 때",
+    "actors": [
+     "화면",
+     {
+      "t": "ECharts",
+      "tone": "info"
+     },
+     "<div>"
+    ],
+    "messages": [
+     {
+      "from": "화면",
+      "to": "ECharts",
+      "text": "`init(div)`"
+     },
+     {
+      "from": "ECharts",
+      "to": "<div>",
+      "text": "크기를 한 번 잰다 (600 × 400)"
+     },
+     {
+      "at": "<div>",
+      "text": "창이 넓어져 900px가 됐다",
+      "tone": "warn"
+     },
+     {
+      "at": "ECharts",
+      "text": "모른다. 600px로 남는다",
+      "tone": "bad"
+     },
+     {
+      "from": "화면",
+      "to": "ECharts",
+      "text": "`resize()`",
+      "tone": "ok"
+     },
+     {
+      "gap": "탭을 닫는다"
+     },
+     {
+      "from": "화면",
+      "to": "<div>",
+      "text": "요소를 지운다"
+     },
+     {
+      "at": "ECharts",
+      "text": "instance와 데이터가 남는다",
+      "tone": "bad"
+     },
+     {
+      "from": "화면",
+      "to": "ECharts",
+      "text": "`dispose()`를 불러야 사라진다",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "React에서 쓰기",
+   "chapter": "technique",
+   "title": "React에서는 init과 setOption의 Effect를 나눈다",
+   "body": [
+    "React는 `<div>`만 만들고 그 안은 ECharts에게 맡긴다. Effect를 둘로 나눈다. 하나는 화면에 나타날 때 `init()`하고 사라질 때 `dispose()`한다. 다른 하나는 `option`이 바뀔 때 `setOption()`한다.",
+    "하나로 합치면 값이 바뀔 때마다 차트를 부수고 새로 만든다. 깜빡이고, 애니메이션이 처음부터 다시 돈다. Effect는 [React](react.md) 레슨에서 다룬다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`option`은 `useMemo`로 만든다. render마다 새 객체면 부모가 바뀔 때마다 `setOption()`이 돈다. 직접 감싸기 싫으면 `echarts-for-react`가 같은 일을 해 준다.[^efr]"
+   },
+   "changes": [
+    "+ cleanup",
+    "~ 남은 instance 5 → 0"
+   ],
+   "metrics": {
+    "inst": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "title": "차트 화면을 다섯 번 열고 닫은 뒤 남은 instance",
+    "files": [
+     {
+      "name": "cleanup 없음",
+      "tone": "bad",
+      "code": "useEffect(() => {\n  const chart = echarts.init(box.current);\n  chart.setOption(option);\n}, [option]);",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "`option`이 바뀔 때마다 같은 `<div>`에 다시 `init()`한다. `There is a chart instance already initialized on the dom.` 경고가 나온다."
+       }
+      ],
+      "out": "init 5번, dispose 0번 → 남은 instance 5개",
+      "outTone": "bad"
+     },
+     {
+      "name": "Effect 둘",
+      "tone": "ok",
+      "code": "function Chart({ option }) {\n  const box = useRef(null);\n  const chart = useRef(null);\n\n  useEffect(() => {\n    const c = echarts.init(box.current);\n    chart.current = c;\n    const ro = new ResizeObserver(() => c.resize());\n    ro.observe(box.current);\n    return () => {\n      ro.disconnect();\n      c.dispose();\n    };\n  }, []);\n\n  useEffect(() => {\n    chart.current.setOption(option, { notMerge: true });\n  }, [option]);\n\n  return <div ref={box} style={{ height: 320 }} />;\n}",
+      "notes": [
+       {
+        "line": 8,
+        "tone": "ok",
+        "text": "창이 아니라 `<div>`의 크기를 본다. 사이드바를 접어도 맞춰진다."
+       },
+       {
+        "line": 12,
+        "tone": "ok",
+        "text": "화면에서 사라질 때 함께 없앤다."
+       },
+       {
+        "line": 17,
+        "tone": "info",
+        "text": "option 전체를 받으니 `notMerge`가 맞다. 확대 상태를 지키려면 `replaceMerge`로 바꾼다."
+       }
+      ],
+      "out": "init 5번, dispose 5번 → 남은 instance 0개",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "library 고르기",
+   "chapter": "tradeoff",
+   "title": "ECharts가 늘 답은 아니다",
+   "body": [
+    "ECharts는 종류가 많고 큰 데이터에 강하다. 대신 크다. 통째로 import하면 gzip으로 약 379KB다. 막대와 선만 골라 import해도 약 184KB다. 숫자 몇 개를 막대로 보여주는 화면이라면 과하다.",
+    "모양을 세밀하게 바꾸는 방식도 다르다. ECharts는 정해진 option 안에서 고친다. option에 없는 모양은 custom series로 직접 그려야 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "한 서비스에서 차트 library를 둘 이상 쓰면 색, tooltip, 글꼴이 화면마다 달라진다. 하나를 정하고 공통 Component로 감싼다."
+   },
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "차트가 몇 종류나 필요한가?",
+      "options": [
+       [
+        "막대, 선, 원 정도",
+        "b"
+       ],
+       [
+        "heatmap, 지도, sankey까지 다양하게",
+        "c"
+       ],
+       [
+        "세상에 없는 모양을 직접 디자인한다",
+        "d3"
+       ]
+      ]
+     },
+     "b": {
+      "q": "점이 수천 개를 넘거나, 확대와 연동이 필요한가?",
+      "options": [
+       [
+        "그렇다",
+        "ec"
+       ],
+       [
+        "아니다. React 화면의 작은 차트다",
+        "rc"
+       ],
+       [
+        "아니다. React가 아니다",
+        "cj"
+       ]
+      ]
+     },
+     "c": {
+      "q": "누가 만들고 어디서 보나?",
+      "options": [
+       [
+        "웹 서비스의 화면",
+        "ec"
+       ],
+       [
+        "Python으로 분석하는 사람",
+        "pl"
+       ]
+      ]
+     },
+     "ec": {
+      "result": "ECharts",
+      "why": "종류가 많고 Canvas로 큰 데이터를 그린다. 쓰는 것만 import해서 크기를 줄인다.",
+      "tone": "ok"
+     },
+     "rc": {
+      "result": "Recharts",
+      "why": "차트를 JSX로 조립한다. SVG라서 점이 많아지면 느려진다.",
+      "tone": "info"
+     },
+     "cj": {
+      "result": "Chart.js",
+      "why": "기본 차트만 필요하면 가볍고 배우기 쉽다.",
+      "tone": "info"
+     },
+     "d3": {
+      "result": "D3",
+      "why": "차트 library가 아니라 차트를 만드는 도구 모음이다. 자유로운 만큼 축과 tooltip도 직접 만든다.",
+      "tone": "warn"
+     },
+     "pl": {
+      "result": "Plotly",
+      "why": "Python 코드로 만들고 확대와 3D가 바로 된다. Streamlit과 잘 맞는다.",
+      "tone": "info"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "option을 넘기고, 크기를 맞추고, 끝나면 dispose한다",
+   "body": [
+    "화면은 데이터로 option을 만든다. instance는 `setOption()`으로 그린다. 지워야 할 series가 있으면 `replaceMerge`나 `notMerge`를 쓴다. `<div>`의 크기가 바뀌면 `resize()`, 화면이 사라지면 `dispose()`를 부른다.",
+    "데이터가 많으면 순서가 있다. 서버에서 집계해 받는 양을 줄인다. 그래도 많으면 `sampling`으로 그리는 양을 줄인다. 마지막이 `large`와 `progressive`다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "차트가 이상할 때 보는 순서: `<div>`의 높이가 0인가 → 옛 series가 merge로 남았나 → `encode`의 컬럼 이름이 맞나 → 필요한 component를 import했나."
+   },
+   "show": [
+    "comp",
+    "inst",
+    "box",
+    "ro",
+    "end"
+   ],
+   "links": [
+    "comp>inst",
+    "inst>box",
+    {
+     "from": "box",
+     "to": "ro"
+    },
+    {
+     "from": "ro",
+     "to": "inst",
+     "bend": "y",
+     "label": "resize",
+     "dashed": true
+    },
+    {
+     "from": "inst",
+     "to": "end",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "comp",
+      "inst",
+      "box"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "ro",
+      "inst"
+     ],
+     "kind": "request",
+     "rate": 0.5,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

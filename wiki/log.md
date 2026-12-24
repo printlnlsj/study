@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Apache ECharts](entities/echarts.md) 기술 레슨과 전체 정리.
 * **Creation** [jQuery와 Tabulator](entities/jquery-tabulator.md) 기술 레슨과 전체 정리.
 * **Creation** [Vitest와 Testing Library](entities/vitest-testing-library.md) 기술 레슨과 전체 정리.
 * **Creation** [Apache Superset](entities/superset.md) 기술 레슨과 전체 정리.

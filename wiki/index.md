@@ -73,6 +73,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Vite](entities/vite.md) - 개발할 때는 native ESM으로 묶지 않고 바로 뜨고, 배포할 때는 Rolldown으로 묶는 프런트엔드 build 도구. HMR, chunk와 hash 파일명, 배포 뒤 옛 chunk 오류, VITE_ 환경 변수까지.
 * [Vitest와 Testing Library](entities/vitest-testing-library.md) - 화면을 사용자처럼 테스트하는 도구 묶음. getByRole과 user-event, findBy와 act 경고, MSW, vi.mock hoisting, jsdom과 Browser Mode, E2E 나누기까지.
 * [jQuery와 Tabulator](entities/jquery-tabulator.md) - 서버가 그린 업무 화면을 유지하고 옮기는 데 필요한 것. event delegation, .html()과 XSS, jQuery 4, Tabulator의 virtual DOM과 remote pagination, React로 점진적 이전까지.
+* [Apache ECharts](entities/echarts.md) - option 객체로 차트를 선언하는 JavaScript 라이브러리. setOption의 merge, dataset과 encode, Canvas와 SVG, sampling, resize와 dispose, React에서 쓰기, ECharts 6까지.
 * [웹 스프레드시트 (Univer, ExcelJS)](entities/univer.md) - 브라우저에서 Excel처럼 편집하게 만드는 방법. Canvas rendering, snapshot과 Mutation, Formula engine, xlsx 변환과 손실, 저장과 동시 편집, 라이선스 경계까지.
 
 # AI·데이터 도구
