@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Vitest와 Testing Library](entities/vitest-testing-library.md) 기술 레슨과 전체 정리.
 * **Creation** [Apache Superset](entities/superset.md) 기술 레슨과 전체 정리.
 * **Creation** [OpenTelemetry와 LLM Observability](entities/opentelemetry.md) 기술 레슨과 전체 정리.
 * **Creation** [벡터 DB](entities/vector-db.md) 기술 레슨과 전체 정리.

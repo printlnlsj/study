@@ -1,0 +1,921 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청 · 실행"
+  },
+  {
+   "kind": "response",
+   "label": "응답 · 결과"
+  },
+  {
+   "kind": "cache",
+   "label": "MSW가 만든 응답"
+  },
+  {
+   "kind": "fail",
+   "label": "나가지 않는 요청"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Vitest, jsdom, Testing Library가 각각 맡은 일을 말한다",
+   "step": 1
+  },
+  {
+   "text": "구현이 아니라 사용자가 보는 것을 테스트하는 이유를 설명한다",
+   "step": 2
+  },
+  {
+   "text": "query 우선순위에 따라 getByRole부터 고른다",
+   "step": 3
+  },
+  {
+   "text": "getBy, queryBy, findBy를 상황에 맞게 쓰고 act 경고의 원인을 말한다",
+   "step": 6
+  },
+  {
+   "text": "fetch 대신 network 경계를 MSW로 mock하는 이유를 설명한다",
+   "step": 10
+  },
+  {
+   "text": "jsdom, Browser Mode, Playwright에 테스트를 나눈다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "vt": {
+   "type": "block",
+   "color": "teal",
+   "x": 0,
+   "y": 0,
+   "label": "Vitest",
+   "sub": "test runner"
+  },
+  "file": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.6,
+   "y": 0,
+   "label": "cart.test.jsx",
+   "sub": "worker 안에서 실행"
+  },
+  "rtl": {
+   "type": "block",
+   "color": "coral",
+   "x": 7.2,
+   "y": 0,
+   "label": "Testing Library",
+   "sub": "render · query"
+  },
+  "dom": {
+   "type": "zone",
+   "color": "sky",
+   "x": 11,
+   "y": 0,
+   "w": 3.4,
+   "d": 3.4,
+   "label": "jsdom"
+  },
+  "cart": {
+   "type": "block",
+   "color": "amber",
+   "x": 11,
+   "y": 0,
+   "label": "<Cart />",
+   "sub": "document 안"
+  },
+  "real": {
+   "type": "device",
+   "x": 7.2,
+   "y": 4.6,
+   "label": "실제 브라우저",
+   "sub": "쓰지 않는다"
+  },
+  "comp": {
+   "type": "block",
+   "color": "amber",
+   "x": 0,
+   "y": 0,
+   "label": "<Products />"
+  },
+  "fetch": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.6,
+   "y": 0,
+   "label": "fetch",
+   "sub": "진짜 함수 그대로"
+  },
+  "msw": {
+   "type": "block",
+   "color": "coral",
+   "x": 7.2,
+   "y": 0,
+   "label": "MSW",
+   "sub": "setupServer"
+  },
+  "api": {
+   "type": "block",
+   "color": "slate",
+   "x": 11,
+   "y": 0,
+   "label": "실제 API",
+   "sub": "호출되지 않는다"
+  },
+  "hs": {
+   "type": "card",
+   "x": 9.6,
+   "y": -4.2,
+   "title": "handlers",
+   "lines": [
+    "GET /api/products → 200, 상품 2건",
+    "server.use(…) → 이 테스트만 500",
+    "없는 URL → error"
+   ]
+  },
+  "pr": {
+   "type": "device",
+   "x": 0,
+   "y": 0,
+   "label": "Pull Request"
+  },
+  "ci": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.6,
+   "y": 0,
+   "label": "CI",
+   "sub": "vitest run"
+  },
+  "t1": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": -4,
+   "w": 1.7,
+   "d": 1.7,
+   "label": "jsdom 테스트",
+   "sub": "대부분"
+  },
+  "t2": {
+   "type": "block",
+   "color": "sky",
+   "x": 8.4,
+   "y": 0,
+   "w": 1.2,
+   "d": 1.2,
+   "label": "Browser Mode",
+   "sub": "CSS · layout"
+  },
+  "t3": {
+   "type": "block",
+   "color": "violet",
+   "x": 8.4,
+   "y": 4,
+   "w": 0.8,
+   "d": 0.8,
+   "label": "Playwright E2E",
+   "sub": "핵심 경로 몇 개"
+  }
+ },
+ "steps": [
+  {
+   "short": "역할 나누기",
+   "chapter": "background",
+   "title": "Vitest, jsdom, Testing Library는 맡은 일이 다르다",
+   "body": [
+    "화면 코드를 고칠 때마다 브라우저를 열어 손으로 눌러 보는 일은 오래 못 간다. 그래서 테스트로 옮긴다. 여기에 도구 셋이 함께 쓰인다.",
+    "**Vitest**는 test runner다. 테스트 파일을 찾아 worker에서 돌리고 결과를 알려준다. **jsdom**은 Node.js 안에서 `document`와 DOM을 흉내 내는 라이브러리다. **Testing Library**는 그 DOM에 컴포넌트를 `render`하고, 화면에서 요소를 찾는 **query**를 준다.[^why]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "\"jest-dom matcher가 없다\"와 \"`document is not defined`\"는 원인이 다르다. 앞은 Testing Library 쪽 설정, 뒤는 `environment` 설정이 빠진 것이다. 역할을 나눠 알면 어디를 볼지 바로 안다."
+   },
+   "changes": [
+    "+ Vitest",
+    "+ jsdom",
+    "+ Testing Library"
+   ],
+   "show": [
+    "vt",
+    "file",
+    "rtl",
+    "dom",
+    "cart",
+    "real"
+   ],
+   "links": [
+    "vt>file",
+    "file>rtl",
+    "rtl>cart"
+   ],
+   "flows": [
+    {
+     "route": [
+      "vt",
+      "file",
+      "rtl",
+      "cart"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "구현 테스트",
+   "chapter": "problem",
+   "title": "구현에 묶인 테스트는 동작이 같아도 깨진다",
+   "body": [
+    "처음에는 class 이름으로 요소를 찾기 쉽다. 테스트는 통과한다. 그런데 화면과 동작은 그대로 두고 markup과 state 관리만 정리했더니 테스트가 깨졌다.",
+    "고장 난 것이 없는데 리팩터링만으로 깨지는 테스트를 **brittle test**라고 한다. 이런 실패가 잦으면 팀은 테스트를 믿지 않게 된다. Testing Library의 원칙은 \"테스트가 소프트웨어를 쓰는 방식과 닮을수록 더 믿을 수 있다\"이다.[^principle]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "테스트가 알아도 되는 것은 사용자가 아는 것뿐이다. 버튼 이름, 화면의 글자, 눌렀을 때의 변화는 안다. class 이름, state 변수, 부른 내부 함수는 모른다."
+   },
+   "changes": [
+    "~ class 이름 → role과 글자"
+   ],
+   "view": {
+    "type": "code",
+    "title": "Cart를 useState에서 useReducer로 바꾸고 class를 없앤 뒤 돌린 결과",
+    "files": [
+     {
+      "name": "class로 찾기",
+      "tone": "bad",
+      "code": "test(\"담기를 누르면 1개가 된다\", async () => {\n  const { container } = render(<Cart />);\n  await userEvent.click(container.querySelector(\".btn\"));\n  expect(container.querySelector(\".cart-count\").textContent)\n    .toBe(\"1\");\n});",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "bad",
+        "text": "`.cart-count`는 사용자가 모르는 이름이다. markup을 정리하면 사라진다."
+       }
+      ],
+      "out": "고치기 전  ✓ 통과\n고친 뒤    × Cannot read properties of null (reading 'textContent')",
+      "outTone": "bad"
+     },
+     {
+      "name": "사용자처럼 찾기",
+      "tone": "ok",
+      "code": "test(\"담기를 누르면 1개가 된다\", async () => {\n  const user = userEvent.setup();\n  render(<Cart />);\n  await user.click(screen.getByRole(\"button\", { name: \"담기\" }));\n  expect(screen.getByText(/개 담음/)).toHaveTextContent(\"1개 담음\");\n});",
+      "notes": [
+       {
+        "line": 4,
+        "tone": "ok",
+        "text": "\"담기라는 이름의 버튼\". 사용자가 찾는 방법 그대로다."
+       }
+      ],
+      "out": "고치기 전  ✓ 통과\n고친 뒤    ✓ 통과",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "query 우선순위",
+   "chapter": "solution",
+   "title": "query는 getByRole부터 고른다",
+   "body": [
+    "**query**는 화면에서 요소를 찾는 함수다. 공식 문서는 고르는 순서를 정해 두었다. 모든 사용자가 쓰는 단서가 먼저이고, 사용자가 볼 수 없는 단서가 마지막이다.[^queries]",
+    "`getByRole`은 요소를 **accessibility tree**에서 찾는다. 스크린 리더가 읽는 바로 그 구조다. `name`은 버튼의 글자, `<label>`, `aria-label`에서 계산되는 **accessible name**이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`getByRole`로 찾을 수 없다면 테스트가 아니라 화면이 문제일 때가 많다. 공식 문서도 그런 UI는 접근성이 없을 수 있다고 적는다.[^queries]"
+   },
+   "changes": [
+    "+ getByRole",
+    "+ accessible name"
+   ],
+   "view": {
+    "type": "table",
+    "title": "위에서부터 고른다",
+    "pick": 1,
+    "head": [
+     "순서",
+     "query",
+     "언제"
+    ],
+    "rows": [
+     [
+      "1",
+      {
+       "t": "`getByRole(\"button\", { name: \"담기\" })`",
+       "tone": "ok"
+      },
+      "거의 모든 것"
+     ],
+     [
+      "2",
+      {
+       "t": "`getByLabelText(\"수량\")`",
+       "tone": "ok"
+      },
+      "form의 입력"
+     ],
+     [
+      "3",
+      "`getByPlaceholderText`",
+      "`<label>`이 없을 때 차선"
+     ],
+     [
+      "4",
+      {
+       "t": "`getByText(\"품절\")`",
+       "tone": "ok"
+      },
+      "누르지 않는 글자"
+     ],
+     [
+      "5",
+      "`getByDisplayValue`",
+      "이미 채워진 입력값"
+     ],
+     [
+      "6",
+      "`getByAltText`, `getByTitle`",
+      "이미지, title 속성"
+     ],
+     [
+      "7",
+      {
+       "t": "`getByTestId`",
+       "tone": "warn"
+      },
+      "위의 것으로 안 될 때만. 사용자는 볼 수 없다"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "getByRole 실패",
+   "chapter": "technique",
+   "title": "getByRole이 실패하면 접근성 문제를 찾은 것이다",
+   "body": [
+    "`<div>`에 `onClick`을 달면 마우스로는 눌린다. 하지만 role이 없어서 키보드로 focus할 수 없고 스크린 리더는 버튼이라고 읽지 않는다. `getByRole(\"button\")`은 이 요소를 찾지 못한다.",
+    "실패하면 Testing Library는 그 순간의 **접근 가능한 role 목록**을 보여준다. 오류를 끝까지 읽으면 무엇으로 찾을 수 있는지 답이 나와 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "화면의 현재 상태를 보고 싶으면 `screen.debug()`, role만 보고 싶으면 `logRoles(container)`를 잠깐 넣는다. 커밋하기 전에 지운다."
+   },
+   "changes": [
+    "~ `<div onClick>` → `<button>`"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "<div onClick>",
+      "tone": "bad",
+      "code": "render(<div onClick={add}>담기</div>);\nscreen.getByRole(\"button\", { name: \"담기\" });",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "role이 없다. `getByText(\"담기\")`였다면 통과해서 문제를 놓쳤다."
+       }
+      ],
+      "out": "Unable to find an accessible element with the role \"button\" and name \"담기\"\n\nThere are no accessible roles. …",
+      "outTone": "bad"
+     },
+     {
+      "name": "name이 틀렸을 때",
+      "tone": "warn",
+      "code": "render(<><button>담기</button><button aria-label=\"닫기\">X</button></>);\nscreen.getByRole(\"button\", { name: \"X\" });",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "`aria-label`이 있으면 글자 X 대신 \"닫기\"가 accessible name이 된다."
+       }
+      ],
+      "out": "Unable to find an accessible element with the role \"button\" and name \"X\"\n\nHere are the accessible roles:\n  button:\n  Name \"담기\":\n  Name \"닫기\":\n(줄인 예시)",
+      "outTone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "user-event",
+   "chapter": "technique",
+   "title": "user-event는 event 하나가 아니라 interaction을 만든다",
+   "body": [
+    "Testing Library에는 event를 내는 방법이 둘 있다. **fireEvent**는 `dispatchEvent`를 감싼 것이라 시킨 event **하나만** 낸다. **user-event**는 사람이 했을 때 브라우저에서 생기는 event를 **순서대로 모두** 낸다.[^userevent]",
+    "user-event는 보이지 않거나 누를 수 없는 요소도 확인한다. 돌려 보면 `pointer-events: none`인 버튼을 fireEvent는 눌러 버리고, user-event는 오류를 낸다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "user-event의 함수는 모두 Promise를 돌려준다. `await user.click(…)`에서 `await`을 빼면 클릭이 끝나기 전에 다음 줄을 검사한다."
+   },
+   "changes": [
+    "~ fireEvent → user-event"
+   ],
+   "view": {
+    "type": "code",
+    "title": "수량 칸에 3을 넣었을 때 실제로 난 event",
+    "files": [
+     {
+      "name": "fireEvent",
+      "tone": "warn",
+      "code": "const input = screen.getByLabelText(\"수량\");\nfireEvent.change(input, { target: { value: \"3\" } });",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "`onKeyDown`으로 문자를 막는 코드가 있어도 지나친다."
+       }
+      ],
+      "out": "change",
+      "outTone": "warn"
+     },
+     {
+      "name": "user-event",
+      "tone": "ok",
+      "code": "const user = userEvent.setup();\nawait user.type(screen.getByLabelText(\"수량\"), \"3\");",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "`render`보다 먼저 `setup()`을 부르는 것이 권장 방식이다."
+       }
+      ],
+      "out": "pointerdown mousedown focus click keydown input change keyup",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "findBy · waitFor",
+   "chapter": "technique",
+   "title": "findBy는 나타날 때까지 1초 동안 다시 찾는다",
+   "body": [
+    "데이터를 받아 그리는 화면은 처음에 비어 있다. 이때 `getBy`는 바로 찾고 없으면 **즉시** 실패한다. **findBy**는 `getBy`와 `waitFor`를 합친 것이다. 50ms마다, 그리고 DOM이 바뀔 때마다 다시 찾는다. 기본 1000ms 안에 못 찾으면 실패한다.[^async]",
+    "**waitFor**는 콜백이 오류를 던지지 않을 때까지 다시 부른다. 요소가 나타나기를 기다릴 때는 `findBy`, 그 밖의 조건은 `waitFor`를 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`waitFor(() => false)`는 바로 통과한다. false를 돌려주는 것으로는 다시 시도하지 않는다. 안에 `expect`를 써서 **던지게** 해야 한다."
+   },
+   "changes": [
+    "~ getBy → findBy"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 1200,
+    "unit": "ms",
+    "ticks": [
+     0,
+     300,
+     1000
+    ],
+    "title": "응답이 300ms에 온다고 할 때 (예시)",
+    "panels": [
+     {
+      "title": "응답이 온 경우",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          300,
+          "불러오는 중",
+          "warn"
+         ],
+         [
+          300,
+          1200,
+          "키보드, 마우스",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "findBy",
+        "bars": [
+         [
+          0,
+          300,
+          "다시 찾는다",
+          "info"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        0,
+        "`getByText(\"키보드\")`는 여기서 바로 실패한다",
+        "bad"
+       ],
+       [
+        300,
+        "DOM이 바뀌자마자 `findByText(\"키보드\")`가 찾아 끝난다. 1초를 다 쓰지 않는다",
+        "ok"
+       ]
+      ]
+     },
+     {
+      "title": "응답이 오지 않은 경우",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "화면",
+        "bars": [
+         [
+          0,
+          1200,
+          "불러오는 중",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "findBy",
+        "bars": [
+         [
+          0,
+          1000,
+          "다시 찾는다",
+          "info"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1000,
+        "`Unable to find an element with the text: 키보드`",
+        "bad"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "queryBy 퀴즈",
+   "chapter": "technique",
+   "title": "오류 문구가 없는지 확인하기",
+   "body": [
+    "**queryBy**는 없을 때 오류 대신 `null`을 돌려준다. 그래서 \"화면에 없다\"를 확인할 때 쓴다. `getBy`로는 없는 것을 확인할 수 없다. 찾는 순간 오류가 나기 때문이다.",
+    "상품 목록 화면에 오류 문구가 없는지 확인하는 테스트를 썼다. 그런데 서버는 **500을 돌려주도록** 해 두었다. 화면은 응답을 받은 뒤 `role=\"alert\"`로 오류를 보여준다."
+   ],
+   "changes": [
+    "+ queryBy"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "이 테스트의 결과는?",
+    "code": "server.use(\n  http.get(\"https://shop.test/api/products\",\n    () => new HttpResponse(null, { status: 500 })),\n);\nrender(<Products />);\nexpect(screen.queryByRole(\"alert\")).not.toBeInTheDocument();",
+    "options": [
+     {
+      "t": "실패한다. 서버가 500을 주므로 오류 문구가 보인다",
+      "why": "결국 보이기는 한다. 하지만 `queryBy`는 기다리지 않는다. `render` 직후에는 아직 \"불러오는 중\"이다."
+     },
+     {
+      "t": "통과한다",
+      "ok": true,
+      "why": "응답이 오기 전에 검사했기 때문이다. 없는 것이 아니라 **아직** 없는 것이다. 먼저 `await screen.findByText(\"키보드\")`로 다 그려질 때까지 기다린 뒤 없는지 확인한다. 그렇게 고치면 제대로 실패한다."
+     },
+     {
+      "t": "`queryBy`가 null을 돌려줘서 matcher가 오류를 낸다",
+      "why": "`not.toBeInTheDocument()`는 `null`을 받아 통과시킨다. `queryBy`와 함께 쓰라고 만든 조합이다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "act 경고",
+   "chapter": "technique",
+   "title": "act 경고는 테스트가 화면보다 먼저 끝났다는 뜻이다",
+   "body": [
+    "**act**는 React가 밀린 state 업데이트를 DOM에 모두 반영하게 하는 테스트용 함수다. `render`, user-event, `findBy`는 안에서 이미 처리한다. 그래서 직접 부를 일은 드물다.[^act]",
+    "그런데도 `not wrapped in act(...)`가 나온다면, 테스트가 기다리지 않은 업데이트가 **뒤늦게** 일어난 것이다. 경고를 없애는 방법은 `act`로 감싸는 것이 아니라 그 결과를 `findBy`로 기다리는 것이다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "직접 `act`가 필요한 곳은 둘이다. `renderHook`으로 얻은 함수를 바로 부를 때, 그리고 fake timer의 시간을 넘길 때다."
+   },
+   "changes": [
+    "~ 고정 시간 대기 → findBy"
+   ],
+   "view": {
+    "type": "code",
+    "title": "10ms 뒤에 숫자가 1로 바뀌는 컴포넌트",
+    "files": [
+     {
+      "name": "시간으로 기다리기",
+      "tone": "bad",
+      "code": "render(<Badge />);\nawait new Promise((r) => setTimeout(r, 30));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "얼마나 기다릴지 찍은 것이다. 느린 CI에서는 모자라고 빠른 곳에서는 낭비다."
+       }
+      ],
+      "out": "An update to Badge inside a test was not wrapped in act(...).",
+      "outTone": "warn"
+     },
+     {
+      "name": "결과로 기다리기",
+      "tone": "ok",
+      "code": "render(<Badge />);\nexpect(await screen.findByText(\"1\")).toBeInTheDocument();",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "사용자가 볼 변화를 기다린다. 경고도 사라진다."
+       }
+      ],
+      "out": "✓ 경고 없음",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "fetch mock",
+   "chapter": "problem",
+   "title": "fetch를 mock하면 틀린 요청도 통과한다",
+   "body": [
+    "테스트에서 진짜 서버를 부를 수는 없다. 느리고, 데이터가 바뀌고, 오류를 일부러 내기도 어렵다. 가장 먼저 떠오르는 방법은 `fetch`를 가짜 함수로 바꾸는 것이다.",
+    "이 mock은 **무엇을 부르든** 같은 답을 준다. URL에 오타가 있어도 테스트는 초록색이다. `fetch`를 Axios로 바꾸면 이번에는 멀쩡한 화면의 테스트가 전부 깨진다. 구현에 묶인 테스트로 되돌아간 셈이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "mock은 \"이렇게 답할 것이다\"라는 내 가정이다. 가정이 틀려도 테스트는 통과한다. 그래서 mock은 될 수 있으면 바깥쪽 경계에 둔다."
+   },
+   "changes": [
+    "+ fetch mock"
+   ],
+   "view": {
+    "type": "code",
+    "title": "컴포넌트의 URL이 /api/product로 잘못 적혀 있다 (맞는 주소는 /api/products)",
+    "files": [
+     {
+      "name": "fetch를 바꾼다",
+      "tone": "bad",
+      "code": "vi.spyOn(globalThis, \"fetch\").mockResolvedValue({\n  json: async () => [{ id: 1, name: \"키보드\" }],\n});\nrender(<Products />);\nexpect(await screen.findByText(\"키보드\")).toBeInTheDocument();",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "bad",
+        "text": "어떤 URL인지 보지 않는다. status도 header도 없는 가짜 응답이다."
+       }
+      ],
+      "out": "✓ 통과. 운영에서는 404가 난다.",
+      "outTone": "bad"
+     },
+     {
+      "name": "MSW",
+      "tone": "ok",
+      "code": "// setup에서 server.listen({ onUnhandledFrame: \"error\" })\nrender(<Products />);\nexpect(await screen.findByText(\"키보드\")).toBeInTheDocument();",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "handler가 없는 요청을 오류로 만든다."
+       }
+      ],
+      "out": "[MSW] Error: intercepted a request without a matching request handler:\n  • GET https://shop.test/api/product\n× 실패",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "MSW",
+   "chapter": "solution",
+   "title": "MSW는 network 경계에서 요청을 가로챈다",
+   "body": [
+    "**MSW**(Mock Service Worker)는 앱 코드를 건드리지 않고 나가는 요청을 가로채 응답을 만들어 준다. 앱은 진짜 `fetch`를 부르고 진짜 `Response`를 받는다. Node.js에서는 `setupServer`, 브라우저에서는 Service Worker를 쓴다.[^mswreq]",
+    "평소의 정상 응답은 **handler**로 한 번 적어 둔다. 오류 화면을 테스트할 때만 `server.use(…)`로 덮어쓴다. 테스트가 끝날 때마다 `server.resetHandlers()`를 불러 덮어쓴 것을 지운다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "\"이 URL을 불렀는가\"를 `expect`로 검사하지 않는다. 요청에 필요한 값이 없으면 handler가 400을 주게 하고, 화면이 어떻게 반응하는지 본다. MSW 문서가 권하는 방식이다.[^mswassert]"
+   },
+   "changes": [
+    "+ MSW",
+    "~ fetch mock → 제거"
+   ],
+   "show": [
+    "comp",
+    "fetch",
+    {
+     "id": "msw",
+     "pill": "여기서 답한다",
+     "tone": "ok"
+    },
+    {
+     "id": "api",
+     "tone": "neutral"
+    },
+    "hs"
+   ],
+   "links": [
+    "comp>fetch",
+    "fetch>msw",
+    {
+     "from": "msw",
+     "to": "api",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "comp",
+      "fetch",
+      "msw"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "backKind": "cache"
+    },
+    {
+     "route": [
+      "msw",
+      "api"
+     ],
+     "kind": "fail",
+     "rate": 0.3,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "jsdom의 한계",
+   "chapter": "tradeoff",
+   "title": "jsdom은 layout을 계산하지 않는다",
+   "body": [
+    "jsdom은 DOM의 구조는 만들지만 **그리지는 않는다**.[^jsdom] 돌려 보면 폭 300px을 준 상자도 `getBoundingClientRect().width`가 0이다. Vitest는 기본으로 `.css` 파일도 빈 내용으로 바꾼다.[^css] 그래서 `display: none`인 배너가 `toBeVisible()`을 통과한다.",
+    "**Browser Mode**는 같은 Vitest 테스트를 실제 브라우저 안에서 돌린다. **E2E test**는 배포된 앱 전체를 Playwright 같은 도구로 움직인다. Browser Mode가 E2E를 대신하지는 않는다.[^why]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "jsdom에서 통과했다고 화면이 맞는 것은 아니다. overlay에 가린 버튼, sticky header, scroll 위치는 jsdom이 알 수 없다."
+   },
+   "changes": [
+    "+ Browser Mode",
+    "+ Playwright"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "jsdom",
+     "Browser Mode",
+     "Playwright E2E"
+    ],
+    "rows": [
+     [
+      "실행 위치",
+      "Node.js 안의 가짜 DOM",
+      "실제 브라우저",
+      {
+       "t": "실제 브라우저 + 실제 서버",
+       "tone": "info"
+      }
+     ],
+     [
+      "대상",
+      "컴포넌트, hook",
+      "컴포넌트",
+      "로그인부터 주문까지 전체 흐름"
+     ],
+     [
+      "CSS, layout",
+      {
+       "t": "모른다",
+       "tone": "bad"
+      },
+      {
+       "t": "안다",
+       "tone": "ok"
+      },
+      {
+       "t": "안다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "시작 비용",
+      {
+       "t": "작다",
+       "tone": "ok"
+      },
+      {
+       "t": "브라우저를 띄운다",
+       "tone": "warn"
+      },
+      {
+       "t": "서버와 데이터까지 필요하다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "실패했을 때",
+      "어느 컴포넌트인지 바로 안다",
+      "어느 컴포넌트인지 바로 안다",
+      {
+       "t": "범위가 넓어 원인을 찾아야 한다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "알맞은 양",
+      {
+       "t": "대부분",
+       "tone": "ok"
+      },
+      "jsdom이 못 보는 것",
+      "매출이 걸린 경로 몇 개"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "한 장 정리",
+   "chapter": "summary",
+   "title": "대부분은 jsdom에서, 나머지는 필요한 만큼만 위로 올린다",
+   "body": [
+    "사용자처럼 찾고(`getByRole`), 사용자처럼 누르고(user-event), 사용자가 볼 변화를 기다린다(`findBy`). 바깥은 MSW로 막는다. 이 네 가지를 지키면 리팩터링에 깨지지 않는 테스트가 된다.",
+    "jsdom이 볼 수 없는 CSS와 layout은 Browser Mode로, 서버까지 이어지는 핵심 경로는 Playwright로 올린다. 위로 갈수록 느리고 원인 찾기가 어려우니 수를 줄인다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "면접에서는 이렇게 말한다. \"구현이 아니라 사용자가 보는 결과를 테스트합니다. role로 찾고, network 경계에서 MSW로 mock하고, layout이 필요한 것만 실제 브라우저로 올립니다.\""
+   },
+   "changes": [
+    "+ CI"
+   ],
+   "show": [
+    "pr",
+    "ci",
+    {
+     "id": "t1",
+     "pill": "가장 많다",
+     "tone": "ok"
+    },
+    "t2",
+    {
+     "id": "t3",
+     "pill": "가장 적다",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "pr>ci",
+    {
+     "from": "ci",
+     "to": "t1",
+     "bend": "y"
+    },
+    "ci>t2",
+    {
+     "from": "ci",
+     "to": "t3",
+     "bend": "y"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "pr",
+      "ci",
+      "t1"
+     ],
+     "kind": "request",
+     "rate": 1.6
+    },
+    {
+     "route": [
+      "ci",
+      "t2"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "ci",
+      "t3"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    }
+   ]
+  }
+ ]
+}

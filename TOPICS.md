@@ -92,7 +92,7 @@
 - [x] TanStack Query와 Zustand
 - [x] MUI와 Material React Table
 - [x] Vite
-- [ ] Vitest와 Testing Library
+- [x] Vitest와 Testing Library
 - [ ] jQuery와 Tabulator
 - [ ] ECharts
 - [x] 웹 스프레드시트 (Univer, ExcelJS)
