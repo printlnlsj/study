@@ -1,0 +1,964 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "scan",
+   "label": "쿼리가 읽는 양 (예시)",
+   "unit": "GiB"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "서비스 요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "cache",
+   "label": "분석 쿼리"
+  },
+  {
+   "kind": "static",
+   "label": "적재"
+  },
+  {
+   "kind": "fail",
+   "label": "느려짐"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Columnar Storage가 요금과 이어지는 이유를 설명한다",
+   "step": 3
+  },
+  {
+   "text": "LIMIT으로 요금이 안 줄어드는 이유와 예외를 말한다",
+   "step": 4
+  },
+  {
+   "text": "pruning이 되는 조건과 안 되는 조건을 구분한다",
+   "step": 6
+  },
+  {
+   "text": "쿼리 요금을 직접 계산한다",
+   "step": 8
+  },
+  {
+   "text": "BigQuery에 맡기지 말아야 할 일을 고른다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": -1.6,
+   "label": "사용자"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.6,
+   "y": -1.6,
+   "label": "서비스"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 6.2,
+   "y": -1.6,
+   "label": "MySQL",
+   "sub": "OLTP"
+  },
+  "analyst": {
+   "type": "device",
+   "x": 1.2,
+   "y": 2.6,
+   "label": "분석가"
+  },
+  "slots": {
+   "type": "block",
+   "color": "violet",
+   "x": 5.2,
+   "y": 2.6,
+   "w": 1.6,
+   "d": 1.6,
+   "label": "slot",
+   "sub": "compute"
+  },
+  "store": {
+   "type": "db",
+   "color": "sky",
+   "x": 9.4,
+   "y": 1.4,
+   "w": 1.3,
+   "d": 1.3,
+   "label": "BigQuery storage",
+   "sub": "columnar"
+  }
+ },
+ "steps": [
+  {
+   "short": "분석 쿼리",
+   "chapter": "background",
+   "title": "분석 쿼리가 서비스 DB를 붙잡는다",
+   "body": [
+    "\"지난 1년 동안 어떤 화면을 많이 봤나\"를 서비스가 쓰는 MySQL에 묻는다. 방문 이벤트는 한 달에 10억 row씩 쌓인다. 쿼리 하나가 몇 분 동안 디스크를 읽고, 그동안 주문이 느려진다.",
+    "서비스 쿼리는 row 하나를 빨리 찾는 일(OLTP)이고, 분석 쿼리는 많은 row를 훑어 합치는 일(**OLAP**)이다. 한 DB가 둘 다 잘하기는 어렵다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "인덱스는 답이 아니다. 인덱스는 적은 row를 찾을 때 이득이다. 1년치를 모두 더하는 쿼리는 어차피 다 읽는다."
+   },
+   "changes": [
+    "+ 분석 쿼리",
+    "~ MySQL 부하 95%"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "db",
+     "load": 95
+    },
+    "analyst"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    {
+     "from": "analyst",
+     "to": "db",
+     "label": "1년치 집계"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "analyst",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    }
+   ]
+  },
+  {
+   "short": "저장과 계산 분리",
+   "chapter": "solution",
+   "title": "BigQuery는 storage와 compute를 나눈다",
+   "body": [
+    "**BigQuery**는 서버를 고르지 않는 데이터 웨어하우스다. 데이터는 분산 storage에 있고, 쿼리가 오면 그때 계산 단위인 **slot**을 여러 개 붙여 나눠 읽는다.[^storage]",
+    "쉬고 있을 때는 저장 요금만 낸다. 쿼리는 기본으로 **읽은 바이트만큼** 낸다. 이것이 on-demand 요금이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "느린 쿼리는 DB를 멈추지 않는다. 대신 **청구서**가 커진다. 잘못 쓴 쿼리의 결과가 장애가 아니라 돈으로 온다."
+   },
+   "changes": [
+    "+ BigQuery",
+    "+ 하루 한 번 적재",
+    "~ MySQL 부하 95% → 20%"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "db",
+     "load": 20
+    },
+    "analyst",
+    "slots",
+    "store"
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    {
+     "from": "db",
+     "to": "store",
+     "label": "batch load",
+     "dashed": true
+    },
+    "analyst>slots",
+    "slots>store"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "db",
+      "store"
+     ],
+     "kind": "static",
+     "rate": 0.4,
+     "back": false
+    },
+    {
+     "route": [
+      "analyst",
+      "slots",
+      "store"
+     ],
+     "kind": "cache",
+     "rate": 1.2
+    }
+   ]
+  },
+  {
+   "short": "Columnar Storage",
+   "chapter": "solution",
+   "title": "Columnar Storage: 고른 column만 읽고 그만큼만 낸다",
+   "body": [
+    "MySQL은 row 하나의 값을 나란히 저장한다. column 하나만 필요해도 row 전체를 읽는다. BigQuery는 **column끼리** 모아 저장한다.[^storage] 그래서 요금도 고른 column의 크기로 정해진다.[^pricing]",
+    "아래는 이벤트 120억 row(1년치)다. 화면별 방문 수에 필요한 것은 `event`와 `ts` 두 column, 201GiB뿐이다. `SELECT *`는 4,113GiB를 읽는다. 답은 같은데 20배를 낸다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "내용을 훑어보고 싶을 때는 `SELECT *` 대신 콘솔의 table preview를 쓴다. 무료다.[^costs]"
+   },
+   "changes": [
+    "~ SELECT * 4,113GiB → 201GiB"
+   ],
+   "metrics": {
+    "scan": {
+     "v": 201,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "row 120억 개, 서울 요금 TiB당 $7.50",
+    "head": [
+     "column",
+     "type",
+     "전체 크기",
+     "방문 수 쿼리가 읽나"
+    ],
+    "rows": [
+     [
+      "`event`",
+      "STRING",
+      {
+       "t": "112GiB"
+      },
+      {
+       "t": "읽는다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`ts`",
+      "TIMESTAMP",
+      "89GiB",
+      {
+       "t": "읽는다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`user_id`",
+      "INT64",
+      "89GiB",
+      "안 읽는다"
+     ],
+     [
+      "`event_id`",
+      "STRING",
+      "425GiB",
+      "안 읽는다"
+     ],
+     [
+      "`page_url`",
+      "STRING",
+      "1,140GiB",
+      "안 읽는다"
+     ],
+     [
+      "`user_agent`",
+      "STRING",
+      "2,258GiB",
+      "안 읽는다"
+     ],
+     [
+      "`SELECT event, ts`",
+      "",
+      {
+       "t": "201GiB",
+       "tone": "ok"
+      },
+      {
+       "t": "약 $1.5",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`SELECT *`",
+      "",
+      {
+       "t": "4,113GiB",
+       "tone": "bad"
+      },
+      {
+       "t": "약 $30",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "LIMIT",
+   "chapter": "problem",
+   "title": "10 row만 보려고 LIMIT을 붙였다",
+   "body": [
+    "MySQL에서는 `LIMIT 10`이 10 row를 찾는 순간 멈춘다. 그래서 큰 table을 볼 때 습관처럼 붙인다.",
+    "BigQuery에서 `LIMIT`은 다 읽은 **뒤에** 결과를 자르는 단계다. 읽은 양이 그대로니 요금도 그대로다.[^costs]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "예외가 있다. **clustered table**에서는 필요한 만큼 block을 읽으면 멈추므로 `LIMIT`이 읽는 양을 줄일 수 있다.[^costs] 얼마나 줄지는 미리 알 수 없다."
+   },
+   "changes": [
+    "~ LIMIT을 붙여도 요금은 그대로"
+   ],
+   "metrics": {
+    "scan": {
+     "v": 4113,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "전체 4,113GiB인 table이다. partition도 clustering도 없다. 이 쿼리의 요금은 어디에 가깝나? (무료 1TiB는 이미 썼다)",
+    "code": "SELECT *\nFROM shop.events_raw\nLIMIT 10",
+    "options": [
+     {
+      "t": "거의 0원. 10 row만 읽는다",
+      "why": "MySQL의 감각이다. BigQuery는 `LIMIT`을 보고 일찍 멈추지 않는다."
+     },
+     {
+      "t": "최소 청구량 10MB만큼",
+      "why": "최소 청구량은 읽은 양이 그보다 적을 때의 이야기다. 여기서는 전부 읽었다."
+     },
+     {
+      "t": "약 $30. 전체를 읽은 값",
+      "ok": true,
+      "why": "모든 column을 골랐고 거르는 조건이 없다. 4,113GiB를 다 읽은 뒤 10 row만 보여준다."
+     },
+     {
+      "t": "10 row를 정렬하는 비용이 더해져 $30보다 많다",
+      "why": "on-demand 요금은 계산량이 아니라 읽은 바이트로만 정해진다. 정렬해도 더 비싸지지 않는다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Partitioning",
+   "chapter": "solution",
+   "title": "Partitioning: 필요한 날짜만 읽는다",
+   "body": [
+    "대부분의 질문은 \"어제\"나 \"이번 주\"다. **Partitioning**은 table을 날짜별로 나눠 저장하는 것이다. 조건에 날짜가 있으면 나머지 partition은 아예 읽지 않는다. 이 동작이 **partition pruning**이다.[^partitioned]",
+    "어제 하루만 읽으면 201GiB가 0.55GiB로 준다. 실행하기 전에 비용도 정확히 알 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "오래된 partition은 `partition_expiration_days`로 저절로 지운다. 90일 동안 안 고친 partition은 저장 요금이 내려간다.[^pricing]"
+   },
+   "changes": [
+    "+ PARTITION BY dt",
+    "~ 201GiB → 0.55GiB"
+   ],
+   "metrics": {
+    "scan": {
+     "v": 0.55,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "날짜로 나눈 table을 만든다",
+      "tone": "info",
+      "code": "CREATE TABLE shop.events\nPARTITION BY dt\nAS SELECT *, DATE(ts, 'Asia/Seoul') AS dt\nFROM shop.events_raw;",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`dt` 하루가 partition 하나가 된다."
+       }
+      ]
+     },
+     {
+      "name": "어제만 읽는다",
+      "tone": "ok",
+      "code": "SELECT event, COUNT(*) AS cnt\nFROM shop.events\nWHERE dt = '2026-12-23'\nGROUP BY event;",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "partition 하나의 `event`와 `dt`만 읽는다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Pruning 실패",
+   "chapter": "problem",
+   "title": "날짜 조건이 있는데도 전부 읽는다",
+   "body": [
+    "partition을 나눴는데 비용이 그대로인 쿼리가 있다. BigQuery는 데이터를 읽기 **전에** 어느 partition이 필요한지 알아야 한다. 그 자리에 다른 table을 읽어야 아는 값이 오면 알 수가 없다.[^prune]",
+    "조건은 **상수**로 적고, partition column은 함수로 감싸지 않은 채 한쪽에 둔다. `DATE_TRUNC`, `EXTRACT(YEAR …)` 같은 몇 가지 함수는 괜찮다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "조건이 pruning이 되는지는 dry run으로 확인한다. 다만 script 변수를 쓰면 dry run은 변수의 값을 모르므로 실제로 돌린 뒤의 청구 바이트를 본다.[^script]"
+   },
+   "changes": [
+    "~ 0.55GiB → 201GiB"
+   ],
+   "metrics": {
+    "scan": {
+     "v": 201,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "전부 읽는다 — subquery로 날짜를 정한다",
+      "tone": "bad",
+      "code": "SELECT event, COUNT(*) AS cnt\nFROM shop.events\nWHERE dt = (SELECT MAX(dt) FROM shop.load_log)\nGROUP BY event;",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "`load_log`를 읽어 봐야 날짜를 안다. 그래서 pruning을 못 한다."
+       }
+      ]
+     },
+     {
+      "name": "하루만 읽는다 — 날짜를 먼저 구해 값으로 넣는다",
+      "tone": "ok",
+      "code": "DECLARE target DATE DEFAULT (SELECT MAX(dt) FROM shop.load_log);\n\nSELECT event, COUNT(*) AS cnt\nFROM shop.events\nWHERE dt = target\nGROUP BY event;",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "앞 문장이 끝나 값이 정해진 뒤에 본 쿼리가 돈다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "이 쿼리에서 `target`은 변하지 않는 값이다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Clustering",
+   "chapter": "technique",
+   "title": "Clustering: 안 맞는 block을 건너뛴다",
+   "body": [
+    "회원 한 명의 어제 행동을 찾는다. partition 안에는 모든 회원이 섞여 있다. 회원마다 partition을 만들 수는 없다. 한도가 10,000개다.[^quotas]",
+    "**Clustering**은 정한 column 순서로 정렬해 block에 나눠 담는 것이다. BigQuery는 block마다 최솟값과 최댓값을 기억해 두고, 들어 있을 수 없는 block을 건너뛴다.[^clustered]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "몇 block을 읽을지는 실행해 봐야 안다. dry run은 **상한**만 보여준다.[^costs] 순서도 중요하다. 첫 cluster column을 조건에서 빼면 효과가 작다."
+   },
+   "changes": [
+    "+ CLUSTER BY user_id",
+    "~ 0.55GiB → 0.1GiB"
+   ],
+   "metrics": {
+    "scan": {
+     "v": 0.1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "WHERE dt = '2026-12-23' AND user_id = 5200 (block 수는 예시)",
+    "head": [
+     "partition",
+     "block",
+     "user_id 최소",
+     "user_id 최대",
+     "읽나"
+    ],
+    "rows": [
+     [
+      "2026-12-22",
+      "전부",
+      "",
+      "",
+      {
+       "t": "partition pruning",
+       "tone": "info"
+      }
+     ],
+     [
+      "2026-12-23",
+      "B1",
+      "1",
+      "2,400",
+      {
+       "t": "건너뜀",
+       "tone": "info"
+      }
+     ],
+     [
+      "2026-12-23",
+      "B2",
+      "2,401",
+      "4,900",
+      {
+       "t": "건너뜀",
+       "tone": "info"
+      }
+     ],
+     [
+      "2026-12-23",
+      "B3",
+      "4,901",
+      "7,300",
+      {
+       "t": "읽는다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "2026-12-23",
+      "B4",
+      "7,301",
+      "9,999",
+      {
+       "t": "건너뜀",
+       "tone": "info"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "요금 계산",
+   "chapter": "technique",
+   "title": "무엇을 줄여야 청구서가 줄어드나",
+   "body": [
+    "on-demand 요금은 `읽은 TiB × 단가`가 전부다. 읽은 양은 **전체 크기 × 고른 column 비율 × 읽은 날짜 비율 × 실행 횟수**다.",
+    "실행 횟수만 줄이려 하지 말고 앞의 둘부터 움직여 본다. 5분마다 새로고침하는 대시보드도 하루치 두 column만 읽으면 거의 무료다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "같은 쿼리를 다시 돌리면 약 24시간 동안 결과 cache가 쓰여 무료다. 다만 원본이 바뀌거나 `CURRENT_DATE()`가 들어 있으면 안 쓰인다.[^cached]"
+   },
+   "changes": [
+    "+ 요금 계산기"
+   ],
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "tb",
+      "label": "1년치 table 크기",
+      "values": [
+       0.1,
+       1,
+       4,
+       10,
+       50
+      ],
+      "value": 4,
+      "unit": "TiB"
+     },
+     {
+      "id": "col",
+      "label": "고른 column의 크기 비율",
+      "values": [
+       2,
+       5,
+       20,
+       50,
+       100
+      ],
+      "value": 100,
+      "unit": "%"
+     },
+     {
+      "id": "days",
+      "label": "읽는 날짜",
+      "values": [
+       1,
+       7,
+       30,
+       90,
+       365
+      ],
+      "value": 365,
+      "unit": "일"
+     },
+     {
+      "id": "runs",
+      "label": "하루 실행 횟수",
+      "values": [
+       1,
+       10,
+       100,
+       300
+      ],
+      "value": 10,
+      "unit": "번"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "한 번에 읽는 양",
+      "expr": "tb*1024*col/100*days/365",
+      "unit": "GiB",
+      "max": "tb*1024",
+      "digits": 2
+     },
+     {
+      "label": "한 달에 읽는 양",
+      "expr": "tb*col/100*days/365*runs*30",
+      "unit": "TiB",
+      "max": 2000,
+      "warn": 50,
+      "bad": 1000,
+      "digits": 2
+     },
+     {
+      "label": "한 달 요금",
+      "expr": "max(0, tb*col/100*days/365*runs*30 - 1)*7.5",
+      "unit": "달러",
+      "max": 10000,
+      "warn": 100,
+      "bad": 2000,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "tb*col/100*days/365*runs > 200",
+      "tone": "bad",
+      "text": "하루 200TiB를 넘는다. on-demand의 기본 한도에 걸려 **쿼리가 거절된다**. 한도가 없었다면 이 금액이 청구된다."
+     },
+     {
+      "if": "max(0, tb*col/100*days/365*runs*30 - 1)*7.5 > 2000",
+      "tone": "bad",
+      "text": "실행 횟수를 줄이기 전에 **column과 날짜**부터 줄여 본다. 둘을 함께 줄이면 비율이 곱해져서 내려간다."
+     },
+     {
+      "if": "tb*col/100*days/365*runs*30 <= 1",
+      "tone": "ok",
+      "text": "매달 무료인 1TiB 안이다. table이 아무리 커도 **읽은 양**이 작으면 요금은 0이다."
+     },
+     {
+      "tone": "warn",
+      "text": "괜찮은 범위지만 실행 횟수에 그대로 비례한다. 자주 보는 집계라면 요약 table을 따로 만든다."
+     }
+    ],
+    "note": "서울 리전 TiB당 $7.50, 매달 1TiB 무료, 한 달 30일로 계산했다. 최소 청구량, 결과 cache, 저장 요금은 뺐다."
+   }
+  },
+  {
+   "short": "비용 한도",
+   "chapter": "technique",
+   "title": "maximum_bytes_billed와 dry run으로 사고를 막는다",
+   "body": [
+    "사람은 실수한다. 그래서 쿼리마다 상한을 건다. `maximum_bytes_billed`보다 많이 읽을 것 같으면 쿼리는 **시작하기 전에 실패**하고 요금도 없다.[^costs]",
+    "**Dry run**은 실행하지 않고 읽을 바이트만 알려 준다. 무료다. 새 쿼리를 배포하기 전에 CI에서 돌려 기준을 넘으면 막을 수 있다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "마지막 울타리는 custom quota다. 프로젝트와 사용자마다 하루에 읽을 양을 정한다. 어림으로 재기 때문에 조금 넘을 수 있다.[^customquota] table에 `require_partition_filter`를 켜면 날짜 조건을 빠뜨린 쿼리도 실행 전에 막는다."
+   },
+   "changes": [
+    "+ 쿼리당 상한 10GiB",
+    "+ dry run"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Python 클라이언트",
+      "tone": "ok",
+      "code": "from google.cloud import bigquery\n\nclient = bigquery.Client(location=\"asia-northeast3\")\n\ndry = client.query(sql, job_config=bigquery.QueryJobConfig(\n    dry_run=True, use_query_cache=False))\nprint(dry.total_bytes_processed / 1024**3, \"GiB\")\n\nrows = client.query_and_wait(sql, job_config=bigquery.QueryJobConfig(\n    maximum_bytes_billed=10 * 1024**3))",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "info",
+        "text": "cache를 끄지 않으면 0바이트로 나올 수 있다."
+       },
+       {
+        "line": 10,
+        "tone": "ok",
+        "text": "10GiB를 넘길 쿼리는 돈을 쓰기 전에 실패한다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "On-demand와 Edition",
+   "chapter": "tradeoff",
+   "title": "읽은 양으로 낼까, slot 시간으로 낼까",
+   "body": [
+    "쿼리가 아주 많아지면 읽은 양 대신 **slot을 쓴 시간**으로 내는 Edition이 있다.[^editions] 서울의 Standard slot 100개를 한 달 내내 켜면 약 $3,700이다. on-demand로는 약 500TiB를 읽는 값이다.",
+    "Edition에서는 `SELECT *`가 바로 돈으로 보이지 않는다. 대신 slot을 오래 붙잡아 다른 쿼리가 느려진다. 비효율이 사라지는 것이 아니라 모습을 바꾼다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "먼저 on-demand에서 column과 partition을 고친다. 그러고도 매달 꾸준히 많이 읽으면 그때 Edition 견적을 낸다."
+   },
+   "changes": [
+    "+ 요금제 비교"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "On-demand",
+     "Edition (slot)"
+    ],
+    "rows": [
+     [
+      "내는 기준",
+      "읽은 TiB",
+      "slot 수 × 시간"
+     ],
+     [
+      "예측하기",
+      {
+       "t": "쿼리에 따라 출렁인다",
+       "tone": "warn"
+      },
+      {
+       "t": "최대 slot으로 상한이 정해진다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "가끔 쓸 때",
+      {
+       "t": "안 쓰면 0원",
+       "tone": "ok"
+      },
+      {
+       "t": "autoscaling이면 안 쓸 때 0원",
+       "tone": "ok"
+      }
+     ],
+     [
+      "나쁜 쿼리의 결과",
+      {
+       "t": "청구서가 커진다",
+       "tone": "bad"
+      },
+      {
+       "t": "모두가 느려진다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "줄이는 방법",
+      "읽는 바이트를 줄인다",
+      "계산량과 동시 실행을 줄인다"
+     ],
+     [
+      "맞는 곳",
+      "작은 팀, 들쭉날쭉한 분석",
+      "매일 꾸준히 큰 배치와 대시보드"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "쓰지 말아야 할 때",
+   "chapter": "tradeoff",
+   "title": "이 일을 BigQuery에 맡겨도 되나",
+   "body": [
+    "BigQuery는 row 하나를 찾거나 고치는 일에 맞지 않는다. row 하나를 읽어도 최소 10MB가 청구되고,[^pricing] 같은 table을 고치는 DML은 동시에 2개까지만 돈다.[^dml]",
+    "그래서 서비스 원본을 대신하지 못한다. 원본은 OLTP DB에 두고, BigQuery에는 분석용 사본을 둔다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "사용자 화면에서 요청마다 BigQuery를 부르지 않는다. 결과를 미리 집계해 서비스 DB나 Redis에 넣고 거기서 읽는다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "쿼리 한 번이 무엇을 하나?",
+      "options": [
+       [
+        "row 몇 개를 찾거나 고친다",
+        "x"
+       ],
+       [
+        "많은 row를 훑어 합친다",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "답이 얼마나 빨리 필요한가?",
+      "options": [
+       [
+        "사용자 요청마다 수십 ms 안에",
+        "y"
+       ],
+       [
+        "몇 초쯤 기다려도 된다",
+        "c"
+       ]
+      ]
+     },
+     "c": {
+      "q": "데이터가 얼마나 되나?",
+      "options": [
+       [
+        "몇 GiB 이하이고 늘지 않는다",
+        "z"
+       ],
+       [
+        "수십 GiB를 넘거나 계속 쌓인다",
+        "ok"
+       ]
+      ]
+     },
+     "x": {
+      "result": "MySQL이나 PostgreSQL",
+      "why": "인덱스로 row를 바로 찾고, 짧은 트랜잭션을 많이 처리한다.",
+      "tone": "info"
+     },
+     "y": {
+      "result": "미리 집계해 서비스 DB나 Redis에 둔다",
+      "why": "BigQuery로 계산은 하되, 화면은 계산이 끝난 결과를 읽는다.",
+      "tone": "warn"
+     },
+     "z": {
+      "result": "지금 쓰는 DB의 읽기 replica",
+      "why": "새 도구를 들이는 비용이 더 크다. 커지면 그때 옮긴다.",
+      "tone": "info"
+     },
+     "ok": {
+      "result": "BigQuery",
+      "why": "날짜로 partition하고, 자주 거르는 column으로 clustering하고, 비용 한도를 건다.",
+      "tone": "ok"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "읽는 바이트를 줄이는 것이 설계다",
+   "body": [
+    "- **Columnar Storage**: `SELECT *`를 버리고 필요한 column만 고른다.\n- **LIMIT**: 요금을 줄이지 않는다. clustered table만 예외다.\n- **Partitioning**: 날짜로 나누고, 조건은 상수로 적어 pruning이 되게 한다.\n- **Clustering**: 자주 거르는 column 순서로 정렬해 block을 건너뛴다.\n- **비용 한도**: `maximum_bytes_billed`, `require_partition_filter`, custom quota.\n- **역할**: 원본은 OLTP DB에, 분석용 사본은 BigQuery에 둔다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"BigQuery를 썼습니다\"보다 \"4TiB를 읽던 쿼리를 partition과 column 선택으로 1GiB 아래로 줄였습니다\"처럼 읽은 양으로 말한다."
+   },
+   "changes": [
+    "~ 4,113GiB → 0.1GiB"
+   ],
+   "show": [
+    "users",
+    "app",
+    {
+     "id": "db",
+     "pill": "원본",
+     "tone": "ok"
+    },
+    {
+     "id": "analyst",
+     "pill": "상한 10GiB",
+     "tone": "ok"
+    },
+    "slots",
+    {
+     "id": "store",
+     "pill": "partition + cluster",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "users>app",
+    "app>db",
+    {
+     "from": "db",
+     "to": "store",
+     "label": "batch load",
+     "dashed": true
+    },
+    "analyst>slots",
+    "slots>store"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1.2
+    },
+    {
+     "route": [
+      "db",
+      "store"
+     ],
+     "kind": "static",
+     "rate": 0.4,
+     "back": false
+    },
+    {
+     "route": [
+      "analyst",
+      "slots",
+      "store"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    }
+   ]
+  }
+ ]
+}
