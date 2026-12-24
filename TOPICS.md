@@ -45,35 +45,79 @@
 
 ## 기술
 
-도구·라이브러리·언어 하나를 파고드는 레슨. 괄호 안은 레슨에서 다룰 것. 순서는 면접과 회의에서 자주 나오고 실제로 많이 쓴 정도.
+도구·라이브러리·언어 하나를 처음부터 끝까지 다루는 레슨. 프로젝트에서 실제로 쓰는 것은 전부 만든다.
+
+### 언어
+
+- [x] Java
+- [x] Python
+- [ ] SQL
+- [ ] JavaScript
+- [ ] TypeScript
+
+### 백엔드
+
+- [ ] Spring Boot
+- [ ] Spring Security
+- [ ] JPA와 Hibernate (Querydsl)
+- [ ] MyBatis
+- [ ] Spring Batch
+- [ ] WebClient와 WebFlux
+- [ ] Spring Cache와 Caffeine
+- [ ] OpenAPI와 Swagger
+- [ ] Gradle
+- [ ] Flyway
+- [ ] JUnit과 Mockito (AssertJ, ArchUnit)
+- [ ] Lombok과 Jackson
+- [ ] Apache POI
+- [ ] Thymeleaf
+- [ ] FastAPI (Uvicorn, Gunicorn)
+- [ ] Pydantic
+- [ ] SQLAlchemy
+
+### 데이터베이스
 
 - [x] Redis
 - [x] Elasticsearch
-- [x] Java
-- [x] Python
+- [ ] PostgreSQL
+- [ ] MySQL
+- [ ] SQL Server
+- [ ] 벡터 DB (Chroma)
+- [ ] 그래프 DB (Neo4j, ArangoDB)
+- [ ] BigQuery
+
+### 프론트엔드
+
+- [ ] React (React Router, Axios)
+- [ ] TanStack Query와 Zustand
+- [ ] MUI
+- [ ] Vite
+- [ ] Vitest와 Testing Library
+- [ ] jQuery와 Tabulator
+- [ ] ECharts
+- [ ] 웹 스프레드시트 (Univer, ExcelJS)
+
+### AI·데이터
+
 - [x] LangChain
 - [x] LangGraph
-- [ ] Spring Boot (자동 설정, 의존성 주입, 프록시로 동작하는 `@Transactional`, 요청이 처리되는 순서)
-- [ ] PostgreSQL (인덱스와 실행 계획, MVCC, VACUUM, 전문 검색, 벡터 확장)
-- [ ] JPA와 Hibernate (영속성 컨텍스트, N+1, 지연 로딩, 변경 감지)
-- [ ] React (렌더링과 상태, key, 메모이제이션, 효과가 두 번 도는 이유)
-- [ ] FastAPI (검증, 의존성, 생명 주기, 스트리밍 응답)
-- [ ] Docker (이미지 층, 여러 단계 빌드, 볼륨, 네트워크)
-- [ ] Spring Security (필터 체인, 세션과 토큰, 메서드 단위 권한)
-- [ ] TypeScript (구조로 비교하는 타입, 좁히기, 실행할 때는 사라지는 타입)
-- [ ] MyBatis (동적 SQL, `#{}`와 `${}`의 차이, JPA와 고르는 기준)
-- [ ] SQLAlchemy (세션, 비동기 세션, 연결 관리)
-- [ ] TanStack Query와 Zustand (서버 상태와 화면 상태 나누기)
-- [ ] Spring Batch (청크, 재시작, 작업 기록)
-- [ ] 벡터 DB (HNSW, 필터 검색, 양자화)
-- [ ] 그래프 DB (노드와 관계, 여러 단계 건너 찾기)
-- [ ] BigQuery (열 저장, 파티션, 읽은 양으로 내는 요금)
-- [ ] pandas와 NumPy (벡터 연산, 메모리, 복사와 뷰)
-- [ ] OpenTelemetry와 LLM 추적 도구
-- [ ] Gradle과 Flyway (빌드 캐시, 스키마 버전 관리)
-- [ ] Vite와 Vitest (개발 서버가 빠른 이유, 번들)
-- [ ] scikit-learn (학습과 평가 나누기, 파이프라인)
-- [ ] Apache Superset (데이터셋, 권한, 확장 방법)
+- [ ] OpenAI API
+- [ ] MCP
+- [ ] 임베딩 모델 (Sentence Transformers, Hugging Face)
+- [ ] 한국어 형태소 분석과 BM25 (KoNLPy)
+- [ ] PyMuPDF
+- [ ] pandas와 NumPy
+- [ ] scikit-learn (XGBoost)
+- [ ] Streamlit과 Plotly
+- [ ] OpenTelemetry와 LLM 추적
+- [ ] Apache Superset
+
+### 인프라
+
+- [ ] Docker (Compose)
+- [ ] nginx
+- [ ] Git과 GitHub Actions
+- [ ] Google Cloud (Storage, IAM)
 
 ## 나중에
 
