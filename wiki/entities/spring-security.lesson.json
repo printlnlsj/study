@@ -1,0 +1,964 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "거절 · 공격"
+  },
+  {
+   "kind": "write",
+   "label": "DB 변경"
+  }
+ ],
+ "goals": [
+  {
+   "text": "SecurityFilterChain이 Controller보다 먼저 요청을 거르는 구조를 설명한다",
+   "step": 2
+  },
+  {
+   "text": "Authentication과 Authorization, 401과 403을 구분한다",
+   "step": 3
+  },
+  {
+   "text": "session과 JWT의 logout 차이를 말한다",
+   "step": 5
+  },
+  {
+   "text": "CSRF protection을 꺼도 되는 조건을 판단한다",
+   "step": 7
+  },
+  {
+   "text": "규칙 순서와 self-invocation으로 뚫리는 곳을 찾는다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -2.4,
+   "y": 0,
+   "label": "Client"
+  },
+  "c1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3,
+   "y": -3,
+   "h": 34,
+   "label": "OrderController"
+  },
+  "c2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3,
+   "y": 0,
+   "h": 34,
+   "label": "PostController"
+  },
+  "c3": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3,
+   "y": 3,
+   "h": 34,
+   "label": "StatsController"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 7,
+   "y": 0,
+   "label": "DB"
+  },
+  "proxy": {
+   "type": "block",
+   "color": "slate",
+   "x": 0.6,
+   "y": 0,
+   "h": 34,
+   "label": "FilterChainProxy"
+  },
+  "chain": {
+   "type": "zone",
+   "x": 5.6,
+   "y": 0,
+   "w": 6.8,
+   "d": 3.4,
+   "label": "SecurityFilterChain"
+  },
+  "csrf": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.4,
+   "y": 0,
+   "h": 34,
+   "label": "CsrfFilter"
+  },
+  "authn": {
+   "type": "block",
+   "color": "coral",
+   "x": 5.6,
+   "y": 0,
+   "h": 34,
+   "label": "인증 Filter",
+   "sub": "Authentication"
+  },
+  "authz": {
+   "type": "block",
+   "color": "violet",
+   "x": 7.8,
+   "y": 0,
+   "h": 34,
+   "label": "AuthorizationFilter"
+  },
+  "ctrl": {
+   "type": "block",
+   "color": "indigo",
+   "x": 11,
+   "y": 0,
+   "label": "Controller"
+  },
+  "svc": {
+   "type": "block",
+   "color": "teal",
+   "x": 13.8,
+   "y": 0,
+   "label": "Service",
+   "sub": "@PreAuthorize"
+  }
+ },
+ "steps": [
+  {
+   "short": "Controller마다 확인",
+   "chapter": "background",
+   "title": "권한 확인을 Controller마다 적으면 하나는 빠진다",
+   "body": [
+    "로그인했는지, 관리자인지 확인하는 코드를 Controller마다 적는다. 화면이 셋일 때는 된다. 서른 개가 되면 새로 만든 통계 API 하나에 확인을 빼먹는다.",
+    "빠졌다는 것을 알려 주는 것은 없다. 기능은 잘 돌고, 테스트도 통과한다. 주소를 아는 누구나 볼 수 있을 뿐이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "보안은 \"막을 곳을 적는 것\"보다 **\"기본은 모두 막고, 열 곳을 적는 것\"**(deny by default)이 안전하다. 빠뜨렸을 때 열리는 대신 막힌다."
+   },
+   "changes": [
+    "+ Controller 3개",
+    "~ 하나는 확인이 없음"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "c1",
+     "pill": "확인함",
+     "tone": "ok"
+    },
+    {
+     "id": "c2",
+     "pill": "확인함",
+     "tone": "ok"
+    },
+    {
+     "id": "c3",
+     "pill": "빠뜨림",
+     "tone": "bad"
+    },
+    "db"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "c1",
+     "bend": "y"
+    },
+    "users>c2",
+    {
+     "from": "users",
+     "to": "c3",
+     "bend": "y"
+    },
+    {
+     "from": "c1",
+     "to": "db",
+     "bend": "x"
+    },
+    "c2>db",
+    {
+     "from": "c3",
+     "to": "db",
+     "bend": "x"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "c1"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "users",
+      "c2"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "users",
+      "c3",
+      "db"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "SecurityFilterChain",
+   "chapter": "solution",
+   "title": "SecurityFilterChain이 Controller보다 먼저 요청을 거른다",
+   "body": [
+    "**Spring Security**는 모든 요청 앞에 Filter를 세운다. Tomcat에 등록된 `FilterChainProxy` 하나가 요청을 받아 맞는 **SecurityFilterChain**으로 보낸다. SecurityFilterChain은 보안 Filter를 순서대로 엮은 목록이다.[^arch]",
+    "앞쪽 Filter가 공격을 거르고(`CsrfFilter`), 가운데 Filter가 누구인지 확인하고, 맨 끝의 `AuthorizationFilter`가 이 주소에 들어가도 되는지 정한다. 하나라도 거절하면 Controller는 불리지 않는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`logging.level.org.springframework.security=DEBUG`로 켜면 시작할 때 어떤 Filter가 어떤 순서로 들어갔는지 `Will secure … with filters`로 찍힌다. 막힌 이유도 요청마다 나온다."
+   },
+   "changes": [
+    "+ FilterChainProxy",
+    "+ SecurityFilterChain"
+   ],
+   "show": [
+    "chain",
+    "users",
+    "proxy",
+    "csrf",
+    "authn",
+    "authz",
+    "ctrl"
+   ],
+   "links": [
+    "users>proxy",
+    "proxy>csrf",
+    "csrf>authn",
+    "authn>authz",
+    "authz>ctrl"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "proxy",
+      "csrf",
+      "authn",
+      "authz",
+      "ctrl"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "proxy",
+      "csrf"
+     ],
+     "kind": "fail",
+     "rate": 0.5,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Authentication과 Authorization",
+   "chapter": "solution",
+   "title": "Authentication은 401, Authorization은 403",
+   "body": [
+    "**인증(Authentication)**은 누구인지 확인하는 것이고, **인가(Authorization)**는 그 사람이 이 일을 해도 되는지 정하는 것이다. 인증이 먼저다.",
+    "실패하면 exception이 나고, 앞에 서 있던 `ExceptionTranslationFilter`가 response로 바꾼다.[^arch] 로그인하지 않았으면 **401 Unauthorized**(또는 로그인 화면으로 302), 로그인했지만 권한이 없으면 **403 Forbidden**이다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "로그인도 했고 권한도 있는데 403이면 `CsrfFilter`부터 의심한다. 로그인 방식을 하나도 켜지 않은 chain도 로그인하지 않은 요청에 401이 아니라 403을 준다."
+   },
+   "changes": [
+    "+ ExceptionTranslationFilter"
+   ],
+   "view": {
+    "type": "table",
+    "title": "예시 앱에서 실제로 나온 응답",
+    "head": [
+     "요청",
+     "누가",
+     "응답"
+    ],
+    "rows": [
+     [
+      "`GET /me` (`formLogin` chain)",
+      "로그인 안 함",
+      {
+       "t": "302 `/login`",
+       "tone": "info"
+      }
+     ],
+     [
+      "`GET /api/x` (JWT chain)",
+      "token 없음",
+      {
+       "t": "401 + `WWW-Authenticate: Bearer`",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`GET /api/x` (JWT chain)",
+      "깨진 token",
+      {
+       "t": "401 `error=\"invalid_token\"`",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`GET /admin/stats`",
+      "ROLE_USER",
+      {
+       "t": "403",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`POST /posts`, CSRF token 없음",
+      "ROLE_USER",
+      {
+       "t": "403",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`POST /posts`, CSRF token 있음",
+      "ROLE_USER",
+      {
+       "t": "200",
+       "tone": "ok"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "SecurityContext",
+   "chapter": "solution",
+   "title": "SecurityContext: 인증 결과를 요청 사이에 이어 준다",
+   "body": [
+    "**SecurityContext**는 지금 요청을 보낸 사람의 `Authentication`을 담는 객체다. `Authentication`에는 이름, 권한 목록(**GrantedAuthority**)이 들어 있다. 요청이 도는 동안 `SecurityContextHolder`가 **ThreadLocal**에 들고 있어 어디서나 꺼내 쓴다.",
+    "HTTP는 앞 요청을 기억하지 못하므로, 로그인에 성공하면 SecurityContext를 session에 저장하고 다음 요청 때 cookie의 session ID로 다시 읽어 온다.[^persist]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "ThreadLocal이라 **다른 스레드에서는 비어 있다.** 같은 순간 `CompletableFuture.supplyAsync()` 안에서 꺼내면 `null`이 나온다. 직접 만든 로그인 API라면 session에 저장하는 코드도 직접 불러야 한다(6.0부터).[^persist]"
+   },
+   "changes": [
+    "+ SecurityContextHolder",
+    "+ HttpSession"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Client",
+     "Security Filter",
+     {
+      "t": "HttpSession",
+      "tone": "info"
+     },
+     "Controller"
+    ],
+    "messages": [
+     {
+      "from": "Client",
+      "to": "Security Filter",
+      "text": "`POST /login` 아이디, 비밀번호"
+     },
+     {
+      "at": "Security Filter",
+      "text": "비밀번호 확인 → `Authentication` 생성",
+      "tone": "ok"
+     },
+     {
+      "from": "Security Filter",
+      "to": "HttpSession",
+      "text": "session ID를 새로 바꾸고 SecurityContext 저장"
+     },
+     {
+      "from": "Security Filter",
+      "to": "Client",
+      "text": "`Set-Cookie: JSESSIONID`"
+     },
+     {
+      "gap": "다음 요청"
+     },
+     {
+      "from": "Client",
+      "to": "Security Filter",
+      "text": "`GET /me` + `JSESSIONID`"
+     },
+     {
+      "from": "HttpSession",
+      "to": "Security Filter",
+      "text": "SecurityContext를 읽는다"
+     },
+     {
+      "from": "Security Filter",
+      "to": "Controller",
+      "text": "`SecurityContextHolder`에 넣고 호출",
+      "tone": "ok"
+     },
+     {
+      "at": "Security Filter",
+      "text": "요청이 끝나면 비운다"
+     }
+    ]
+   }
+  },
+  {
+   "short": "session과 JWT",
+   "chapter": "tradeoff",
+   "title": "session은 바로 끊을 수 있고, JWT는 만료까지 살아 있다",
+   "body": [
+    "**session** 방식은 서버가 로그인 상태를 기억한다. 서버에서 지우면 그 순간 끝난다. 대신 서버가 여러 대면 session을 함께 볼 저장소가 필요하다.",
+    "**JWT(JSON Web Token)**는 이름과 권한을 적고 서명한 문자열이다. 서버는 서명만 확인하면 되므로 기억할 것이 없다. 대신 이미 나간 token은 `exp`까지 유효하다. logout을 눌러도, 권한을 빼앗아도 그대로 통한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "JWT를 쓴다면 access token은 짧게 두고, 서버가 취소할 수 있는 refresh token으로 새로 받게 한다. 브라우저가 쓰는 한 서비스라면 session이 더 단순하고 안전한 출발점이다. (추론)"
+   },
+   "changes": [
+    "~ logout 뒤에도 유효한 시간"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 60,
+    "unit": "분",
+    "ticks": [
+     0,
+     20,
+     40,
+     60
+    ],
+    "title": "20분에 logout했다면 (예시: access token 60분)",
+    "panels": [
+     {
+      "title": "session: 서버에서 지운다",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "훔친 cookie",
+        "bars": [
+         [
+          0,
+          20,
+          "통한다",
+          "warn"
+         ],
+         [
+          20,
+          60,
+          "거절",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        20,
+        "logout: 서버의 session 삭제",
+        "ok"
+       ]
+      ]
+     },
+     {
+      "title": "JWT: 만료까지 기다린다",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "훔친 token",
+        "bars": [
+         [
+          0,
+          60,
+          "60분까지 통한다",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        20,
+        "logout: 브라우저에서만 지움",
+        "warn"
+       ],
+       [
+        60,
+        "`exp`",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "CSRF",
+   "chapter": "problem",
+   "title": "CSRF: 다른 사이트가 내 cookie로 요청을 보낸다",
+   "body": [
+    "**CSRF(Cross-Site Request Forgery)**는 로그인한 사용자의 브라우저를 속여 원하지 않는 요청을 보내게 하는 공격이다. 브라우저가 cookie를 **저절로 붙이기** 때문에 생긴다.",
+    "막는 방법은 cookie가 아닌 값을 하나 더 요구하는 것이다. 서버가 만든 **CSRF token**은 우리 화면만 알고 있다. 공격자의 사이트는 그 값을 읽지 못하므로 `CsrfFilter`가 403으로 막는다. Spring Security는 이것을 기본으로 켜 둔다.[^csrf]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "검사하는 것은 상태를 바꾸는 method(`POST`, `PUT`, `PATCH`, `DELETE`)다. 그래서 `GET`으로 무언가를 지우거나 고치게 만들면 안 된다."
+   },
+   "changes": [
+    "+ CSRF token"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "사용자 브라우저",
+     {
+      "t": "공격 사이트",
+      "tone": "bad"
+     },
+     "쇼핑몰 서버"
+    ],
+    "messages": [
+     {
+      "from": "사용자 브라우저",
+      "to": "쇼핑몰 서버",
+      "text": "로그인"
+     },
+     {
+      "from": "쇼핑몰 서버",
+      "to": "사용자 브라우저",
+      "text": "`JSESSIONID` cookie",
+      "tone": "ok"
+     },
+     {
+      "from": "사용자 브라우저",
+      "to": "공격 사이트",
+      "text": "낚시 링크를 연다"
+     },
+     {
+      "from": "공격 사이트",
+      "to": "사용자 브라우저",
+      "text": "몰래 제출되는 `<form method=\"post\">`",
+      "tone": "bad"
+     },
+     {
+      "from": "사용자 브라우저",
+      "to": "쇼핑몰 서버",
+      "text": "`POST /orders` + cookie가 저절로 붙음",
+      "tone": "bad"
+     },
+     {
+      "at": "쇼핑몰 서버",
+      "text": "cookie만 보면 진짜 사용자다",
+      "tone": "warn"
+     },
+     {
+      "at": "쇼핑몰 서버",
+      "text": "CSRF token이 없다 → `CsrfFilter`가 거절",
+      "tone": "ok"
+     },
+     {
+      "from": "쇼핑몰 서버",
+      "to": "사용자 브라우저",
+      "text": "`403`",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "CSRF 끄기",
+   "chapter": "technique",
+   "title": "CSRF protection은 언제 꺼도 되나",
+   "body": [
+    "기준은 \"REST API인가\"나 \"stateless인가\"가 아니다. **브라우저가 인증 정보를 저절로 붙이는가**다. JWT라도 cookie에 담으면 저절로 붙는다. HTTP Basic도 브라우저가 기억했다가 붙인다.[^csrf-feature]",
+    "`Authorization: Bearer` header는 JavaScript가 직접 넣어야 하므로 다른 사이트가 붙일 수 없다. 이때는 꺼도 된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "POST가 403이라고 `csrf.disable()`부터 붙이는 것이 가장 흔한 실수다. cookie로 로그인하는 앱이면 공격을 그대로 열어 주는 것이다. SPA라면 `csrf.spa()`를 쓴다(7.0부터).[^csrf]"
+   },
+   "changes": [
+    "~ 끄는 기준: 저절로 붙는 인증 정보"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "이 API를 브라우저가 부르나?",
+      "options": [
+       [
+        "서버끼리만 부른다",
+        "off1"
+       ],
+       [
+        "브라우저가 부른다",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "인증 정보를 어디에 싣나?",
+      "options": [
+       [
+        "cookie (session이든 JWT든)",
+        "c"
+       ],
+       [
+        "HTTP Basic",
+        "on"
+       ],
+       [
+        "`Authorization: Bearer` header",
+        "off2"
+       ]
+      ]
+     },
+     "c": {
+      "q": "화면은 무엇으로 만드나?",
+      "options": [
+       [
+        "서버가 HTML을 만든다 (Thymeleaf 등)",
+        "on"
+       ],
+       [
+        "React 같은 SPA",
+        "spa"
+       ]
+      ]
+     },
+     "off1": {
+      "result": "꺼도 된다",
+      "why": "브라우저가 끼지 않으면 cookie가 저절로 붙을 일이 없다. 그 chain에만 끄고, 다른 chain은 그대로 둔다.",
+      "tone": "ok"
+     },
+     "off2": {
+      "result": "꺼도 된다",
+      "why": "header는 저절로 붙지 않는다. 다만 token을 JavaScript가 읽는 곳에 두므로 XSS에 털리지 않게 한다.",
+      "tone": "ok"
+     },
+     "on": {
+      "result": "켜 둔다 (기본값)",
+      "why": "브라우저가 인증 정보를 저절로 붙인다. form에 CSRF token을 넣는다. Thymeleaf의 `th:action`은 알아서 넣는다.",
+      "tone": "bad"
+     },
+     "spa": {
+      "result": "켜 두고 `csrf.spa()`를 쓴다",
+      "why": "token을 cookie로 내려 주고, JavaScript가 읽어 header로 되돌려 보낸다. 다른 사이트는 그 cookie를 읽지 못한다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "규칙 순서 퀴즈",
+   "chapter": "problem",
+   "title": "로그인하지 않은 사람이 GET /posts/drafts를 부르면?",
+   "body": [
+    "200이 나온다. 규칙은 **위에서부터 보고 처음 맞는 하나만** 적용한다.[^authz] `/posts/drafts`는 첫 규칙 `/posts/**`에 이미 맞으므로 `permitAll()`로 끝난다. 두 번째 규칙은 영영 쓰이지 않는다.",
+    "더 좁은 규칙이 이기는 것이 아니다. 적은 순서가 이긴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "죽은 규칙이 있어도 앱은 조용히 켜진다. `anyRequest()` 뒤에 규칙을 더 적었을 때만 `Can't configure requestMatchers after anyRequest`로 멈춘다."
+   },
+   "changes": [
+    "~ 관리자용 주소가 모두에게 열림"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "응답은?",
+    "code": "http.authorizeHttpRequests(a -> a\n    .requestMatchers(\"/posts/**\").permitAll()\n    .requestMatchers(\"/posts/drafts\").hasRole(\"ADMIN\")\n    .anyRequest().authenticated());",
+    "options": [
+     {
+      "t": "403. `ADMIN`이 아니다",
+      "why": "더 구체적인 규칙이 이긴다고 생각하기 쉽다. CSS와 달리 여기서는 순서만 본다."
+     },
+     {
+      "t": "200. 그대로 보인다",
+      "ok": true,
+      "why": "첫 규칙이 맞는 순간 끝난다. 예시 앱에서도 200과 내용이 그대로 나왔다."
+     },
+     {
+      "t": "앱이 시작하다가 실패한다",
+      "why": "겹치는 규칙은 검사하지 않는다. 시작이 막히는 것은 `anyRequest()` 뒤에 규칙을 더 적었을 때다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "규칙 쓰는 법",
+   "chapter": "solution",
+   "title": "좁은 규칙을 위에, 마지막은 deny by default",
+   "body": [
+    "좁은 주소를 먼저, 넓은 주소를 나중에 적는다. 마지막 `anyRequest()`는 `authenticated()`나 `denyAll()`로 닫는다. 그러면 새 API를 만들고 규칙을 깜빡해도 열리지 않는다.",
+    "API와 화면의 로그인 방식이 다르면 SecurityFilterChain을 둘로 나눈다. `securityMatcher`로 맡을 주소를 정하고 `@Order`로 순서를 준다. 요청은 **처음 맞는 chain 하나**로만 간다.[^arch]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "열어 둔 주소에서 500이 났는데 로그인 화면으로 넘어간다면, 오류 화면 `/error`로 가는 `ERROR` dispatch가 막힌 것이다. dispatch마다 다시 검사하기 때문이다.[^authz] 아래 첫 줄이 그 해결이다."
+   },
+   "changes": [
+    "~ 규칙 순서",
+    "+ ERROR dispatch 허용"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "고치기 전",
+      "tone": "bad",
+      "code": ".requestMatchers(\"/posts/**\").permitAll()\n.requestMatchers(\"/posts/drafts\").hasRole(\"ADMIN\")\n.anyRequest().authenticated()",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "도달하지 못하는 규칙이다."
+       }
+      ]
+     },
+     {
+      "name": "고친 뒤",
+      "tone": "ok",
+      "code": ".dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()\n.requestMatchers(\"/posts/drafts\").hasRole(\"ADMIN\")\n.requestMatchers(HttpMethod.GET, \"/posts/**\").permitAll()\n.requestMatchers(\"/admin/**\").hasRole(\"ADMIN\")\n.anyRequest().authenticated()",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "원래 오류의 status code가 그대로 나간다."
+       },
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "읽기만 연다. `POST /posts`는 마지막 규칙으로 간다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "적지 않은 주소는 로그인해야 한다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Method Security",
+   "chapter": "problem",
+   "title": "@PreAuthorize도 self-invocation이면 걸리지 않는다",
+   "body": [
+    "**Method Security**는 Service method에 `@PreAuthorize`로 권한을 적는 기능이다. 주소가 바뀌거나 다른 Controller가 불러도 막힌다. 주소 규칙과 함께 두 겹으로 쓴다.",
+    "이것도 proxy로 동작한다. 같은 클래스 안에서 부르면 검사하지 않는다. 예시 앱에서 `ROLE_USER`로 부르니 `delete(1)`은 403인데 `deleteAll()`은 200이 나오고 둘 다 지워졌다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`@EnableMethodSecurity`를 빼먹으면 `@PreAuthorize`는 **전부 무시된다.** 오류도 경고도 없다. 권한 없는 사용자로 부르는 테스트를 꼭 하나 둔다.[^method]"
+   },
+   "changes": [
+    "+ @EnableMethodSecurity",
+    "~ self-invocation 우회"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "뚫린다",
+      "tone": "bad",
+      "code": "@Service\nclass PostService {\n  @PreAuthorize(\"hasRole('ADMIN')\")\n  public void delete(long id) { ... }\n\n  public void deleteAll() {\n    delete(1);\n    delete(2);\n  }\n}",
+      "notes": [
+       {
+        "line": 7,
+        "tone": "bad",
+        "text": "`this.delete(1)`이다. proxy를 지나지 않으니 권한을 보지 않는다."
+       }
+      ],
+      "out": "ROLE_USER  DELETE /posts/1 → 403\nROLE_USER  DELETE /posts   → 200 (모두 지워짐)",
+      "outTone": "bad"
+     },
+     {
+      "name": "밖에서 부르는 method마다 적는다",
+      "tone": "ok",
+      "code": "@Service\n@PreAuthorize(\"hasRole('ADMIN')\")   // 클래스 전체의 기본값\nclass PostAdminService {\n  public void delete(long id) { ... }\n  public void deleteAll() { ... }\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "클래스에 붙이면 새 method를 만들어도 기본으로 막힌다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "어디에서 막나",
+   "chapter": "tradeoff",
+   "title": "URL 규칙, Method Security, 데이터 조건의 트레이드오프",
+   "body": [
+    "한 곳에서 다 막을 수는 없다. URL 규칙은 `/orders/7`이 **내 주문인지** 모른다. 이것을 놓치면 번호만 바꿔 남의 주문을 보는 **IDOR(Insecure Direct Object Reference)**가 된다.",
+    "넓은 것은 URL에서, 역할은 method에서, 주인 확인은 데이터를 읽는 query에서 한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "목록 조회에는 `@PostFilter`보다 query 조건이 낫다. 전부 읽고 버리면 느리고 paging도 틀어진다. (추론)"
+   },
+   "changes": [
+    "+ 세 겹의 확인"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "어디에서",
+     "잘하는 것",
+     "못하는 것",
+     "예"
+    ],
+    "rows": [
+     [
+      "URL 규칙",
+      {
+       "t": "빠짐없이 막는다",
+       "tone": "ok"
+      },
+      {
+       "t": "데이터 주인을 모른다",
+       "tone": "warn"
+      },
+      "`/admin/**` → `ADMIN`"
+     ],
+     [
+      "Method Security",
+      {
+       "t": "어디서 부르든 같다",
+       "tone": "ok"
+      },
+      {
+       "t": "self-invocation, 설정 누락",
+       "tone": "warn"
+      },
+      "`@PreAuthorize`"
+     ],
+     [
+      "query 조건",
+      {
+       "t": "남의 데이터가 아예 안 나온다",
+       "tone": "ok"
+      },
+      {
+       "t": "query마다 넣어야 한다",
+       "tone": "warn"
+      },
+      "`where id = ? and owner = ?`"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Filter, Authentication, Authorization, 기본은 거절",
+   "body": [
+    "- **SecurityFilterChain**: Controller보다 먼저 요청을 거른다. 처음 맞는 chain 하나만 쓴다.\n- **401과 403**: 누구인지 모르면 401, 알지만 안 되면 403. CSRF token이 없어도 403이다.\n- **SecurityContext**: ThreadLocal에 있고 session으로 이어진다. 다른 스레드에는 없다.\n- **CSRF**: 브라우저가 인증 정보를 저절로 붙이면 켜 둔다.\n- **규칙**: 좁은 것부터, 마지막은 닫는다.\n- **`@PreAuthorize`**: proxy를 지나야 걸린다. 주인 확인은 query에서 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 요청 하나가 들어와 어느 Filter에서 무엇이 정해지는지 순서대로 말하면 개념이 한 번에 이어진다."
+   },
+   "changes": [
+    "~ 기본은 모두 닫힘"
+   ],
+   "show": [
+    "chain",
+    "users",
+    "proxy",
+    "csrf",
+    {
+     "id": "authn",
+     "pill": "401",
+     "tone": "warn"
+    },
+    {
+     "id": "authz",
+     "pill": "403",
+     "tone": "bad"
+    },
+    "ctrl",
+    "svc"
+   ],
+   "links": [
+    "users>proxy",
+    "proxy>csrf",
+    "csrf>authn",
+    "authn>authz",
+    "authz>ctrl",
+    "ctrl>svc"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "proxy",
+      "csrf",
+      "authn",
+      "authz",
+      "ctrl",
+      "svc"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "proxy",
+      "csrf",
+      "authn"
+     ],
+     "kind": "fail",
+     "rate": 0.4,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "users",
+      "proxy",
+      "csrf",
+      "authn",
+      "authz"
+     ],
+     "kind": "fail",
+     "rate": 0.4,
+     "end": "fail"
+    }
+   ]
+  }
+ ]
+}

@@ -37,6 +37,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 # 백엔드
 
 * [Spring Boot](entities/spring-boot.md) - Auto-configuration과 DI, proxy로 동작하는 @Transactional의 함정, 요청 처리 순서부터 설정, 테스트, 배포, 업그레이드까지 정리한 Spring Boot 전체.
+* [Spring Security](entities/spring-security.md) - SecurityFilterChain이 요청을 거르는 순서, 401과 403, session과 JWT, CSRF를 꺼도 되는 조건, @PreAuthorize가 안 걸리는 경우까지 정리한 Spring Security 전체.
 * [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
 * [Pydantic](entities/pydantic.md) - Trust Boundary에서 값을 검사하는 Pydantic의 Validation 순서, 조용한 Type Coercion과 strict mode, PATCH의 null과 unset, LLM Structured Output 검증.
 * [SQLAlchemy](entities/sqlalchemy.md) - Engine·Connection Pool·Session의 수명, Session 공유로 사라지는 데이터, expire_on_commit과 MissingGreenlet, N+1과 Eager Loading, Pool 고갈까지.
