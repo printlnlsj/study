@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Google Cloud (Storage, IAM)](entities/google-cloud.md) 기술 레슨과 전체 정리.
 * **Creation** [Thymeleaf](entities/thymeleaf.md) 기술 레슨과 전체 정리.
 * **Creation** [Apache POI](entities/apache-poi.md) 기술 레슨과 전체 정리.
 * **Update** [LangGraph](entities/langgraph.md) 전체 정리를 더하고 용어를 현업 이름으로 고침.

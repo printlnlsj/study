@@ -1,0 +1,875 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "keys",
+   "label": "복사된 key 파일 (예시)",
+   "unit": "개"
+  },
+  {
+   "id": "mb",
+   "label": "서버를 지나는 파일 트래픽 (예시)",
+   "unit": "%"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "파일 upload"
+  },
+  {
+   "kind": "fail",
+   "label": "공격"
+  }
+ ],
+ "goals": [
+  {
+   "text": "principal, role, resource로 권한을 설명한다",
+   "step": 1
+  },
+  {
+   "text": "policy 상속의 결과를 맞힌다",
+   "step": 2
+  },
+  {
+   "text": "key 파일 없이 인증하는 방법을 고른다",
+   "step": 6
+  },
+  {
+   "text": "signed URL로 직접 upload하는 흐름을 그린다",
+   "step": 8
+  },
+  {
+   "text": "generation precondition으로 Lost Update를 막는다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "회원"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.2,
+   "y": 0,
+   "label": "주문 서비스",
+   "sub": "Cloud Run"
+  },
+  "gcs": {
+   "type": "db",
+   "color": "sky",
+   "x": 10.6,
+   "y": 0,
+   "label": "bucket",
+   "sub": "Cloud Storage"
+  },
+  "iam": {
+   "type": "block",
+   "color": "violet",
+   "x": 6.9,
+   "y": 0,
+   "label": "IAM",
+   "sub": "allow policy"
+  },
+  "key": {
+   "type": "card",
+   "color": "amber",
+   "x": 3.2,
+   "y": 3.8,
+   "title": "key.json",
+   "lines": [
+    "만료 없음"
+   ]
+  },
+  "git": {
+   "type": "block",
+   "color": "slate",
+   "x": -0.8,
+   "y": 3.8,
+   "label": "Git 저장소"
+  },
+  "bad": {
+   "type": "device",
+   "x": -0.8,
+   "y": 7.4,
+   "label": "공격자",
+   "tone": "bad"
+  },
+  "sts": {
+   "type": "block",
+   "color": "teal",
+   "x": 6.9,
+   "y": 3.8,
+   "label": "STS",
+   "sub": "token 교환"
+  },
+  "ci": {
+   "type": "block",
+   "color": "slate",
+   "x": 3.2,
+   "y": 3.8,
+   "label": "GitHub Actions",
+   "sub": "OIDC token"
+  }
+ },
+ "steps": [
+  {
+   "short": "Principal, Role, Resource",
+   "chapter": "background",
+   "title": "Principal에게 resource의 role을 준다",
+   "body": [
+    "주문 서비스가 회원이 올린 영수증을 저장해야 한다. 저장소는 Google Cloud의 **Cloud Storage**다. 파일을 **bucket**이라는 통에 담는 서비스다.",
+    "권한은 **IAM(Identity and Access Management)**이 정한다. 문장 하나로 읽으면 된다. \"**principal**(누가)에게 **resource**(무엇)에 대한 **role**(어떤 일)을 준다.\"[^iam]",
+    "이 문장들을 모아 resource에 붙인 것이 **allow policy**다. 프로그램이 쓰는 principal이 **service account**다. 사람의 계정과 달리 비밀번호로 로그인하지 않는다."
+   ],
+   "changes": [
+    "+ service account",
+    "+ role: Storage Object User"
+   ],
+   "metrics": {
+    "keys": {
+     "v": 0,
+     "tone": "ok"
+    },
+    "mb": {
+     "v": 100,
+     "tone": "warn"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "iam",
+    "gcs"
+   ],
+   "links": [
+    "users>app",
+    "app>iam",
+    {
+     "from": "iam",
+     "to": "gcs",
+     "label": "허용"
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app",
+      "iam",
+      "gcs"
+     ],
+     "kind": "write",
+     "rate": 0.9
+    }
+   ]
+  },
+  {
+   "short": "Policy 상속",
+   "chapter": "background",
+   "title": "Project와 bucket에 다른 role을 줬다",
+   "body": [
+    "Resource는 위에서 아래로 놓인다. Organization → Folder → Project → bucket 순서다. 위에 준 role은 아래로 내려간다. 이것이 **policy 상속**이다.[^hier]",
+    "개발자 한 명에게 두 가지 role을 줬다."
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "이 개발자는 `receipts` bucket의 object를 지울 수 있나?",
+    "code": "project  shop-prod   →  Storage Object Admin   (읽기, 쓰기, 삭제)\nbucket   receipts    →  Storage Object Viewer  (읽기만)",
+    "options": [
+     {
+      "t": "못 지운다. 가까운 bucket의 설정이 이긴다",
+      "why": "CSS나 설정 파일의 override와는 다르다. 아래에서 준 role은 위의 role을 덮어쓰지 않는다."
+     },
+     {
+      "t": "지울 수 있다",
+      "ok": true,
+      "why": "실제 권한은 위아래 allow policy의 합집합이다. 아래에서는 더할 수만 있고 뺄 수 없다. 그래서 role은 필요한 가장 낮은 resource에 준다. 빼야 한다면 deny policy를 쓴다."
+     },
+     {
+      "t": "두 role이 충돌해서 오류가 난다",
+      "why": "role이 여러 개인 것은 정상이다. 각각의 권한을 모두 더한다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Service account key",
+   "chapter": "problem",
+   "title": "Service account key 파일이 새어 나간다",
+   "body": [
+    "노트북에서 돌리려고 **service account key** 파일을 내려받았다. service account로 인증할 수 있는 private key가 든 JSON이다.",
+    "파일은 동료에게, CI에, Docker image에 복사됐다. 그중 하나가 Git에 올라갔다. 이 파일을 가진 사람은 **다른 확인 없이** 그 service account가 된다. 기본으로는 만료되지 않는다.[^sakeys]",
+    "Commit을 지워도 이미 복사된 key는 살아 있다. key 자체를 disable하고 지워야 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "2024-05-03 이후에 만든 organization은 key 생성과 upload가 기본으로 막혀 있다.[^orgsec] 예외로 풀기 전에 key가 정말 필요한지 확인한다."
+   },
+   "changes": [
+    "+ key.json",
+    "~ key 파일 0개 → 4개"
+   ],
+   "metrics": {
+    "keys": {
+     "v": 4,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "app",
+    "iam",
+    "gcs",
+    "key",
+    "git",
+    {
+     "id": "bad"
+    }
+   ],
+   "links": [
+    "app>iam",
+    "iam>gcs",
+    "app>key",
+    {
+     "from": "key",
+     "to": "git",
+     "label": "commit"
+    },
+    "git>bad",
+    {
+     "from": "bad",
+     "to": "iam",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "bad",
+      "iam",
+      "gcs"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "ADC",
+   "chapter": "solution",
+   "title": "ADC가 환경에 맞는 credential을 찾는다",
+   "body": [
+    "**ADC(Application Default Credentials)**는 client library가 정해진 순서로 credential을 찾는 방식이다. 코드에는 key 경로가 없다. 노트북과 운영에서 같은 코드가 돈다.[^adc]",
+    "노트북에서는 내 계정으로 로그인한 파일을 쓴다. Cloud Run에서는 붙여 둔 service account를 metadata server에서 얻는다. 짧게 사는 token이라 파일로 남지 않는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`gcloud auth login`은 `gcloud` 명령용이다. 코드가 쓰는 것은 `gcloud auth application-default login`이다. 하나만 하고 \"명령은 되는데 코드는 안 된다\"를 자주 겪는다."
+   },
+   "changes": [
+    "~ key 파일 4개 → 1개 (CI)",
+    "+ ADC"
+   ],
+   "metrics": {
+    "keys": {
+     "v": 1,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "코드",
+      "tone": "ok",
+      "code": "from google.cloud import storage\n\nclient = storage.Client()      # credential을 적지 않는다\nbucket = client.bucket(\"demo-receipts\")",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "ADC가 아래 순서로 찾는다"
+       }
+      ]
+     },
+     {
+      "name": "ADC가 찾는 순서",
+      "tone": "info",
+      "code": "1. GOOGLE_APPLICATION_CREDENTIALS 환경 변수가 가리키는 파일\n2. gcloud auth application-default login이 만든 파일\n3. 붙여 둔 service account (metadata server)",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "운영에 이 변수가 남아 있으면 3번까지 가지 않는다"
+       },
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "노트북"
+       },
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "Cloud Run, GKE, Compute Engine"
+       }
+      ]
+     },
+     {
+      "name": "노트북 준비",
+      "tone": "info",
+      "code": "gcloud auth application-default login \\\n  --impersonate-service-account=app@shop-dev.iam.gserviceaccount.com",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "내 계정으로 로그인하고 service account의 권한을 빌린다"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Workload Identity Federation",
+   "chapter": "solution",
+   "title": "Workload Identity Federation으로 CI의 key를 없앤다",
+   "body": [
+    "마지막 key는 [GitHub Actions](github-actions.md)에 있다. Google Cloud 밖이라 붙여 둘 service account가 없다.",
+    "**Workload Identity Federation**은 다른 곳이 발급한 신원 증명을 Google Cloud token으로 바꿔 주는 기능이다. GitHub가 workflow마다 서명한 **OIDC token**을 주면 **STS(Security Token Service)**가 확인하고 짧은 token을 준다.[^wif]",
+    "저장할 비밀이 없으므로 훔칠 것도 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "GitHub의 issuer는 전 세계가 함께 쓴다. attribute condition으로 내 organization이나 repository만 허용하지 않으면 남의 workflow도 통과할 수 있다.[^wifgh]"
+   },
+   "changes": [
+    "~ key 파일 1개 → 0개",
+    "+ attribute condition"
+   ],
+   "metrics": {
+    "keys": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     {
+      "t": "workflow",
+      "tone": "info"
+     },
+     "GitHub",
+     {
+      "t": "STS",
+      "tone": "ok"
+     },
+     "Cloud Storage"
+    ],
+    "messages": [
+     {
+      "from": "workflow",
+      "to": "GitHub",
+      "text": "OIDC token 요청"
+     },
+     {
+      "from": "GitHub",
+      "to": "workflow",
+      "text": "서명한 token (repository, branch)"
+     },
+     {
+      "from": "workflow",
+      "to": "STS",
+      "text": "OIDC token"
+     },
+     {
+      "at": "STS",
+      "text": "서명과 attribute condition 확인"
+     },
+     {
+      "from": "STS",
+      "to": "workflow",
+      "text": "짧게 사는 access token",
+      "tone": "ok"
+     },
+     {
+      "from": "workflow",
+      "to": "Cloud Storage",
+      "text": "upload + access token",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "인증 방법 고르기",
+   "chapter": "technique",
+   "title": "코드가 도는 곳에 맞춰 인증 방법을 고른다",
+   "body": [
+    "질문은 하나다. **이 코드는 어디서 도는가?** key 파일은 다른 방법이 모두 안 될 때만 남는다."
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "코드가 어디서 도나?",
+      "options": [
+       [
+        "내 노트북",
+        "dev"
+       ],
+       [
+        "Google Cloud 안",
+        "gcp"
+       ],
+       [
+        "Google Cloud 밖",
+        "out"
+       ]
+      ]
+     },
+     "gcp": {
+      "q": "무엇으로 돌리나?",
+      "options": [
+       [
+        "Cloud Run, Compute Engine",
+        "sa"
+       ],
+       [
+        "GKE",
+        "gke"
+       ]
+      ]
+     },
+     "out": {
+      "q": "OIDC, SAML 또는 AWS·Azure의 신원이 있나?",
+      "options": [
+       [
+        "있다",
+        "wif"
+       ],
+       [
+        "없다",
+        "key"
+       ]
+      ]
+     },
+     "dev": {
+      "result": "`gcloud auth application-default login`",
+      "why": "내 계정이나 service account impersonation을 쓴다. key 파일은 받지 않는다.",
+      "tone": "ok"
+     },
+     "sa": {
+      "result": "붙여 둔 service account",
+      "why": "서비스마다 전용 service account를 만든다. 기본 service account에는 넓은 role이 붙어 있을 수 있다.",
+      "tone": "ok"
+     },
+     "gke": {
+      "result": "Workload Identity Federation for GKE",
+      "why": "Kubernetes ServiceAccount에 role을 준다. node의 service account를 함께 쓰지 않는다.",
+      "tone": "ok"
+     },
+     "wif": {
+      "result": "Workload Identity Federation",
+      "why": "GitHub Actions, GitLab, AWS, Azure, 다른 Kubernetes가 여기에 든다.",
+      "tone": "ok"
+     },
+     "key": {
+      "result": "Service account key",
+      "why": "마지막 수단이다. role을 최소로 주고, Secret Manager 같은 곳에 두고, 주기적으로 바꾼다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "Object 모델",
+   "chapter": "background",
+   "title": "Object는 고치지 않고 통째로 바꾼다",
+   "body": [
+    "Cloud Storage에 담긴 파일 하나를 **object**라고 한다. 이름, 내용, metadata로 이루어진다. 파일 시스템과 닮았지만 동작이 다르다.",
+    "Object는 **immutable**이다. 일부만 고칠 수 없고 새 내용으로 통째로 바꾼다. 바꿀 때마다 **generation**이라는 새 번호가 붙는다.[^objects] 이 번호가 뒤에서 쓰인다."
+   ],
+   "changes": [
+    "+ bucket과 object",
+    "+ generation"
+   ],
+   "view": {
+    "type": "table",
+    "title": "파일 시스템과 object storage",
+    "head": [
+     "하려는 일",
+     "파일 시스템",
+     "Cloud Storage"
+    ],
+    "rows": [
+     [
+      "폴더",
+      "진짜 directory",
+      {
+       "t": "없다. `orders/1/a.png` 전체가 이름이다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "한 부분만 수정",
+      {
+       "t": "된다",
+       "tone": "ok"
+      },
+      {
+       "t": "안 된다. 통째로 다시 쓴다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "이름 바꾸기",
+      "바로 끝난다",
+      {
+       "t": "copy 뒤 delete. 폴더라면 object 수만큼",
+       "tone": "warn"
+      }
+     ],
+     [
+      "쓰는 도중 읽기",
+      {
+       "t": "반쯤 쓴 내용이 보일 수 있다",
+       "tone": "warn"
+      },
+      {
+       "t": "이전 것이 온전히 보인다",
+       "tone": "ok"
+      }
+     ],
+     [
+      "쓴 직후 읽기와 목록",
+      {
+       "t": "바로 보인다",
+       "tone": "ok"
+      },
+      {
+       "t": "바로 보인다 (strong consistency)",
+       "tone": "ok"
+      }
+     ],
+     [
+      "크기 한도",
+      "디스크 용량",
+      {
+       "t": "object 하나 5 TiB, 개수는 제한 없음",
+       "tone": "ok"
+      }
+     ]
+    ],
+    "pick": 2
+   }
+  },
+  {
+   "short": "Signed URL",
+   "chapter": "solution",
+   "title": "Signed URL로 브라우저가 직접 upload한다",
+   "body": [
+    "영수증 사진이 서버를 거쳐 가면 서버의 메모리와 network를 두 번 쓴다. Cloud Run은 HTTP/1 요청 본문이 32 MiB로 제한되기도 한다.[^runquota]",
+    "**Signed URL**은 서명이 들어 있는 URL이다. 정한 시간 동안, 정한 object에, 정한 method만 허용한다. Google 계정이 없어도 쓸 수 있다.[^signed]",
+    "서버는 권한을 확인하고 URL만 만든다. 파일은 브라우저와 Cloud Storage 사이로만 흐른다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "URL을 가진 사람은 누구나 쓸 수 있다. 시간을 짧게 주고 log에 남기지 않는다. 크기는 서명에 `x-goog-content-length-range`를 넣어 제한한다."
+   },
+   "changes": [
+    "+ signed URL",
+    "~ 서버를 지나는 트래픽 100% → 0%"
+   ],
+   "metrics": {
+    "mb": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     {
+      "t": "브라우저",
+      "tone": "info"
+     },
+     "서버",
+     {
+      "t": "Cloud Storage",
+      "tone": "ok"
+     }
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "서버",
+      "text": "POST /receipts (이름, 크기, type)"
+     },
+     {
+      "at": "서버",
+      "text": "로그인·주문 주인 확인, object 이름 결정"
+     },
+     {
+      "from": "서버",
+      "to": "브라우저",
+      "text": "signed URL (PUT, 15분)",
+      "tone": "ok"
+     },
+     {
+      "from": "브라우저",
+      "to": "Cloud Storage",
+      "text": "PUT 파일",
+      "tone": "ok"
+     },
+     {
+      "at": "Cloud Storage",
+      "text": "서명·만료·크기 확인"
+     },
+     {
+      "from": "Cloud Storage",
+      "to": "브라우저",
+      "text": "200",
+      "tone": "ok"
+     },
+     {
+      "from": "브라우저",
+      "to": "서버",
+      "text": "완료 알림"
+     },
+     {
+      "from": "서버",
+      "to": "Cloud Storage",
+      "text": "object가 있는지, 크기와 type 확인"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Generation precondition",
+   "chapter": "technique",
+   "title": "Generation precondition으로 Lost Update를 막는다",
+   "body": [
+    "가격표 `price.json`을 서버 A와 B가 동시에 읽었다. A는 keyboard를, B는 mouse를 고쳐 통째로 썼다. A가 바꾼 가격이 사라졌다. 이것이 **Lost Update**다.",
+    "**Precondition**은 조건이 맞을 때만 쓰게 하는 요청 옵션이다. `ifGenerationMatch`에 읽을 때의 generation을 넣는다. 그사이 누가 바꿨으면 **412 Precondition Failed**가 온다.[^precond]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`ifGenerationMatch=0`은 \"없을 때만 만든다\"는 뜻이다. 같은 upload를 재시도해도 두 번 쓰지 않는다. 412를 받으면 다시 읽고, 고치고, 다시 쓴다."
+   },
+   "changes": [
+    "+ ifGenerationMatch"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "조건 없이",
+      "tone": "bad",
+      "code": "// 둘 다 {\"keyboard\":9000,\"mouse\":5000}을 읽었다\nstorage.create(info, a);   // A: keyboard 8000\nstorage.create(info, b);   // B: mouse 4000",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "bad",
+        "text": "B가 가진 keyboard는 옛 값 9000이다"
+       }
+      ],
+      "out": "{\"keyboard\":9000,\"mouse\":4000}",
+      "outTone": "bad"
+     },
+     {
+      "name": "generation 확인",
+      "tone": "ok",
+      "code": "long g = storage.get(id).getGeneration();\n\nstorage.create(info, a, BlobTargetOption.generationMatch(g));   // A\nstorage.create(info, b, BlobTargetOption.generationMatch(g));   // B",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "성공. generation이 새 번호로 바뀐다"
+       },
+       {
+        "line": 4,
+        "tone": "warn",
+        "text": "g는 이제 옛 번호다"
+       }
+      ],
+      "out": "A -> 1798104681359559\nB -> 412 Precondition failed",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Egress 비용",
+   "chapter": "tradeoff",
+   "title": "저장보다 egress가 비쌀 수 있다",
+   "body": [
+    "**Egress**는 Google Cloud 밖으로 나가는 트래픽이다. Object storage의 비용은 저장, 요청 횟수, egress로 나뉜다. 인기 있는 파일은 egress가 가장 크다.",
+    "Signed URL로 서버 부하는 없앴지만 egress 요금은 그대로다. download가 많으면 이미지를 줄이고 CDN을 앞에 둔다.",
+    "아래에서 파일 크기와 download 수를 움직여 본다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "같은 location의 서비스끼리는 이 요금이 없다. Cloud Run과 bucket을 같은 region에 둔다.[^pricing]"
+   },
+   "view": {
+    "type": "lab",
+    "inputs": [
+     {
+      "id": "mb",
+      "label": "파일 크기",
+      "values": [
+       0.1,
+       0.5,
+       1,
+       5,
+       20,
+       100
+      ],
+      "value": 5,
+      "unit": "MB"
+     },
+     {
+      "id": "n",
+      "label": "한 달 download",
+      "values": [
+       10000,
+       100000,
+       1000000,
+       10000000
+      ],
+      "value": 100000,
+      "unit": "번"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "egress",
+      "expr": "mb*n/1024",
+      "unit": "GiB",
+      "max": 100000,
+      "digits": 0
+     },
+     {
+      "label": "한 달 요금",
+      "expr": "min(mb*n/1024,10240)*0.12 + max(0,min(mb*n/1024,153600)-10240)*0.11 + max(0,mb*n/1024-153600)*0.08",
+      "unit": "달러",
+      "max": 10000,
+      "warn": 500,
+      "bad": 3000,
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "mb*n/1024 > 10240",
+      "tone": "bad",
+      "text": "10 TiB를 넘었다. 단가는 조금 내려가지만 총액이 크다. CDN과 이미지 크기 줄이기가 먼저다."
+     },
+     {
+      "if": "mb*n/1024 > 1000",
+      "tone": "warn",
+      "text": "저장 비용보다 egress가 훨씬 크다. 화면에는 작은 thumbnail을 주고 원본은 요청할 때만 준다."
+     },
+     {
+      "tone": "ok",
+      "text": "이 정도면 egress를 걱정할 필요가 없다. 구조를 단순하게 둔다."
+     }
+    ],
+    "note": "가정: 인터넷으로 나가는 일반 요금, 10 TiB까지 GiB당 0.12달러, 150 TiB까지 0.11달러, 그 위 0.08달러. 2026-12에 확인했다. 중국처럼 요금이 다른 목적지와 무료 사용량은 뺐다."
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Key 없이 인증하고, 파일은 직접 보낸다",
+   "body": [
+    "회원은 서버에서 signed URL을 받아 bucket에 직접 올린다. 서버와 CI에는 key 파일이 없다.",
+    "- 권한은 principal, role, resource로 읽는다. 위에서 준 role은 아래에서 뺄 수 없다.\n- Google Cloud 안에서는 붙여 둔 service account, 밖에서는 Workload Identity Federation을 쓴다.\n- Object는 통째로 바뀐다. 동시에 쓰는 object에는 generation precondition을 건다.\n- 비용은 저장, 요청, egress를 따로 본다."
+   ],
+   "metrics": {
+    "keys": {
+     "v": 0,
+     "tone": "ok"
+    },
+    "mb": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "users",
+    "app",
+    "iam",
+    {
+     "id": "gcs",
+     "x": 6.9,
+     "y": -3.6
+    },
+    "ci",
+    "sts"
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "app",
+     "label": "signed URL"
+    },
+    "app>iam",
+    "iam>gcs",
+    "ci>sts",
+    "sts>iam",
+    {
+     "from": "users",
+     "to": "gcs",
+     "bend": "y",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "app"
+     ],
+     "kind": "request",
+     "rate": 0.6
+    },
+    {
+     "route": [
+      "users",
+      "gcs"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "ci",
+      "sts",
+      "iam",
+      "gcs"
+     ],
+     "kind": "write",
+     "rate": 0.5,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
