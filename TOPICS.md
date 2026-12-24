@@ -72,7 +72,7 @@
 - [ ] Apache POI
 - [ ] Thymeleaf
 - [x] FastAPI (Uvicorn, Gunicorn)
-- [ ] Pydantic
+- [x] Pydantic
 - [ ] SQLAlchemy
 
 ### 데이터베이스

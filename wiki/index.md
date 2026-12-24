@@ -34,6 +34,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 # 백엔드
 
 * [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
+* [Pydantic](entities/pydantic.md) - Trust Boundary에서 값을 검사하는 Pydantic의 Validation 순서, 조용한 Type Coercion과 strict mode, PATCH의 null과 unset, LLM Structured Output 검증.
 
 # 데이터베이스
 

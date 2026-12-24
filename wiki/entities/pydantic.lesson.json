@@ -1,0 +1,909 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "bad",
+   "label": "틀린 채 저장된 값 (예시)",
+   "unit": "건"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "입력"
+  },
+  {
+   "kind": "write",
+   "label": "검증된 값"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "설정"
+  },
+  {
+   "kind": "fail",
+   "label": "잘못된 값"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Type Hint와 Pydantic의 차이를 말한다",
+   "step": 3
+  },
+  {
+   "text": "Validator의 실행 순서를 설명한다",
+   "step": 4
+  },
+  {
+   "text": "lax mode와 strict mode를 상황에 맞게 고른다",
+   "step": 6
+  },
+  {
+   "text": "PATCH에서 null과 unset을 구별한다",
+   "step": 8
+  },
+  {
+   "text": "LLM의 Structured Output을 검증하는 흐름을 설명한다",
+   "step": 9
+  }
+ ],
+ "entities": {
+  "client": {
+   "type": "crowd",
+   "x": 0,
+   "y": -3.4,
+   "label": "Client",
+   "sub": "JSON"
+  },
+  "llm": {
+   "type": "db",
+   "color": "amber",
+   "x": 0,
+   "y": 0,
+   "label": "LLM",
+   "sub": "글자"
+  },
+  "env": {
+   "type": "block",
+   "color": "slate",
+   "x": 0,
+   "y": 3.4,
+   "h": 20,
+   "label": ".env",
+   "sub": "문자열"
+  },
+  "gate": {
+   "type": "block",
+   "color": "violet",
+   "x": 4,
+   "y": 0,
+   "label": "Pydantic Model",
+   "sub": "Validation"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 8,
+   "y": 0,
+   "label": "Service"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 11.6,
+   "y": 0,
+   "label": "DB"
+  },
+  "raw": {
+   "type": "card",
+   "x": -0.2,
+   "y": 0,
+   "title": "Raw Input",
+   "lines": [
+    "code: \" sale10 \"",
+    "ends: \"2026-12-31\""
+   ]
+  },
+  "before": {
+   "type": "block",
+   "color": "sky",
+   "x": 2.8,
+   "y": 0,
+   "h": 30,
+   "label": "before",
+   "sub": "strip · upper"
+  },
+  "core": {
+   "type": "block",
+   "color": "violet",
+   "x": 5.6,
+   "y": 0,
+   "label": "pydantic-core",
+   "sub": "타입 · Constraint"
+  },
+  "after": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": 0,
+   "h": 30,
+   "label": "after",
+   "sub": "값 검사"
+  },
+  "model": {
+   "type": "block",
+   "color": "indigo",
+   "x": 11.2,
+   "y": 0,
+   "h": 30,
+   "label": "model after",
+   "sub": "필드 사이 검사"
+  },
+  "err": {
+   "type": "block",
+   "color": "coral",
+   "x": 7,
+   "y": 3.6,
+   "h": 20,
+   "label": "ValidationError",
+   "sub": "모든 오류를 모음"
+  }
+ },
+ "steps": [
+  {
+   "short": "Trust Boundary",
+   "chapter": "background",
+   "title": "Trust Boundary 밖에서 온 값은 믿을 수 없다",
+   "body": [
+    "서비스에는 여러 곳에서 값이 들어온다. Client의 JSON, 환경 변수, 외부 API의 응답, LLM이 만든 글자다. 필드가 빠졌을 수도, 숫자 자리에 글자가 있을 수도 있다.",
+    "**Trust Boundary**는 믿을 수 있는 쪽과 없는 쪽을 나누는 경계다. 여기서 검사하지 않으면 잘못된 값이 깊은 곳까지 들어가 엉뚱한 자리에서 오류를 낸다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "검사는 들어오는 자리에서 한 번 한다. 그 안쪽 코드는 타입을 믿고 짧아진다."
+   },
+   "changes": [
+    "+ Client · LLM · .env"
+   ],
+   "metrics": {
+    "bad": {
+     "v": 12,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "client",
+    "llm",
+    "env",
+    {
+     "id": "app",
+     "x": 6,
+     "pill": "KeyError",
+     "tone": "bad"
+    },
+    {
+     "id": "db",
+     "x": 10,
+     "pill": "price = \"구천원\"",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    {
+     "from": "client",
+     "to": "app",
+     "bend": "x"
+    },
+    "llm>app",
+    {
+     "from": "env",
+     "to": "app",
+     "bend": "x"
+    },
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "client",
+      "app",
+      "db"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "llm",
+      "app",
+      "db"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "env",
+      "app"
+     ],
+     "kind": "request",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "Type Hint와 런타임",
+   "chapter": "problem",
+   "title": "price: int 자리에 문자열을 넘기면",
+   "body": [
+    "Python의 **Type Hint**는 실행할 때 검사하지 않는다. mypy 같은 도구와 편집기가 읽는 표시다. 바깥에서 온 값은 실행 중에 들어오므로 그 도구가 볼 수 없다.",
+    "오류가 났다면 차라리 낫다. 여기서는 **조용히 틀린 값**이 나온다. 이 값이 그대로 저장되면 며칠 뒤 정산에서 발견된다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`dataclass`도 같다. `price: int`라고 적어도 생성할 때 타입을 검사하지 않는다."
+   },
+   "changes": [
+    "~ 900090009000"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "출력은?",
+    "code": "def total(price: int, qty: int) -> int:\n    return price * qty\n\nbody = {\"price\": \"9000\", \"qty\": 3}\nprint(total(**body))",
+    "options": [
+     {
+      "t": "TypeError",
+      "why": "Java라면 컴파일도 안 된다. Python은 Type Hint를 실행할 때 확인하지 않아 함수가 그대로 돈다."
+     },
+     {
+      "t": "27000",
+      "why": "Type Hint가 `\"9000\"`을 숫자로 바꿔 주지 않는다. 바꾸는 일은 Pydantic 같은 도구가 한다."
+     },
+     {
+      "t": "900090009000",
+      "ok": true,
+      "why": "문자열에 3을 곱하면 세 번 이어 붙인다. 오류 없이 틀린 값이 나온다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "BaseModel",
+   "chapter": "solution",
+   "title": "BaseModel은 Type Hint를 실행 중에 검사한다",
+   "body": [
+    "`BaseModel`을 상속하고 필드를 적는다. 객체를 만들 때 값을 검사하고, 필요하면 그 타입으로 바꾼다. 통과하면 `order.qty`는 **반드시** 1 이상의 `int`다.",
+    "실패하면 **ValidationError**가 난다. 첫 오류에서 멈추지 않고 전부 모아 준다. `loc`은 위치, `type`은 오류의 종류다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Pydantic이 보장하는 것은 입력이 아니라 **결과의 타입**이다. 그래서 검사(Validation)라고 부르지만 형 변환도 한다.[^models]"
+   },
+   "changes": [
+    "+ BaseModel",
+    "+ ValidationError"
+   ],
+   "metrics": {
+    "bad": {
+     "v": 3,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "orders.py",
+      "tone": "ok",
+      "code": "class Item(BaseModel):\n    sku: str\n    qty: int = Field(gt=0)\n\nclass Cart(BaseModel):\n    items: list[Item]\n\nCart.model_validate({\"items\": [\n    {\"sku\": \"a\", \"qty\": 1},\n    {\"sku\": \"b\", \"qty\": 0},\n    {\"qty\": \"x\"},\n]})",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "`gt=0`은 Constraint다. 타입만으로 부족한 규칙을 붙인다."
+       },
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "Nested Model이다. 안쪽 항목까지 하나씩 검사한다."
+       }
+      ],
+      "out": "3 validation errors for Cart\nitems.1.qty\n  Input should be greater than 0 [type=greater_than, ...]\nitems.2.sku\n  Field required [type=missing, ...]\nitems.2.qty\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, ...]\n(줄인 예시)",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Validator 순서",
+   "chapter": "technique",
+   "title": "before → pydantic-core → after 순서로 검사한다",
+   "body": [
+    "타입 검사와 변환은 Rust로 만든 **pydantic-core**가 한다.[^arch] 내 규칙은 **Validator** 함수로 앞뒤에 끼운다. `before`는 변환 전의 날것을, `after`는 타입이 맞춰진 값을 받는다.",
+    "`starts`와 `ends`처럼 필드 둘을 견주는 규칙은 `model_validator(mode=\"after\")`에 둔다. 이때는 모든 필드가 이미 통과한 상태다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "먼저 `Field`의 Constraint로 되는지 보고, 안 되면 `after`를 쓴다. `before`는 아무 타입이나 들어오므로 `isinstance`부터 확인해야 한다.[^validators]"
+   },
+   "changes": [
+    "+ field_validator",
+    "+ model_validator"
+   ],
+   "show": [
+    "raw",
+    "before",
+    "core",
+    "after",
+    "model",
+    "err"
+   ],
+   "links": [
+    "raw>before",
+    "before>core",
+    "core>after",
+    "after>model",
+    {
+     "from": "core",
+     "to": "err",
+     "bend": "y",
+     "dashed": true
+    },
+    {
+     "from": "after",
+     "to": "err",
+     "bend": "y",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "raw",
+      "before",
+      "core",
+      "after",
+      "model"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "core",
+      "err"
+     ],
+     "kind": "fail",
+     "rate": 0.4,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "after",
+      "err"
+     ],
+     "kind": "fail",
+     "rate": 0.3,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Type Coercion",
+   "chapter": "problem",
+   "title": "기본 lax mode는 조용히 형 변환을 한다",
+   "body": [
+    "**Type Coercion**은 다른 타입의 값을 목표 타입으로 바꾸는 일이다. 기본인 **lax mode**는 바꿀 수 있으면 바꾼다. Query Parameter와 환경 변수는 원래 전부 문자열이라 이 동작이 편하다.",
+    "그런데 `True`가 수량 `1`이 되고 `\"7.0\"`이 `7`이 된다. 돈이나 수량에서는 보내는 쪽의 버그를 가린다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "반대 방향은 자동이 아니다. `str` 필드에 숫자 `7`을 넣으면 lax mode에서도 오류다. v1에서 올릴 때 자주 걸린다."
+   },
+   "changes": [
+    "~ True → 1"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "필드 타입",
+     "입력",
+     "lax mode (기본)",
+     "strict mode"
+    ],
+    "rows": [
+     [
+      "`int`",
+      "`\"7\"`",
+      {
+       "t": "7",
+       "tone": "ok"
+      },
+      {
+       "t": "int_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`int`",
+      "`\"7.0\"`",
+      {
+       "t": "7",
+       "tone": "warn"
+      },
+      {
+       "t": "int_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`int`",
+      "`True`",
+      {
+       "t": "1",
+       "tone": "warn"
+      },
+      {
+       "t": "int_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`int`",
+      "`7.5`",
+      {
+       "t": "int_from_float 오류",
+       "tone": "bad"
+      },
+      {
+       "t": "int_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`bool`",
+      "`\"yes\"`",
+      {
+       "t": "True",
+       "tone": "warn"
+      },
+      {
+       "t": "bool_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`str`",
+      "`7`",
+      {
+       "t": "string_type 오류",
+       "tone": "bad"
+      },
+      {
+       "t": "string_type 오류",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`float`",
+      "`1`",
+      {
+       "t": "1.0",
+       "tone": "ok"
+      },
+      {
+       "t": "1.0",
+       "tone": "ok"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "strict mode",
+   "chapter": "solution",
+   "title": "strict mode는 타입이 다르면 거절한다",
+   "body": [
+    "**strict mode**는 형 변환을 하지 않는다. Model 전체, 필드 하나, 호출 한 번 단위로 켤 수 있다.[^strict]",
+    "날짜는 JSON에 타입이 없어 항상 문자열로 온다. 그래서 **JSON으로 검사할 때**는 strict mode에서도 날짜 문자열을 받는다. `json.loads`로 dict를 만든 뒤 넘기면 같은 값이 거절된다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "다른 서버가 보내는 JSON Body에는 strict mode, 문자열로 오는 Query와 환경 변수에는 lax mode가 맞는다. 이미 도는 API에 켜면 되던 요청이 실패하므로 로그로 먼저 확인한다."
+   },
+   "changes": [
+    "+ strict=True"
+   ],
+   "metrics": {
+    "bad": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "필드 하나만",
+      "tone": "ok",
+      "code": "class OrderIn(BaseModel):\n    product_id: int\n    qty: int = Field(strict=True, gt=0)",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "`product_id`는 `\"7\"`도 받고 `qty`는 진짜 정수만 받는다."
+       }
+      ]
+     },
+     {
+      "name": "JSON과 dict의 차이",
+      "tone": "info",
+      "code": "class Event(BaseModel):\n    model_config = ConfigDict(strict=True)\n    day: date\n\nEvent.model_validate_json('{\"day\": \"2026-12-24\"}')\nEvent.model_validate({\"day\": \"2026-12-24\"})",
+      "notes": [
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "통과한다. JSON에는 날짜 타입이 없다는 것을 Pydantic이 안다."
+       },
+       {
+        "line": 6,
+        "tone": "bad",
+        "text": "오류다. Python 값이라면 `date` 객체를 줄 수 있었기 때문이다."
+       }
+      ],
+      "out": "day=datetime.date(2026, 12, 24)\n\n1 validation error for Event\nday\n  Input should be a valid date [type=date_type, ...]\n(줄인 예시)",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "PATCH의 null",
+   "chapter": "problem",
+   "title": "PATCH에 phone: null만 보냈을 때",
+   "body": [
+    "**PATCH**는 일부 필드만 고치는 요청이다. Client는 두 가지를 구별해 보낸다. 필드가 **없으면** \"건드리지 마라\", `null`이면 \"지워라\"다.",
+    "그런데 두 필드 모두 기본값이 `None`이라, 객체가 된 뒤에는 둘 다 `None`으로 보인다. 그대로 저장하면 보내지도 않은 `nickname`이 지워진다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`exclude_none=True`로 막으면 반대로 `phone`을 지울 수 없게 된다. `null`까지 함께 빠지기 때문이다."
+   },
+   "changes": [
+    "~ nickname → None"
+   ],
+   "metrics": {
+    "bad": {
+     "v": 1,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "quiz",
+    "q": "회원은 nickname=\"민지\", phone=\"010-1234-5678\"이다. 마지막 줄의 결과는?",
+    "code": "class MemberPatch(BaseModel):\n    nickname: str | None = None\n    phone: str | None = None\n\npatch = MemberPatch.model_validate_json('{\"phone\": null}')\nmember.model_copy(update=patch.model_dump())",
+    "options": [
+     {
+      "t": "nickname='민지', phone=None",
+      "why": "바라는 결과다. 하지만 `model_dump()`는 기본값까지 모두 꺼낸다. 보내지 않은 `nickname`도 `None`으로 들어간다."
+     },
+     {
+      "t": "nickname=None, phone=None",
+      "ok": true,
+      "why": "`model_dump()`가 `{'nickname': None, 'phone': None}`을 돌려준다. 보내지 않은 필드까지 덮어쓴다."
+     },
+     {
+      "t": "nickname='민지', phone='010-1234-5678'",
+      "why": "`exclude_none=True`를 쓰면 이렇게 된다. 이번에는 지우라는 요청이 무시된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "exclude_unset과 MISSING",
+   "chapter": "solution",
+   "title": "exclude_unset은 보낸 필드만 꺼낸다",
+   "body": [
+    "Pydantic은 입력에 실제로 있던 필드 이름을 `model_fields_set`에 기억한다. `model_dump(exclude_unset=True)`는 그 필드만 꺼낸다.[^serial]",
+    "남은 구멍이 하나 있다. `str | None`이라 `nickname: null`도 통과한다. v2.14에서 정식이 된 **MISSING**을 쓰면 \"안 보내도 되지만 `null`은 안 된다\"를 타입으로 적을 수 있다.[^types]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`MISSING`인 필드는 `model_dump()`에서 저절로 빠진다. `exclude_unset`을 잊어 생기는 사고도 줄어든다."
+   },
+   "changes": [
+    "+ exclude_unset",
+    "+ MISSING"
+   ],
+   "metrics": {
+    "bad": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "exclude_unset",
+      "tone": "ok",
+      "code": "patch = MemberPatch.model_validate_json('{\"phone\": null}')\n\npatch.model_fields_set\npatch.model_dump()\npatch.model_dump(exclude_none=True)\npatch.model_dump(exclude_unset=True)",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "ok",
+        "text": "보낸 것만, `null`도 그대로 나온다. PATCH에 필요한 값이다."
+       }
+      ],
+      "out": "{'phone'}\n{'nickname': None, 'phone': None}\n{}\n{'phone': None}",
+      "outTone": "ok"
+     },
+     {
+      "name": "MISSING (v2.14)",
+      "tone": "ok",
+      "code": "class MemberPatch(BaseModel):\n    nickname: str | MISSING = MISSING\n    phone: str | None | MISSING = MISSING\n\nMemberPatch.model_validate_json('{\"phone\": null}').model_dump()\nMemberPatch.model_validate_json('{\"nickname\": null}')",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "`None`을 뺐다. `null`을 보내면 거절한다."
+       }
+      ],
+      "out": "{'phone': None}\n\n1 validation error for MemberPatch\nnickname\n  Input should be a valid string [type=string_type, ...]\n(줄인 예시)",
+      "outTone": "info"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Structured Output",
+   "chapter": "technique",
+   "title": "LLM의 Structured Output을 검증하고 다시 묻는다",
+   "body": [
+    "LLM에게 JSON을 부탁해도 받는 것은 글자다. `score`가 7이거나, 앞뒤에 설명이 붙거나, 중간에 잘릴 수 있다. **Structured Output**은 LLM의 답을 정해진 Schema에 맞추는 방법이다.",
+    "Model에서 `model_json_schema()`로 **JSON Schema**를 뽑아 LLM에 넘긴다. 돌아온 답은 `model_validate_json()`으로 검사하고, 실패하면 오류 내용을 붙여 다시 묻는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "형식이 맞아도 **내용이 사실이라는 뜻은 아니다**. 상품 번호가 DB에 있는지, 인용한 문장이 원문에 있는지는 따로 확인한다. 다시 묻는 횟수에도 한도를 둔다."
+   },
+   "changes": [
+    "+ JSON Schema",
+    "+ 재시도 1회"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Service",
+     "Pydantic",
+     "LLM"
+    ],
+    "messages": [
+     {
+      "from": "Service",
+      "to": "Pydantic",
+      "text": "`Review.model_json_schema()`"
+     },
+     {
+      "from": "Service",
+      "to": "LLM",
+      "text": "후기 + JSON Schema"
+     },
+     {
+      "from": "LLM",
+      "to": "Service",
+      "text": "`{\"sentiment\": \"good\", \"score\": 7}`",
+      "tone": "warn"
+     },
+     {
+      "from": "Service",
+      "to": "Pydantic",
+      "text": "`model_validate_json(답)`"
+     },
+     {
+      "from": "Pydantic",
+      "to": "Service",
+      "text": "ValidationError: `literal_error`, `less_than_equal`",
+      "tone": "bad"
+     },
+     {
+      "from": "Service",
+      "to": "LLM",
+      "text": "오류 내용을 붙여 다시 묻는다"
+     },
+     {
+      "from": "LLM",
+      "to": "Service",
+      "text": "`{\"sentiment\": \"positive\", \"score\": 5}`"
+     },
+     {
+      "from": "Service",
+      "to": "Pydantic",
+      "text": "`model_validate_json(답)`"
+     },
+     {
+      "from": "Pydantic",
+      "to": "Service",
+      "text": "`Review` 객체",
+      "tone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "모델 고르기",
+   "chapter": "tradeoff",
+   "title": "BaseModel, dataclass, TypedDict를 고르는 기준",
+   "body": [
+    "Validation은 공짜가 아니다. 안쪽 코드끼리 주고받는 값까지 매번 검사하면 느려지고, 업무 코드가 입력 형식에 묶인다.",
+    "Pydantic은 **경계**에 두고 안쪽은 가벼운 것을 쓴다. 그리고 검사는 만들 때 한 번이다. 만든 뒤 `order.qty = \"x\"`는 기본 설정에서 통과한다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "만든 뒤에 바꾸지 못하게 `frozen=True`를 켜거나, 바꿀 때도 검사하게 `validate_assignment=True`를 켠다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "값이 Trust Boundary 밖에서 왔는가?",
+      "options": [
+       [
+        "그렇다 (요청, 환경 변수, LLM)",
+        "b"
+       ],
+       [
+        "아니다. 내 코드가 만들었다",
+        "c"
+       ]
+      ]
+     },
+     "b": {
+      "q": "어떤 모양인가?",
+      "options": [
+       [
+        "필드가 있는 객체",
+        "bm"
+       ],
+       [
+        "list[Item], dict처럼 Model이 아닌 타입",
+        "ta"
+       ],
+       [
+        "환경 변수와 설정",
+        "ps"
+       ]
+      ]
+     },
+     "c": {
+      "q": "Method가 필요하거나 여러 곳에서 객체로 쓰는가?",
+      "options": [
+       [
+        "그렇다",
+        "dc"
+       ],
+       [
+        "dict 그대로 넘기면 된다",
+        "td"
+       ]
+      ]
+     },
+     "bm": {
+      "result": "BaseModel",
+      "tone": "ok",
+      "why": "검사, 변환, 오류, JSON Schema가 모두 나온다."
+     },
+     "ta": {
+      "result": "TypeAdapter",
+      "tone": "ok",
+      "why": "Model을 새로 만들지 않고 타입에 바로 검사를 붙인다. 모듈에서 한 번만 만든다."
+     },
+     "ps": {
+      "result": "pydantic-settings의 BaseSettings",
+      "tone": "ok",
+      "why": "환경 변수와 .env를 읽어 켜질 때 검사한다."
+     },
+     "dc": {
+      "result": "dataclass",
+      "tone": "info",
+      "why": "표준 라이브러리이고 가볍다. 실행 중 타입 검사는 없다."
+     },
+     "td": {
+      "result": "TypedDict",
+      "tone": "info",
+      "why": "실행할 때는 그냥 dict다. mypy만 키와 타입을 확인한다."
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "Trust Boundary에서 한 번, 의도를 타입으로 적는다",
+   "body": [
+    "- **Type Hint**는 실행 중에 검사하지 않는다. 경계에는 `BaseModel`을 둔다.\n- **Constraint → after Validator → before Validator** 순서로 먼저 떠올린다.\n- **lax mode**는 형 변환을 한다. 수량과 돈에는 strict mode를 검토한다.\n- **PATCH**에는 `exclude_unset=True`나 `MISSING`을 쓴다.\n- **LLM의 답**은 `model_validate_json`으로 검사하고 횟수를 정해 다시 묻는다.\n- **안쪽 코드**에는 `dataclass`로 충분한 곳이 많다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"타입을 검사해 줍니다\"에서 멈추지 말고, 조용한 Type Coercion과 `null`·unset 구별까지 말한다."
+   },
+   "changes": [
+    "~ 검사 없이 통과한 값 12건 → 0건"
+   ],
+   "show": [
+    "client",
+    "llm",
+    "env",
+    {
+     "id": "gate",
+     "pill": "Validation",
+     "tone": "ok"
+    },
+    "app",
+    {
+     "id": "db",
+     "pill": "타입 보장",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    {
+     "from": "client",
+     "to": "gate",
+     "bend": "x"
+    },
+    "llm>gate",
+    {
+     "from": "env",
+     "to": "gate",
+     "bend": "x"
+    },
+    "gate>app",
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "client",
+      "gate",
+      "app",
+      "db"
+     ],
+     "kind": "write",
+     "rate": 1
+    },
+    {
+     "route": [
+      "llm",
+      "gate"
+     ],
+     "kind": "fail",
+     "rate": 0.5,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "env",
+      "gate",
+      "app"
+     ],
+     "kind": "static",
+     "rate": 0.4,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
