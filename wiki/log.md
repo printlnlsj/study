@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Lombok과 Jackson](entities/lombok-jackson.md) 기술 레슨과 전체 정리.
 * **Creation** [JUnit과 Mockito](entities/junit-mockito.md) 기술 레슨과 전체 정리.
 * **Creation** [Gradle](entities/gradle.md) 기술 레슨과 전체 정리.
 * **Creation** [Google Cloud (Storage, IAM)](entities/google-cloud.md) 기술 레슨과 전체 정리.

@@ -1,0 +1,812 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "code",
+   "label": "직접 쓰는 줄 수 (예시)",
+   "unit": "줄"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "JSON"
+  },
+  {
+   "kind": "write",
+   "label": "Java 객체"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "static",
+   "label": "compile 결과"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Lombok이 언제, 어떻게 코드를 만드는지 설명한다",
+   "step": 2
+  },
+  {
+   "text": "JPA Entity에 @Data를 쓰지 않는 이유를 말한다",
+   "step": 5
+  },
+  {
+   "text": "Jackson이 객체를 만드는 순서를 설명한다",
+   "step": 6
+  },
+  {
+   "text": "이름이 틀린 필드가 조용히 사라지는 일을 막는다",
+   "step": 8
+  },
+  {
+   "text": "날짜와 null이 버전마다 어떻게 다른지 안다",
+   "step": 9
+  },
+  {
+   "text": "양방향 참조의 무한 재귀를 DTO로 푼다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "client": {
+   "type": "device",
+   "x": -1,
+   "y": 0,
+   "label": "브라우저"
+  },
+  "jackson": {
+   "type": "block",
+   "color": "teal",
+   "x": 2.6,
+   "y": 0,
+   "label": "Jackson",
+   "sub": "JsonMapper"
+  },
+  "dto": {
+   "type": "block",
+   "color": "indigo",
+   "x": 6.2,
+   "y": 0,
+   "h": 24,
+   "label": "OrderRequest",
+   "sub": "DTO"
+  },
+  "svc": {
+   "type": "block",
+   "color": "violet",
+   "x": 9.8,
+   "y": 0,
+   "label": "OrderService"
+  },
+  "src": {
+   "type": "block",
+   "color": "slate",
+   "x": -1,
+   "y": 0,
+   "h": 24,
+   "label": "Member.java",
+   "sub": "필드 3개"
+  },
+  "javac": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.2,
+   "y": 0,
+   "label": "javac"
+  },
+  "lombok": {
+   "type": "block",
+   "color": "coral",
+   "x": 3.2,
+   "y": -3.4,
+   "label": "Lombok",
+   "sub": "annotation processor"
+  },
+  "cls": {
+   "type": "block",
+   "color": "teal",
+   "x": 7.4,
+   "y": 0,
+   "h": 24,
+   "label": "Member.class",
+   "sub": "getter, 생성자"
+  },
+  "zone": {
+   "type": "zone",
+   "x": 3.2,
+   "y": -1.7,
+   "w": 3.4,
+   "d": 6
+  }
+ },
+ "steps": [
+  {
+   "short": "boilerplate",
+   "chapter": "background",
+   "title": "값을 담는 class에 boilerplate가 쌓인다",
+   "body": [
+    "주문 API가 JSON을 받는다. 서버는 그것을 Java 객체로 바꿔 쓰고, 결과를 다시 JSON으로 내보낸다. 객체를 JSON으로 바꾸는 일이 **serialization**, 반대가 **deserialization**이다. Java에서는 보통 **Jackson**이 맡는다.",
+    "값을 담을 class도 필요하다. 필드는 세 개인데 getter, 생성자, `toString`, `equals`를 쓰면 수십 줄이 된다. 이렇게 뜻 없이 되풀이되는 코드를 **boilerplate**라고 한다. 이것을 줄이는 도구가 **Lombok**이다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "둘 다 **내가 쓰지 않은 코드가 나 대신 움직인다**. 편한 만큼, 무엇을 하는지 모르면 원인을 찾기 어려운 버그가 된다."
+   },
+   "changes": [
+    "+ Jackson",
+    "+ OrderRequest"
+   ],
+   "metrics": {
+    "code": {
+     "v": 45,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "client",
+    "jackson",
+    {
+     "id": "dto",
+     "pill": "getter 40줄",
+     "tone": "warn"
+    },
+    "svc"
+   ],
+   "links": [
+    "client>jackson",
+    "jackson>dto",
+    "dto>svc"
+   ],
+   "flows": [
+    {
+     "route": [
+      "client",
+      "jackson"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    },
+    {
+     "route": [
+      "jackson",
+      "dto",
+      "svc"
+     ],
+     "kind": "write",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "annotation processing",
+   "chapter": "solution",
+   "title": "Lombok은 compile할 때 method를 끼워 넣는다",
+   "body": [
+    "`javac`는 소스를 읽어 문법 나무인 **AST**(Abstract Syntax Tree)로 만든 뒤 `.class`를 쓴다. 그 사이에 끼어들 수 있는 장치가 **annotation processor**다.",
+    "표준 API로는 **새 파일을 만드는 것**만 된다.[^filer] MapStruct가 그렇게 한다. Lombok은 한 걸음 더 나가 `javac` 안의 AST를 직접 고쳐, 이미 있는 class에 method를 넣는다.[^lombokexec]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "실행 중에는 Lombok이 필요 없다. 그래서 `compileOnly`로 넣는다. `javac` 내부를 고치는 방식이라 **JDK를 올릴 때 Lombok도 함께 올려야 한다**."
+   },
+   "changes": [
+    "+ Lombok",
+    "~ 45줄 → 8줄"
+   ],
+   "metrics": {
+    "code": {
+     "v": 8,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "zone",
+    {
+     "id": "src",
+     "pill": "@Getter",
+     "tone": "info"
+    },
+    "javac",
+    {
+     "id": "lombok",
+     "pill": "AST를 고친다",
+     "tone": "warn"
+    },
+    {
+     "id": "cls",
+     "pill": "method가 있다",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "src>javac",
+    {
+     "from": "javac",
+     "to": "lombok"
+    },
+    "javac>cls"
+   ],
+   "flows": [
+    {
+     "route": [
+      "src",
+      "javac",
+      "lombok"
+     ],
+     "kind": "static",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "javac",
+      "cls"
+     ],
+     "kind": "static",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "delombok",
+   "chapter": "technique",
+   "title": "delombok으로 만들어진 코드를 읽는다",
+   "body": [
+    "Lombok이 무엇을 만들었는지는 짐작하지 않고 본다. **delombok**은 annotation을 실제 코드로 풀어 써 주는 도구다.[^delombok]",
+    "`point`는 `final`이 아니어서 `@RequiredArgsConstructor`의 생성자에 들어가지 않았다. 이 생성자는 **초기값이 없는 `final` 필드**와 `@NonNull` 필드만 받는다.[^loctor]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "IntelliJ에서는 Refactor 메뉴의 Delombok으로 같은 것을 볼 수 있다. `javap -p Member.class`로 method 목록만 봐도 된다."
+   },
+   "changes": [
+    "+ delombok"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "내가 쓴 코드",
+      "tone": "info",
+      "code": "@Getter\n@RequiredArgsConstructor\n@ToString\npublic class Member {\n    private final Long id;\n    private final String name;\n    private int point;\n}",
+      "notes": [
+       {
+        "line": 7,
+        "tone": "info",
+        "text": "`final`이 아니라서 생성자에 들어가지 않는다."
+       }
+      ]
+     },
+     {
+      "name": "delombok 결과",
+      "tone": "ok",
+      "code": "public class Member {\n    private final Long id;\n    private final String name;\n    private int point;\n\n    public Long getId() { return this.id; }\n    public String getName() { return this.name; }\n    public int getPoint() { return this.point; }\n\n    public Member(final Long id, final String name) {\n        this.id = id;\n        this.name = name;\n    }\n\n    public String toString() {\n        return \"Member(id=\" + this.getId() + \", name=\" + this.getName()\n             + \", point=\" + this.getPoint() + \")\";\n    }\n}",
+      "notes": [
+       {
+        "line": 16,
+        "tone": "warn",
+        "text": "모든 필드가 들어간다. 비밀번호 필드가 있으면 로그에 찍힌다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "@Data Entity",
+   "chapter": "problem",
+   "title": "Set에 넣은 Entity를 다시 찾으면?",
+   "body": [
+    "`@Data`는 `@Getter`, `@Setter`, `@ToString`, `@EqualsAndHashCode`, `@RequiredArgsConstructor`를 한 번에 붙인다.[^data] 편해서 JPA Entity에도 붙였다.",
+    "새 주문을 `Set`에 넣고 저장했다. JPA는 저장하면서 DB가 만든 `id`를 객체에 채운다. 아래 코드가 그 순서를 흉내 냈다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`HashSet`과 `HashMap`에 넣은 뒤에는 `hashCode`가 **바뀌면 안 된다**. 바뀔 수 있는 필드로 `hashCode`를 만들지 않는다."
+   },
+   "changes": [
+    "+ @Data Entity"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "마지막 줄의 결과는?",
+    "code": "@Data class Order { Long id; String product; }\n\nvar set = new HashSet<Order>();\nvar order = new Order();\norder.setProduct(\"keyboard\");\nset.add(order);          // id = null\n\norder.setId(1L);         // 저장하면 JPA가 채운다\nset.contains(order);     // ?",
+    "options": [
+     {
+      "t": "`true`. 같은 객체니까",
+      "why": "`HashSet`은 먼저 `hashCode`로 찾을 자리를 고른다. 같은 객체여도 `hashCode`가 달라지면 다른 자리를 본다."
+     },
+     {
+      "t": "`false`. 그런데 `size()`는 1이다",
+      "ok": true,
+      "why": "`@Data`의 `hashCode`는 모든 필드로 계산한다. `id`가 바뀌어 값이 달라졌고, 옛 자리에 있는 객체를 찾지 못한다. 지울 수도 없다."
+     },
+     {
+      "t": "`setId`에서 exception이 난다",
+      "why": "`Set`은 안에 든 객체가 바뀐 것을 알지 못한다. 그래서 아무 오류 없이 조용히 어긋난다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "Entity에 쓸 것",
+   "chapter": "solution",
+   "title": "Entity에는 @Getter와 protected 생성자만 쓴다",
+   "body": [
+    "문제가 하나 더 있다. `Post`와 `Comment`가 서로를 갖고 있으면 `@Data`의 `toString`이 서로를 끝없이 부른다. 로그 한 줄이 `StackOverflowError`를 낸다. Lazy Loading인 연관 객체라면 `toString`만으로 SQL이 나간다.",
+    "그래서 Entity에는 필요한 것만 하나씩 붙인다. `equals`는 `id`로 직접 쓰고, `hashCode`는 `id`가 채워져도 변하지 않게 만든다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`@Setter`도 뺀다. `setStatus(CANCELLED)`보다 `cancel()`이 취소 규칙을 한곳에 모은다. 연관 관계와 Lazy Loading은 [JPA와 Hibernate](jpa-hibernate.md)에서 다룬다."
+   },
+   "changes": [
+    "~ @Data → @Getter · protected 생성자"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "@Data를 붙인 Entity",
+      "tone": "bad",
+      "code": "@Data class Order { Long id; String product; List<Line> lines = new ArrayList<>(); }\n@Data class Line  { Long id; Order order; }\n\nline.setOrder(order);\norder.getLines().add(line);\norder.toString();",
+      "notes": [
+       {
+        "line": 6,
+        "tone": "bad",
+        "text": "Order → lines → Line → order → Order → … `hashCode()`도 똑같이 터진다."
+       }
+      ],
+      "out": "java.lang.StackOverflowError",
+      "outTone": "bad"
+     },
+     {
+      "name": "필요한 것만 붙인 Entity",
+      "tone": "ok",
+      "code": "@Getter\n@NoArgsConstructor(access = AccessLevel.PROTECTED)\nclass Order {\n    Long id;\n    String product;\n\n    @Override public final boolean equals(Object o) {\n        return o instanceof Order other && id != null && id.equals(other.id);\n    }\n    @Override public final int hashCode() { return Order.class.hashCode(); }\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "JPA는 parameter 없는 생성자가 필요하다. `protected`면 밖에서 빈 객체를 만들지 못한다."
+       },
+       {
+        "line": 10,
+        "tone": "info",
+        "text": "늘 같은 값이라 `id`가 채워져도 `Set`에서 찾을 수 있다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "객체 만들기",
+   "chapter": "solution",
+   "title": "Jackson은 생성자나 setter로 객체를 만든다",
+   "body": [
+    "Jackson은 class를 살펴보고 만드는 방법을 고른다. **record**나 생성자가 하나뿐인 class는 JSON의 값을 모아 **생성자를 한 번** 부른다. parameter 없는 생성자가 있으면 빈 객체를 먼저 만들고 **setter를 하나씩** 부른다.",
+    "JSON의 이름과 이어지는 것은 필드 이름이 아니라 **getter와 setter의 이름**이다. `getQty()`는 `qty`가 된다. record는 component 이름을 그대로 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "생성자 parameter의 이름은 `javac -parameters`로 compile해야 남는다. Spring Boot의 Gradle plugin은 이 옵션을 켜 준다. 없으면 `@JsonProperty(\"qty\")`로 적는다."
+   },
+   "changes": [
+    "+ 생성자 방식",
+    "+ setter 방식"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Jackson",
+     {
+      "t": "record OrderRequest",
+      "tone": "ok"
+     },
+     {
+      "t": "setter가 있는 class",
+      "tone": "warn"
+     }
+    ],
+    "messages": [
+     {
+      "at": "Jackson",
+      "text": "`{\"product\":\"keyboard\",\"qty\":2}`를 읽는다"
+     },
+     {
+      "from": "Jackson",
+      "to": "record OrderRequest",
+      "text": "`new OrderRequest(\"keyboard\", 2)`",
+      "tone": "ok"
+     },
+     {
+      "at": "record OrderRequest",
+      "text": "완성. 그 뒤로 바뀌지 않는다",
+      "tone": "ok"
+     },
+     {
+      "gap": "같은 JSON을 setter 방식으로"
+     },
+     {
+      "from": "Jackson",
+      "to": "setter가 있는 class",
+      "text": "`new OrderForm()`"
+     },
+     {
+      "at": "setter가 있는 class",
+      "text": "아직 모든 필드가 비어 있다",
+      "tone": "warn"
+     },
+     {
+      "from": "Jackson",
+      "to": "setter가 있는 class",
+      "text": "`setProduct(\"keyboard\")`"
+     },
+     {
+      "from": "Jackson",
+      "to": "setter가 있는 class",
+      "text": "`setQty(2)`"
+     }
+    ]
+   }
+  },
+  {
+   "short": "이름이 다른 필드",
+   "chapter": "problem",
+   "title": "JSON의 필드 이름이 다르면 qty는?",
+   "body": [
+    "주문 API의 필드는 `qty`다. 그런데 화면 담당자가 `quantity`라고 보냈다. 서버는 Spring Boot 4이고, Jackson 3의 기본 설정을 그대로 쓴다.",
+    "`qty`는 `Integer`가 아니라 `int`다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "기본 설정은 **보내는 쪽이 필드를 늘려도 깨지지 않게** 너그럽다. 대신 오타도 함께 삼킨다. 값이 왔는지는 따로 확인해야 한다."
+   },
+   "changes": [
+    "~ qty → quantity"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "무슨 일이 생길까?",
+    "code": "record OrderRequest(String product, int qty) {}\n\nvar mapper = new JsonMapper();   // Jackson 3\nmapper.readValue(\"\"\"\n    {\"product\": \"keyboard\", \"quantity\": 2}\n    \"\"\", OrderRequest.class);",
+    "options": [
+     {
+      "t": "모르는 필드라서 exception이 난다",
+      "why": "Jackson 2를 직접 만들어 쓸 때는 그랬다. Jackson 3는 `FAIL_ON_UNKNOWN_PROPERTIES`의 기본값이 `false`다. Spring Boot는 그 전부터 꺼 두었다."
+     },
+     {
+      "t": "`qty`가 없다고 exception이 난다",
+      "why": "빠진 필드는 기본으로 오류가 아니다. `FAIL_ON_NULL_FOR_PRIMITIVES`는 JSON에 `null`이 **적혀 있을 때**만 막는다."
+     },
+     {
+      "t": "성공한다. `qty`는 0이다",
+      "ok": true,
+      "why": "`quantity`는 버리고, 오지 않은 `qty`에는 `int`의 기본값 0을 넣는다. 수량 0인 주문이 오류 없이 저장된다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "빠진 값 막기",
+   "chapter": "solution",
+   "title": "wrapper 타입과 validation으로 빠진 값을 잡는다",
+   "body": [
+    "가장 간단한 방법은 `int` 대신 **`Integer`**를 쓰는 것이다. 안 온 값이 0이 아니라 `null`로 남아서 `@NotNull`로 잡을 수 있다. 요청 DTO에는 primitive 타입을 쓰지 않는다.",
+    "서버끼리 약속이 단단한 곳이라면 Jackson이 바로 실패하게 한다. `FAIL_ON_MISSING_CREATOR_PROPERTIES`는 생성자가 받을 값이 빠지면 막는다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "밖에서 받는 응답에는 모르는 필드를 허용하고, 내가 받는 요청에는 필수 값을 확인한다. 전역 설정을 엄격하게 바꾸면 상대가 필드 하나를 늘린 날 장애가 난다."
+   },
+   "changes": [
+    "~ int → Integer",
+    "+ @NotNull"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "요청 DTO에서 막기",
+      "tone": "ok",
+      "code": "record OrderRequest(\n    @NotBlank String product,\n    @NotNull @Positive Integer qty\n) {}\n\n@PostMapping(\"/orders\")\nOrderResponse place(@Valid @RequestBody OrderRequest request) { … }",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "안 오면 `null`이다. `@NotNull`이 400으로 돌려준다. `@Positive`만 쓰면 `null`은 통과한다."
+       }
+      ]
+     },
+     {
+      "name": "mapper에서 막기",
+      "tone": "info",
+      "code": "var strict = JsonMapper.builder()\n    .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)\n    .enable(DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES)\n    .build();\n\nstrict.readValue(\"{\\\"product\\\":\\\"keyboard\\\"}\", OrderRequest.class);",
+      "out": "MismatchedInputException: Missing creator property 'qty' (index 1)\n(줄인 출력)",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "null과 날짜",
+   "chapter": "technique",
+   "title": "null과 날짜의 기본값은 버전마다 다르다",
+   "body": [
+    "같은 코드도 Jackson 2에서 3으로 올리면 JSON이 달라진다. Jackson 3가 기본값을 여럿 바꿨기 때문이다.[^jstep2] 아래는 설정 없이 만든 mapper로 직접 돌려 견준 결과다.",
+    "날짜는 ISO-8601 문자열로 주고받는다. 한 시점이면 `Instant`나 `OffsetDateTime`을 쓴다. `LocalDateTime`에는 시간대가 없어서 `\"…Z\"`로 온 값을 받으면 **`Z`를 조용히 버린다**."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "Spring Boot는 자기 기본값을 더 얹는다. 3.5도 날짜를 문자열로 쓰고 모르는 필드를 넘어갔다.[^boot35] 올리기 전에 **실제 응답 JSON을 저장해 두고** 비교한다."
+   },
+   "changes": [
+    "~ Jackson 2 → 3"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Jackson 2.23",
+     "Jackson 3.3"
+    ],
+    "rows": [
+     [
+      "모르는 필드",
+      {
+       "t": "exception",
+       "tone": "bad"
+      },
+      "넘어간다"
+     ],
+     [
+      "`int`에 `null`",
+      {
+       "t": "조용히 0",
+       "tone": "warn"
+      },
+      {
+       "t": "exception",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`int`인데 필드가 없음",
+      {
+       "t": "조용히 0",
+       "tone": "warn"
+      },
+      {
+       "t": "조용히 0",
+       "tone": "warn"
+      }
+     ],
+     [
+      "`Instant` 쓰기",
+      {
+       "t": "모듈이 없으면 exception",
+       "tone": "bad"
+      },
+      {
+       "t": "`\"2026-12-24T00:30:00Z\"`",
+       "tone": "ok"
+      }
+     ],
+     [
+      "`\"+09:00\"`을 `OffsetDateTime`으로",
+      "모듈 필요",
+      {
+       "t": "같은 시점의 UTC로 바뀐다",
+       "tone": "warn"
+      }
+     ],
+     [
+      "enum 쓰기",
+      "`name()`",
+      {
+       "t": "`toString()`",
+       "tone": "warn"
+      }
+     ],
+     [
+      "필드 순서",
+      "선언한 순서",
+      "알파벳 순서 (생성자로 받으면 선언 순서)"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "무한 재귀와 DTO",
+   "chapter": "problem",
+   "title": "양방향 참조는 무한 재귀가 되고, DTO가 끊는다",
+   "body": [
+    "`Post`는 댓글 목록을, `Comment`는 자기 글을 갖고 있다. 이 Entity를 Controller에서 그대로 돌려주면 Jackson은 글 → 댓글 → 글 → 댓글을 끝없이 따라간다. 깊이 500에서 막혀 exception이 난다.[^jstep2]",
+    "**DTO**(Data Transfer Object)는 주고받을 값만 담는 객체다. 필요한 만큼만 옮겨 담으면 되돌아가는 길이 없다. DB 컬럼을 바꿔도 API가 그대로이고, 내부 필드가 새어 나가지 않는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`@JsonIgnore`나 `@JsonManagedReference`로도 멈춘다. 하지만 Entity 하나에 화면마다 다른 규칙이 쌓인다. 응답 모양은 응답 class에 둔다."
+   },
+   "changes": [
+    "~ Entity 응답 → PostResponse"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "Entity를 그대로 응답",
+      "tone": "bad",
+      "code": "class Post    { Long id; List<Comment> comments; }\nclass Comment { Long id; Post post; }\n\nmapper.writeValueAsString(post);",
+      "out": "StreamConstraintsException: Document nesting depth (501) exceeds the maximum allowed (500, …)\n(줄인 출력)",
+      "outTone": "bad"
+     },
+     {
+      "name": "DTO로 응답",
+      "tone": "ok",
+      "code": "record PostResponse(Long id, String title, List<CommentResponse> comments) {}\nrecord CommentResponse(Long id, String text) {}\n\nmapper.writeValueAsString(\n    new PostResponse(1L, \"공지\", List.of(new CommentResponse(2L, \"확인\"))));",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "`post`로 돌아가는 필드가 없다."
+       }
+      ],
+      "out": "{\"id\":1,\"title\":\"공지\",\"comments\":[{\"id\":2,\"text\":\"확인\"}]}",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Lombok과 record",
+   "chapter": "tradeoff",
+   "title": "record로 되는 곳에는 Lombok을 쓰지 않는다",
+   "body": [
+    "Java 16에 정식으로 들어온 **record**는 생성자, 값 읽기, `equals`, `hashCode`, `toString`을 언어가 만들어 준다.[^jep395] DTO라면 Lombok 없이 끝난다. 하지만 필드를 바꿀 수 없고 다른 class를 상속하지 못해 JPA Entity로는 못 쓴다.",
+    "Lombok은 줄 수를 줄이는 대신 도구에 기댄다. JDK를 올릴 때 맞는 버전을 기다려야 하고, 소스에 없는 method를 팀이 알고 있어야 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Lombok에서 부담이 적은 것은 `@Getter`, `@RequiredArgsConstructor`, `@Slf4j`다. 무엇이 만들어지는지 한눈에 보이기 때문이다."
+   },
+   "changes": [
+    "+ 선택 기준"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "어떤 class인가?",
+      "options": [
+       [
+        "값만 옮기는 DTO, 설정값",
+        "rec"
+       ],
+       [
+        "JPA Entity",
+        "ent"
+       ],
+       [
+        "의존성을 받는 Service",
+        "svc"
+       ],
+       [
+        "필드가 많고 선택 값이 여럿",
+        "b"
+       ]
+      ]
+     },
+     "b": {
+      "q": "객체를 만드는 쪽에서 parameter 순서를 헷갈리는가?",
+      "options": [
+       [
+        "그렇다",
+        "bld"
+       ],
+       [
+        "두세 개뿐이다",
+        "rec"
+       ]
+      ]
+     },
+     "rec": {
+      "result": "record",
+      "why": "바뀌지 않고 Jackson이 바로 읽는다. 검증은 compact constructor에 넣는다.",
+      "tone": "ok"
+     },
+     "ent": {
+      "result": "`@Getter` + `@NoArgsConstructor(access = PROTECTED)`",
+      "why": "`@Data`는 쓰지 않는다. 상태를 바꾸는 일은 `cancel()` 같은 method로 만든다.",
+      "tone": "ok"
+     },
+     "svc": {
+      "result": "`@RequiredArgsConstructor` + `private final`",
+      "why": "의존성이 늘어도 생성자를 고치지 않는다. 단, `@Qualifier`는 `lombok.config`에 적어야 생성자로 옮겨진다.",
+      "tone": "ok"
+     },
+     "bld": {
+      "result": "`@Builder`",
+      "why": "값에 이름이 붙어 순서를 틀리지 않는다. record에도 붙일 수 있다. 대신 필수 값을 빠뜨려도 compile된다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "만들어진 코드를 알고 쓴다",
+   "body": [
+    "- **Lombok**: compile할 때 AST를 고쳐 method를 넣는다. 헷갈리면 delombok으로 본다.\n- **Entity**: `@Data` 대신 `@Getter`. `equals`와 `hashCode`는 직접 정한다.\n- **객체 만들기**: record는 생성자 한 번, 일반 class는 빈 객체에 setter.\n- **빠진 값**: 요청 DTO에는 `Integer`와 `@NotNull`. `int`는 0이 된다.\n- **날짜**: ISO-8601 문자열과 `Instant`, `OffsetDateTime`.\n- **응답**: Entity가 아니라 DTO를 내보낸다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "JSON이 이상하면 웹까지 띄우지 말고 `mapper.writeValueAsString(dto)`를 테스트로 한 번 찍어 본다. Spring에서는 주입받은 mapper로 해야 설정이 같다."
+   },
+   "changes": [
+    "~ 45줄 → 1줄 (record)"
+   ],
+   "metrics": {
+    "code": {
+     "v": 1,
+     "tone": "ok"
+    }
+   },
+   "show": [
+    "client",
+    {
+     "id": "jackson",
+     "pill": "ISO-8601",
+     "tone": "info"
+    },
+    {
+     "id": "dto",
+     "pill": "record",
+     "tone": "ok"
+    },
+    {
+     "id": "svc",
+     "pill": "@Valid 통과",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "client>jackson",
+    "jackson>dto",
+    "dto>svc"
+   ],
+   "flows": [
+    {
+     "route": [
+      "client",
+      "jackson"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "jackson",
+      "dto",
+      "svc"
+     ],
+     "kind": "write",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}

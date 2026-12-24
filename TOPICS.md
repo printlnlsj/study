@@ -68,7 +68,7 @@
 - [x] Gradle
 - [x] Flyway
 - [x] JUnit과 Mockito (AssertJ, ArchUnit)
-- [ ] Lombok과 Jackson
+- [x] Lombok과 Jackson
 - [x] Apache POI
 - [x] Thymeleaf
 - [x] FastAPI (Uvicorn, Gunicorn)
