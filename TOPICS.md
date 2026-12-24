@@ -71,7 +71,7 @@
 - [ ] Lombok과 Jackson
 - [ ] Apache POI
 - [ ] Thymeleaf
-- [ ] FastAPI (Uvicorn, Gunicorn)
+- [x] FastAPI (Uvicorn, Gunicorn)
 - [ ] Pydantic
 - [ ] SQLAlchemy
 

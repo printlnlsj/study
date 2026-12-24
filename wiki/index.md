@@ -31,6 +31,10 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [Java](entities/java.md) - 자바 코드가 JVM에서 도는 방법부터 스택과 힙, GC, 컨테이너 메모리, 스레드와 가상 스레드까지 서버 개발자가 알아야 할 속.
 * [Python](entities/python.md) - GIL과 이벤트 루프가 동작하는 방법, 서버가 통째로 멈추는 코드, 기다리는 일과 계산하는 일에 맞는 동시 실행을 고르는 기준.
 
+# 백엔드
+
+* [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
+
 # 데이터베이스
 
 * [Redis](entities/redis.md) - 여러 서버가 함께 쓰는 in-memory data store. Data Type과 TTL, Lost Update와 atomic command, Persistence, Eviction, Replication까지.
