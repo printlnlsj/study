@@ -95,7 +95,7 @@
 - [ ] Vitest와 Testing Library
 - [ ] jQuery와 Tabulator
 - [ ] ECharts
-- [ ] 웹 스프레드시트 (Univer, ExcelJS)
+- [x] 웹 스프레드시트 (Univer, ExcelJS)
 
 ### AI·데이터
 
