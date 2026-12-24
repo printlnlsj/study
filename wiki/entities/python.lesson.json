@@ -4,7 +4,7 @@
  "metrics": [
   {
    "id": "sec",
-   "label": "요청 셋을 끝내는 시간 (예시)",
+   "label": "요청 3개 완료 시간 (예시)",
    "unit": "초"
   },
   {
@@ -24,11 +24,11 @@
   },
   {
    "kind": "write",
-   "label": "계산"
+   "label": "CPU 작업"
   },
   {
    "kind": "cache",
-   "label": "스레드로 넘긴 일"
+   "label": "to_thread"
   }
  ],
  "goals": [
@@ -37,19 +37,19 @@
    "step": 3
   },
   {
-   "text": "이벤트 루프가 멈추는 코드를 알아본다",
+   "text": "이벤트 루프를 blocking하는 코드를 알아본다",
    "step": 5
   },
   {
-   "text": "일의 종류에 따라 asyncio, 스레드, 프로세스를 고른다",
+   "text": "I/O bound와 CPU bound에 맞춰 asyncio, 스레드, 프로세스를 고른다",
    "step": 7
   },
   {
-   "text": "동시 실행의 실패와 개수를 다룬다",
+   "text": "동시 실행의 실패, 개수, timeout을 다룬다",
    "step": 8
   },
   {
-   "text": "요청별 값을 전역 변수 대신 어디에 두는지 말한다",
+   "text": "요청별 상태를 전역 변수 대신 어디에 두는지 말한다",
    "step": 9
   }
  ],
@@ -66,8 +66,8 @@
    "x": 3.2,
    "y": 0,
    "h": 20,
-   "label": "바이트코드",
-   "sub": "자동으로 만듦"
+   "label": "Bytecode",
+   "sub": ".pyc"
   },
   "vm": {
    "type": "block",
@@ -75,7 +75,7 @@
    "x": 6.6,
    "y": 0,
    "label": "인터프리터",
-   "sub": "한 줄씩 실행"
+   "sub": "CPython"
   },
   "clib": {
    "type": "block",
@@ -84,7 +84,7 @@
    "y": 0,
    "h": 60,
    "label": "NumPy · pandas",
-   "sub": "C로 된 안쪽"
+   "sub": "C extension"
   },
   "users": {
    "type": "crowd",
@@ -98,7 +98,7 @@
    "x": 3.8,
    "y": 0,
    "label": "이벤트 루프",
-   "sub": "스레드 하나"
+   "sub": "single thread"
   },
   "e1": {
    "type": "db",
@@ -127,7 +127,7 @@
    "x": 5.8,
    "y": 3,
    "h": 28,
-   "label": "일꾼 스레드",
+   "label": "Thread Pool",
    "sub": "to_thread"
   },
   "p1": {
@@ -136,7 +136,7 @@
    "x": 7.8,
    "y": -2.8,
    "label": "프로세스 1",
-   "sub": "GIL 따로"
+   "sub": "GIL 1개"
   },
   "p2": {
    "type": "block",
@@ -144,7 +144,7 @@
    "x": 7.8,
    "y": 0,
    "label": "프로세스 2",
-   "sub": "GIL 따로"
+   "sub": "GIL 1개"
   },
   "p3": {
    "type": "block",
@@ -152,7 +152,7 @@
    "x": 7.8,
    "y": 2.8,
    "label": "프로세스 3",
-   "sub": "GIL 따로"
+   "sub": "GIL 1개"
   },
   "boss": {
    "type": "block",
@@ -161,25 +161,25 @@
    "y": 0,
    "h": 24,
    "label": "Gunicorn",
-   "sub": "일꾼 관리"
+   "sub": "worker 관리"
   }
  },
  "steps": [
   {
-   "short": "느린 언어, 빠른 부품",
+   "short": "Interpreter와 C extension",
    "chapter": "background",
-   "title": "파이썬은 지휘하고 계산은 C가 한다",
+   "title": "Bytecode, Interpreter, C extension",
    "body": [
-    "파이썬 파일은 **바이트코드(Bytecode)**로 바뀐 뒤 **인터프리터(Interpreter)**가 하나씩 실행한다.[^glossary] 순수한 파이썬 반복문은 C나 자바보다 느리다.",
-    "그런데도 데이터와 AI에 많이 쓰인다. 무거운 계산은 NumPy처럼 C로 만든 부품이 하고, 파이썬은 무엇을 할지만 정하기 때문이다."
+    "파이썬 소스는 **Bytecode**로 컴파일되고, **인터프리터(Interpreter)**가 그것을 하나씩 실행한다.[^glossary] 가장 널리 쓰는 인터프리터가 C로 만든 CPython이다. 순수한 파이썬 반복문은 C나 자바보다 느리다.",
+    "그런데도 데이터와 AI에 많이 쓰인다. 무거운 계산은 NumPy 같은 **C extension**(C로 만들어 파이썬에서 부르는 모듈)이 하고, 파이썬은 무엇을 할지만 정하기 때문이다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "표 데이터를 `for`로 한 줄씩 돌면 부품의 빠름을 버리는 셈이다. 열 전체에 한 번에 시키는 방법이 있는지 먼저 찾는다."
+    "text": "DataFrame을 `for`로 한 row씩 돌면 C extension의 속도를 버리는 셈이다. 컬럼 전체를 한 번에 계산하는 **vectorization**이 되는지 먼저 찾는다."
    },
    "changes": [
     "+ 인터프리터",
-    "+ C 부품"
+    "+ C extension"
    ],
    "show": [
     "src",
@@ -216,18 +216,18 @@
   {
    "short": "GIL",
    "chapter": "problem",
-   "title": "스레드를 둘 써도 계산은 두 배가 안 된다",
+   "title": "GIL: 스레드를 늘려도 CPU bound 작업은 빨라지지 않는다",
    "body": [
-    "코어가 8개라 계산을 스레드 둘에 나눴다. 시간이 그대로다. 기본 파이썬에는 **GIL(Global Interpreter Lock)**이라는 열쇠가 하나 있고, 이 열쇠를 쥔 스레드만 파이썬 코드를 실행한다.[^glossary]",
-    "두 스레드는 번갈아 열쇠를 쥘 뿐이다. 동시에 도는 것처럼 보여도 한순간에는 하나다."
+    "코어가 8개라 계산을 스레드 둘에 나눴다. 시간이 그대로다. 기본 빌드의 CPython에는 **GIL(Global Interpreter Lock)**이라는 lock이 하나 있고, 이 lock을 잡은 스레드만 파이썬 bytecode를 실행한다.[^glossary]",
+    "두 스레드는 GIL을 번갈아 잡을 뿐이다. 동시에 도는 것처럼 보여도 한순간에는 하나만 실행된다. 즉 concurrency는 있지만 parallelism은 없다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "GIL이 있다고 내 코드가 안전한 것은 아니다. 읽고 고쳐 쓰는 사이에 열쇠가 넘어갈 수 있다. 함께 고치는 값에는 `Lock`이 필요하다."
+    "text": "GIL이 있다고 내 코드가 thread-safe한 것은 아니다. read-modify-write 중간에 스레드가 바뀌면 race condition이 생긴다. 공유하는 값을 고칠 때는 `threading.Lock`이 필요하다."
    },
    "changes": [
     "+ GIL",
-    "~ 스레드 2 → 대기"
+    "~ 스레드 2 → GIL 대기"
    ],
    "metrics": {
     "sec": {
@@ -248,10 +248,10 @@
      4,
      8
     ],
-    "title": "4초짜리 계산 두 개를 스레드 둘에 (예시)",
+    "title": "4초짜리 CPU bound 작업 2개를 스레드 2개로 (예시)",
     "panels": [
      {
-      "title": "기대 — 둘이 나란히 4초",
+      "title": "기대: 병렬로 4초",
       "tone": "neutral",
       "lanes": [
        {
@@ -279,7 +279,7 @@
       ]
      },
      {
-      "title": "실제 — 열쇠를 번갈아 쥐어 8초",
+      "title": "실제: GIL을 번갈아 잡아 8초",
       "tone": "bad",
       "lanes": [
        {
@@ -346,19 +346,19 @@
    }
   },
   {
-   "short": "기다릴 때는 놓는다",
+   "short": "I/O bound",
    "chapter": "solution",
-   "title": "기다리는 일이라면 스레드로 충분하다",
+   "title": "I/O bound 작업은 스레드로 충분하다",
    "body": [
-    "웹 서버가 하는 일은 대부분 계산이 아니라 **기다림**이다. DB, 외부 API, 파일. 이런 입출력을 기다리는 동안 파이썬은 GIL을 놓는다.[^glossary]",
-    "한 스레드가 답을 기다리는 사이 다른 스레드가 열쇠를 쥐고 일한다. 그래서 \"파이썬은 스레드가 쓸모없다\"는 말은 계산에만 맞다."
+    "웹 서버의 작업은 대부분 **I/O bound**다. 계산보다 DB, 외부 API, 파일의 응답을 기다리는 시간이 길다는 뜻이다. 파이썬은 이런 I/O를 기다리는 동안 GIL을 놓는다(release).[^glossary]",
+    "한 스레드가 응답을 기다리는 사이 다른 스레드가 GIL을 잡고 실행한다. 그래서 \"파이썬은 스레드가 쓸모없다\"는 말은 **CPU bound**(계산이 대부분인 작업)에만 맞다."
    ],
    "callout": {
     "kind": "insight",
-    "text": "일을 **기다리는 일(I/O 위주)**과 **계산하는 일(CPU 위주)**로 나누는 것이 모든 선택의 시작이다."
+    "text": "작업이 **I/O bound**인지 **CPU bound**인지 나누는 것이 모든 선택의 시작이다."
    },
    "changes": [
-    "~ 스레드 2 → 기다리는 동안 실행"
+    "~ 스레드 2 → I/O 대기 중 실행"
    ],
    "metrics": {
     "sec": {
@@ -376,10 +376,10 @@
      6,
      8
     ],
-    "title": "색칠한 짧은 부분만 열쇠가 필요하다 (예시)",
+    "title": "짧게 색칠한 부분만 GIL이 필요하다 (예시)",
     "panels": [
      {
-      "title": "하나씩 부르면 6초",
+      "title": "sequential: 6초",
       "tone": "bad",
       "lanes": [
        {
@@ -394,7 +394,7 @@
          [
           0.4,
           3,
-          "API 1을 기다림",
+          "API 1 응답 대기",
           "neutral"
          ],
          [
@@ -406,7 +406,7 @@
          [
           3.4,
           6,
-          "API 2를 기다림",
+          "API 2 응답 대기",
           "neutral"
          ]
         ]
@@ -414,7 +414,7 @@
       ]
      },
      {
-      "title": "스레드 둘이면 약 3초",
+      "title": "스레드 2개: 약 3초",
       "tone": "ok",
       "lanes": [
        {
@@ -429,7 +429,7 @@
          [
           0.4,
           3,
-          "API 1을 기다림 (열쇠를 놓음)",
+          "API 1 응답 대기 (GIL 놓음)",
           "neutral"
          ]
         ]
@@ -446,7 +446,7 @@
          [
           0.8,
           3.4,
-          "API 2를 기다림",
+          "API 2 응답 대기",
           "neutral"
          ]
         ]
@@ -459,14 +459,14 @@
   {
    "short": "이벤트 루프",
    "chapter": "solution",
-   "title": "한 사람이 여러 냄비를 본다",
+   "title": "asyncio: 스레드 하나로 여러 I/O를 기다린다",
    "body": [
-    "스레드를 수천 개 만들면 무겁다. **asyncio**는 스레드 하나로 한다. **이벤트 루프(Event Loop)**가 요청 1을 보내고, 답을 기다리는 동안 요청 2를 보낸다.",
-    "바꾸는 지점은 `await`다. \"여기서 기다리니 다른 일을 해도 좋다\"는 표시다. 이 표시가 **없는 곳에서는 절대 바뀌지 않는다**.[^asyncio-dev]"
+    "스레드를 수천 개 만들면 무겁다. **asyncio**는 스레드 하나로 한다. **이벤트 루프(Event Loop)**는 여러 코루틴을 번갈아 실행하는 스케줄러다. 요청 1을 보내고, 응답을 기다리는 동안 요청 2를 보낸다.",
+    "실행이 넘어가는 지점은 `await`다. \"여기서 기다리니 다른 코루틴을 실행해도 좋다\"는 표시다. `await`가 **없는 곳에서는 절대 넘어가지 않는다**(cooperative multitasking).[^asyncio-dev]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "챗봇 서버가 asyncio를 많이 쓰는 이유다. LLM의 답을 기다리는 시간이 길고 계산은 거의 없다."
+    "text": "챗봇 서버가 asyncio를 많이 쓰는 이유다. LLM API의 응답을 기다리는 시간이 길고 계산은 거의 없는 I/O bound 작업이다."
    },
    "changes": [
     "+ 이벤트 루프",
@@ -476,7 +476,7 @@
     "users",
     {
      "id": "loop",
-     "pill": "셋을 함께 기다림",
+     "pill": "동시에 3개 대기",
      "tone": "ok"
     },
     "e1",
@@ -526,19 +526,19 @@
    ]
   },
   {
-   "short": "루프를 막으면",
+   "short": "async def의 동시성",
    "chapter": "problem",
-   "title": "async를 붙였으니 괜찮을까?",
+   "title": "async def를 붙이면 동시에 처리될까",
    "body": [
-    "누군가 `async def` 안에서 `requests.get()`을 불렀다. `await`가 없는, **돌려줄 때까지 붙잡는** 함수다. 스레드가 하나뿐이라 루프 전체가 멈춘다.",
-    "다른 사용자의 요청도, 상태 확인 요청도 답을 못 받는다. 서버가 죽은 줄 알고 재시작되기도 한다. CPU는 놀고 있어서 원인을 찾기 어렵다."
+    "누군가 `async def` 안에서 `requests.get()`을 불렀다. `await`가 없는 **blocking call**, 즉 끝날 때까지 스레드를 돌려주지 않는 호출이다. 스레드가 하나뿐이라 이벤트 루프 전체가 멈춘다.",
+    "다른 사용자의 요청도, health check도 응답을 못 받는다. 서버가 죽은 줄 알고 재시작되기도 한다. CPU 사용률은 낮아서 원인을 찾기 어렵다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "asyncio의 디버그 모드를 켜면 0.1초 넘게 루프를 잡은 코드를 기록해 준다.[^asyncio-dev]"
+    "text": "asyncio의 debug mode를 켜면 0.1초 넘게 이벤트 루프를 점유한 코드를 로그로 남긴다.[^asyncio-dev]"
    },
    "changes": [
-    "~ 이벤트 루프 → 3초 멈춤"
+    "~ 이벤트 루프 → 3초 blocking"
    ],
    "metrics": {
     "sec": {
@@ -548,16 +548,16 @@
    },
    "view": {
     "type": "quiz",
-    "q": "세 사람이 동시에 요청했다. 마지막 사람은 언제 답을 받을까?",
-    "code": "@app.get(\"/report\")\nasync def report():\n    time.sleep(3)      # 오래 걸리는 옛 라이브러리라고 하자\n    return \"완료\"",
+    "q": "요청 3개가 동시에 왔다. 마지막 요청은 언제 응답을 받을까?",
+    "code": "@app.get(\"/report\")\nasync def report():\n    time.sleep(3)      # 동기 라이브러리 호출이라고 하자\n    return \"완료\"",
     "options": [
      {
-      "t": "약 3초. `async`니까 셋이 나란히 돈다",
-      "why": "`async def`라고 적는 것만으로는 나란히 돌지 않는다. `await`가 있어야 다른 요청으로 넘어간다."
+      "t": "약 3초. `async def`니까 동시에 처리한다",
+      "why": "`async def`라고 적는 것만으로는 동시에 실행되지 않는다. `await`를 만나야 이벤트 루프가 다른 요청으로 넘어간다."
      },
      {
-      "t": "약 9초. 한 명씩 차례로 처리한다",
-      "why": "`time.sleep`은 `await`가 없는, **붙잡는** 함수다. 3초 동안 루프가 멈추고, 그동안 아무 요청도 받지 못한다.",
+      "t": "약 9초. 하나씩 차례로 처리한다",
+      "why": "`time.sleep`은 `await`가 없는 **blocking call**이다. 3초 동안 이벤트 루프가 멈추고, 그동안 다른 요청을 처리하지 못한다.",
       "ok": true
      },
      {
@@ -568,20 +568,20 @@
    }
   },
   {
-   "short": "스레드로 넘기기",
+   "short": "asyncio.to_thread",
    "chapter": "solution",
-   "title": "붙잡는 일은 옆 스레드에 맡긴다",
+   "title": "blocking call은 Thread Pool로 넘긴다",
    "body": [
-    "가장 좋은 것은 `await`가 되는 라이브러리로 바꾸는 것이다. 없으면 `await asyncio.to_thread(함수, 인자)`로 다른 스레드에 넘긴다.[^asyncio-task] 루프는 그동안 다른 요청을 받는다.",
-    "FastAPI에서는 `async` 없이 `def`로 만들면 알아서 스레드에서 돌린다. 잘 모르겠으면 `def`를 쓰라고 안내한다.[^fastapi]"
+    "가장 좋은 것은 `await`를 지원하는 async 라이브러리로 바꾸는 것이다. 없으면 `await asyncio.to_thread(함수, 인자)`로 다른 스레드에 넘긴다.[^asyncio-task] 이벤트 루프는 그동안 다른 요청을 처리한다.",
+    "FastAPI에서는 `async` 없이 `def`로 만들면 알아서 Thread Pool에서 실행한다. 잘 모르겠으면 `def`를 쓰라고 안내한다.[^fastapi] 자세한 내용은 [FastAPI](fastapi.md)에 있다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "스레드도 무한하지 않다. FastAPI가 쓰는 스레드는 기본 40개이고 다른 기능과 나눠 쓴다.[^starlette] 느린 일이 몰리면 여기서 또 줄을 선다."
+    "text": "스레드도 무한하지 않다. FastAPI가 쓰는 Thread Pool은 기본 40개이고 다른 기능과 나눠 쓴다.[^starlette] 느린 blocking call이 몰리면 여기서 또 queue가 생긴다."
    },
    "changes": [
-    "+ 일꾼 스레드",
-    "~ 이벤트 루프 → 계속 움직임"
+    "+ Thread Pool",
+    "~ 이벤트 루프 → non-blocking"
    ],
    "metrics": {
     "sec": {
@@ -593,38 +593,38 @@
     "type": "code",
     "files": [
      {
-      "name": "막힌다",
+      "name": "blocking",
       "tone": "bad",
-      "code": "async def report():\n    data = requests.get(url)            # 붙잡는 함수\n    return data.json()",
+      "code": "async def report():\n    data = requests.get(url)            # blocking call\n    return data.json()",
       "notes": [
        {
         "line": 2,
         "tone": "bad",
-        "text": "답이 올 때까지 서버 전체가 멈춘다."
+        "text": "응답이 올 때까지 이벤트 루프 전체가 멈춘다."
        }
       ]
      },
      {
-      "name": "방법 1 — await가 되는 라이브러리",
+      "name": "방법 1: async 라이브러리",
       "tone": "ok",
       "code": "async def report():\n    async with httpx.AsyncClient() as client:\n        data = await client.get(url)\n    return data.json()",
       "notes": [
        {
         "line": 3,
         "tone": "ok",
-        "text": "기다리는 동안 루프는 다른 요청을 받는다. 가장 좋다."
+        "text": "기다리는 동안 이벤트 루프는 다른 요청을 처리한다. 가장 좋다."
        }
       ]
      },
      {
-      "name": "방법 2 — 옆 스레드로 넘긴다",
+      "name": "방법 2: to_thread",
       "tone": "info",
       "code": "async def report():\n    data = await asyncio.to_thread(requests.get, url)\n    return data.json()",
       "notes": [
        {
         "line": 2,
         "tone": "info",
-        "text": "옛 라이브러리를 그대로 쓸 때. 괄호 없이 함수를 넘긴다."
+        "text": "동기 라이브러리를 그대로 쓸 때. 괄호 없이 함수 객체를 넘긴다."
        }
       ]
      }
@@ -632,20 +632,20 @@
    }
   },
   {
-   "short": "프로세스로 나누기",
+   "short": "ProcessPoolExecutor",
    "chapter": "solution",
-   "title": "계산은 열쇠를 여러 개 만들어 푼다",
+   "title": "CPU bound 작업은 multiprocessing으로 병렬화한다",
    "body": [
-    "큰 문서를 분석하는 일은 기다림이 아니라 계산이다. 스레드로 넘겨도 GIL을 두고 다투고, 루프까지 느려진다.",
-    "**프로세스(Process)**는 저마다 인터프리터와 GIL을 갖는다. `ProcessPoolExecutor`로 나누면 코어를 정말로 함께 쓴다. 대신 주고받는 값을 포장했다가 풀어야 하고(피클), 메모리도 따로 든다.[^futures]"
+    "큰 문서를 분석하는 일은 CPU bound다. 스레드로 넘겨도 GIL 경합이 생기고, 이벤트 루프까지 느려진다.",
+    "**프로세스(Process)**는 저마다 인터프리터와 GIL을 갖는다. `ProcessPoolExecutor`로 나누면 여러 코어에서 병렬로 실행된다. 대신 주고받는 값을 **pickle**로 serialize해야 하고, 메모리도 프로세스마다 따로 든다.[^futures]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "작은 일을 잘게 나눠 보내면 포장하는 시간이 계산보다 길어진다. 파일 하나처럼 큰 덩어리로 보낸다."
+    "text": "작은 작업을 잘게 나눠 보내면 serialization overhead가 계산보다 커진다. 파일 하나처럼 큰 단위로 보내거나 `map()`의 `chunksize`를 늘린다.[^futures]"
    },
    "changes": [
     "+ 프로세스 3개",
-    "~ 계산 9초 → 3초"
+    "~ CPU 작업 9초 → 3초"
    ],
    "metrics": {
     "mem": {
@@ -658,96 +658,96 @@
     "start": "kind",
     "nodes": {
      "kind": {
-      "q": "그 일은 무엇을 하느라 오래 걸리나?",
+      "q": "그 작업은 I/O bound인가, CPU bound인가?",
       "options": [
        [
-        "답을 **기다린다** (DB, API, 파일)",
+        "**I/O bound** (DB, API, 파일 대기)",
         "await"
        ],
        [
-        "**계산한다** (분석, 변환, 압축)",
+        "**CPU bound** (분석, 변환, 압축)",
         "lib"
        ]
       ]
      },
      "await": {
-      "q": "쓰는 라이브러리에 `await`가 되나?",
+      "q": "쓰는 라이브러리가 `await`를 지원하나?",
       "options": [
        [
-        "된다",
+        "지원한다",
         "aio"
        ],
        [
-        "안 된다",
+        "지원하지 않는다",
         "th"
        ]
       ]
      },
      "lib": {
-      "q": "NumPy, pandas 같은 부품이 대신 할 수 있나?",
+      "q": "NumPy, pandas 같은 C extension으로 할 수 있나?",
       "options": [
        [
         "할 수 있다",
         "np"
        ],
        [
-        "순수한 파이썬 계산이다",
+        "순수한 파이썬 코드다",
         "size"
        ]
       ]
      },
      "size": {
-      "q": "일 하나의 크기는?",
+      "q": "작업 하나의 크기는?",
       "options": [
        [
         "파일 하나처럼 크다",
         "proc"
        ],
        [
-        "아주 작은 일이 많다",
+        "아주 작은 작업이 많다",
         "batch"
        ]
       ]
      },
      "aio": {
       "result": "asyncio",
-      "why": "스레드 하나로 수백, 수천 개를 함께 기다린다."
+      "why": "스레드 하나로 수백, 수천 개의 I/O를 함께 기다린다."
      },
      "th": {
       "result": "스레드 (`asyncio.to_thread`)",
-      "why": "기다리는 동안 GIL을 놓으므로 스레드로 충분하다."
+      "why": "I/O를 기다리는 동안 GIL을 놓으므로 스레드로 충분하다."
      },
      "np": {
-      "result": "부품에 맡긴다",
-      "why": "열 전체에 한 번에 시킨다. 나누기 전에 이것부터 한다. 대개 가장 크게 빨라진다."
+      "result": "vectorization",
+      "why": "열 전체를 C extension에 한 번에 맡긴다. 프로세스로 나누기 전에 이것부터 한다. 대개 가장 크게 빨라진다."
      },
      "proc": {
       "result": "프로세스 (`ProcessPoolExecutor`)",
-      "why": "프로세스마다 GIL이 따로라 코어를 함께 쓴다. 메모리가 따로 들고, 주고받는 값을 포장해야 한다."
+      "why": "프로세스마다 GIL이 따로라 여러 코어에서 병렬로 실행된다. 메모리가 따로 들고, 주고받는 값을 pickle로 serialize해야 한다."
      },
      "batch": {
-      "result": "묶어서 프로세스로",
-      "why": "하나씩 보내면 포장하는 시간이 계산보다 길다. 수백 개씩 묶어 보낸다.",
+      "result": "`chunksize`로 묶어 프로세스로",
+      "why": "하나씩 보내면 serialization overhead가 계산보다 크다. 수백 개씩 batch로 묶어 보낸다.",
       "tone": "warn"
      }
     }
    }
   },
   {
-   "short": "함께 보내기",
+   "short": "gather와 TaskGroup",
    "chapter": "technique",
-   "title": "몇 개까지, 얼마나, 실패하면",
+   "title": "gather, TaskGroup, Semaphore, timeout",
    "body": [
-    "`asyncio.gather`는 여럿을 함께 돌린다. 하나가 실패하면 오류는 바로 올라오지만 **나머지는 계속 돈다**. `TaskGroup`은 하나가 실패하면 나머지를 취소한다.[^asyncio-task] 버릴지 살릴지에 따라 고른다.",
-    "천 개를 한 번에 보내면 상대가 거절한다. `Semaphore(5)`로 동시에 다섯까지만 보내고, `asyncio.timeout`으로 포기할 시간을 정한다."
+    "`asyncio.gather`는 여러 코루틴을 동시에 실행한다. 하나가 실패하면 예외는 바로 올라오지만 **나머지는 계속 실행된다**. `TaskGroup`은 하나가 실패하면 나머지를 cancel한다.[^asyncio-task] 부분 성공을 쓸 수 있는지에 따라 고른다.",
+    "천 개를 한 번에 보내면 상대 서버가 rate limit으로 거절한다. `Semaphore(5)`로 동시에 다섯 개까지만 보내고, `asyncio.timeout`으로 기다릴 시간을 제한한다."
    ],
    "callout": {
     "kind": "warn",
-    "text": "`create_task`로 던져 두기만 하면 중간에 사라질 수 있다. 루프는 작업을 약하게만 붙잡는다. 결과를 변수에 담아 둔다.[^asyncio-task]"
+    "text": "`create_task`를 부르고 반환값을 버리면 실행 중에 사라질 수 있다. 이벤트 루프는 task를 weak reference로만 갖고 있어 GC 대상이 된다. 반환값을 변수나 집합에 담아 둔다.[^asyncio-task]"
    },
    "changes": [
-    "+ 동시 5개 제한",
-    "+ 시간 제한"
+    "+ Semaphore(5)",
+    "+ timeout 10초"
    ],
    "metrics": {
     "mem": {
@@ -759,36 +759,36 @@
     "type": "code",
     "files": [
      {
-      "name": "하나가 실패해도 나머지를 쓴다",
+      "name": "gather: 부분 성공을 쓴다",
       "tone": "info",
       "code": "limit = asyncio.Semaphore(5)\n\nasync def ask(q):\n    async with limit, asyncio.timeout(10):\n        return await llm(q)\n\nresults = await asyncio.gather(*map(ask, qs), return_exceptions=True)\ngood = [r for r in results if not isinstance(r, Exception)]",
       "notes": [
        {
         "line": 1,
         "tone": "info",
-        "text": "한꺼번에 다섯 개까지."
+        "text": "동시에 다섯 개까지."
        },
        {
         "line": 4,
         "tone": "info",
-        "text": "10초가 지나면 포기한다."
+        "text": "10초가 지나면 `TimeoutError`."
        },
        {
         "line": 7,
         "tone": "ok",
-        "text": "오류도 결과 목록에 담아 온다. 성공한 것은 살린다."
+        "text": "예외도 결과 list에 담아 온다. 성공한 것은 쓴다."
        }
       ]
      },
      {
-      "name": "하나라도 실패하면 모두 멈춘다",
+      "name": "TaskGroup: 하나라도 실패하면 전부 cancel",
       "tone": "warn",
       "code": "async with asyncio.TaskGroup() as tg:\n    a = tg.create_task(ask(q1))\n    b = tg.create_task(ask(q2))",
       "notes": [
        {
         "line": 1,
         "tone": "warn",
-        "text": "하나가 실패하면 나머지를 취소한다. 전부 있어야 뜻이 있을 때 쓴다."
+        "text": "하나가 실패하면 나머지를 cancel한다. 전부 성공해야 의미가 있을 때 쓴다."
        }
       ]
      }
@@ -796,117 +796,117 @@
    }
   },
   {
-   "short": "요청마다 다른 값",
+   "short": "ContextVar",
    "chapter": "technique",
-   "title": "민지의 화면에 준호의 이름이 떴다",
+   "title": "요청별 상태: 전역 변수 대신 ContextVar",
    "body": [
-    "지금 사용자를 전역 변수에 넣었다. 민지의 요청이 `await`로 기다리는 사이 준호의 요청이 값을 바꾼다. 돌아온 민지는 준호의 이름을 읽는다.",
-    "**ContextVar**는 작업마다 따로 보이는 변수다. 같은 이름을 읽어도 자기 값이 나온다. `to_thread`로 넘긴 일에도 따라간다.[^contextvars] 로그에 요청 번호를 붙일 때 많이 쓴다."
+    "현재 사용자를 전역 변수에 넣었다. 요청 A가 `await`로 기다리는 사이 요청 B가 값을 덮어쓴다. 다시 실행된 A는 B의 사용자를 읽는다. 스레드가 하나여도 생기는 race condition이다.",
+    "**ContextVar**는 asyncio task마다 값이 따로인 변수다. 같은 이름을 읽어도 자기 값이 나온다. `to_thread`로 넘긴 함수에도 전달된다.[^contextvars] 로그에 request ID를 붙일 때 많이 쓴다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "스레드별 변수(`threading.local`)로는 안 된다. asyncio에서는 모든 요청이 **같은 스레드**에 있다."
+    "text": "`threading.local`(스레드별 변수)로는 안 된다. asyncio에서는 모든 요청이 **같은 스레드**에서 실행된다."
    },
    "changes": [
-    "~ 전역 변수 → 요청별 문맥"
+    "~ 전역 변수 → ContextVar"
    ],
    "view": {
     "type": "sequence",
     "actors": [
-     "민지의 요청",
+     "요청 A",
      "전역 변수",
-     "준호의 요청"
+     "요청 B"
     ],
     "messages": [
      {
-      "from": "민지의 요청",
+      "from": "요청 A",
       "to": "전역 변수",
-      "text": "사용자 = 민지"
+      "text": "user = A"
      },
      {
-      "at": "민지의 요청",
-      "text": "`await`로 DB를 기다림",
+      "at": "요청 A",
+      "text": "`await`로 DB 응답 대기",
       "tone": "neutral"
      },
      {
-      "from": "준호의 요청",
+      "from": "요청 B",
       "to": "전역 변수",
-      "text": "사용자 = **준호**",
+      "text": "user = **B**",
       "tone": "bad"
      },
      {
       "from": "전역 변수",
-      "to": "민지의 요청",
-      "text": "사용자는? → **준호**",
+      "to": "요청 A",
+      "text": "user는? → **B**",
       "tone": "bad"
      },
      {
-      "at": "민지의 요청",
-      "text": "준호의 주문을 보여 준다",
+      "at": "요청 A",
+      "text": "B의 주문을 응답한다",
       "tone": "bad"
      },
      {
       "gap": "ContextVar로 바꾸면"
      },
      {
-      "at": "민지의 요청",
-      "text": "내 문맥: 민지",
+      "at": "요청 A",
+      "text": "내 context: user = A",
       "tone": "ok"
      },
      {
-      "at": "준호의 요청",
-      "text": "내 문맥: 준호",
+      "at": "요청 B",
+      "text": "내 context: user = B",
       "tone": "ok"
      }
     ]
    }
   },
   {
-   "short": "타입 힌트",
+   "short": "Type Hint와 Pydantic",
    "chapter": "technique",
-   "title": "적어 둔 타입은 아무도 검사하지 않는다",
+   "title": "Type Hint는 runtime에 검사하지 않는다",
    "body": [
-    "`amount: int`라고 적어도 실행할 때는 **무시된다**.[^typing] 글자가 들어와도 그대로 돌다가 엉뚱한 곳에서 터진다. 힌트는 편집기와 mypy 같은 검사 도구를 위한 메모다.",
-    "바깥에서 들어오는 값은 **pydantic**으로 입구에서 확인한다. 맞는 타입으로 바꾸고, 못 바꾸면 거절한다. 통과한 **결과**의 타입을 보장한다.[^pydantic]"
+    "**Type Hint**는 변수와 함수에 적는 타입 정보다. `amount: int`라고 적어도 runtime에는 **검사하지 않는다**.[^typing] 문자열이 들어와도 그대로 실행되다가 엉뚱한 곳에서 터진다. IDE와 mypy 같은 static type checker가 읽는 정보다.",
+    "외부에서 들어오는 값은 **[Pydantic](pydantic.md)**으로 검증(validation)한다. 선언한 타입으로 변환하고, 못 바꾸면 `ValidationError`를 낸다. 통과한 **결과**의 타입을 보장한다.[^pydantic]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "사용자 입력, 외부 API 응답, LLM의 답이 입구다. 안쪽 함수끼리는 힌트와 검사 도구면 충분하다."
+    "text": "사용자 입력, 외부 API 응답, LLM 응답이 trust boundary다. 내부 함수끼리는 Type Hint와 type checker면 충분하다."
    },
    "changes": [
-    "+ pydantic"
+    "+ Pydantic"
    ],
    "view": {
     "type": "code",
     "files": [
      {
-      "name": "타입 힌트만",
+      "name": "Type Hint만",
       "tone": "bad",
       "code": "def double(amount: int) -> int:\n    return amount * 2\n\nprint(double(\"5000\"))",
       "notes": [
        {
         "line": 4,
         "tone": "bad",
-        "text": "`int`라고 적었는데 글자를 넣었다. 그래도 실행된다."
+        "text": "`int`라고 적었는데 `str`을 넣었다. 그래도 실행된다."
        }
       ],
       "out": "50005000",
       "outTone": "bad"
      },
      {
-      "name": "입구에서 pydantic으로",
+      "name": "Pydantic으로 검증",
       "tone": "ok",
       "code": "class Order(BaseModel):\n    amount: int\n\nprint(Order(amount=\"5000\").amount * 2)\nOrder(amount=\"오천 원\")",
       "notes": [
        {
         "line": 4,
         "tone": "ok",
-        "text": "글자 `\"5000\"`을 숫자로 바꿔 준다."
+        "text": "문자열 `\"5000\"`을 `int`로 변환한다."
        },
        {
         "line": 5,
         "tone": "info",
-        "text": "못 바꾸면 거절한다."
+        "text": "변환할 수 없으면 `ValidationError`."
        }
       ],
       "out": "10000\nValidationError: 1 validation error for Order …"
@@ -917,14 +917,14 @@
   {
    "short": "트레이드오프",
    "chapter": "tradeoff",
-   "title": "일꾼을 늘리면 메모리도 늘어난다",
+   "title": "worker를 늘리면 메모리도 늘어난다",
    "body": [
-    "운영에서는 Gunicorn 같은 관리자가 프로세스 여럿을 띄운다. 코어를 다 쓰고 하나가 죽어도 버틴다. 대신 메모리가 곱으로 든다. 전역 변수에 둔 값도 **프로세스마다 따로**라서, 함께 볼 값은 [Redis](redis.md)에 둔다.",
-    "메모리가 조금씩 느는 일꾼은 `max_requests`로 가끔 새로 띄운다. 누수를 고치는 것이 아니라 피해를 줄이는 방법이다.[^gunicorn]"
+    "운영에서는 Gunicorn 같은 process manager가 worker 프로세스 여럿을 띄운다. 코어를 다 쓰고 하나가 죽어도 버틴다. 대신 메모리가 worker 수만큼 곱해진다. 전역 변수도 **프로세스마다 따로**라서, 공유할 값은 [Redis](redis.md)에 둔다.",
+    "메모리가 조금씩 느는 worker는 `max_requests`로 주기적으로 재시작한다. memory leak을 고치는 것이 아니라 피해를 줄이는 방법이다.[^gunicorn]"
    ],
    "callout": {
     "kind": "insight",
-    "text": "GIL 없는 빌드가 3.14부터 공식 지원되지만 기본은 아니다.[^freethread] 스레드로 계산을 나눌 길이 열리는 중이고, 쓰는 라이브러리가 지원하는지부터 확인한다."
+    "text": "GIL 없이 도는 **free-threaded build**가 3.14부터 공식 지원되지만 기본은 아니다.[^freethread] 스레드로 CPU bound 작업을 병렬화할 길이 열리는 중이고, 쓰는 라이브러리가 지원하는지부터 확인한다."
    },
    "changes": [
     "+ Gunicorn",
@@ -943,17 +943,17 @@
      "id": "p1",
      "pill": "200MB",
      "tone": "ok",
-     "label": "일꾼 1"
+     "label": "worker 1"
     },
     {
      "id": "p2",
-     "pill": "새로 띄움",
+     "pill": "재시작",
      "tone": "info",
-     "label": "일꾼 2"
+     "label": "worker 2"
     },
     {
      "id": "p3",
-     "label": "일꾼 3",
+     "label": "worker 3",
      "load": 90
     }
    ],
@@ -1002,16 +1002,16 @@
   {
    "short": "정리",
    "chapter": "summary",
-   "title": "기다리는 일인가, 계산하는 일인가",
+   "title": "I/O bound인가, CPU bound인가",
    "body": [
-    "- **GIL**: 파이썬 코드는 한 번에 한 스레드. 기다릴 때는 놓는다.\n- **기다리는 일**: asyncio. `await`가 안 되면 `to_thread`.\n- **계산하는 일**: 프로세스, 또는 C로 된 부품.\n- **루프를 막지 않는다**: `async def` 안에 붙잡는 함수를 두지 않는다.\n- **함께 보낼 때**: 개수, 시간, 실패를 정한다.\n- **값의 자리**: 요청별 값은 ContextVar, 함께 볼 값은 바깥 저장소.\n- **입구에서 확인**: 타입 힌트는 검사하지 않는다."
+    "- **GIL**: 파이썬 bytecode는 한 번에 한 스레드만 실행한다. I/O를 기다릴 때는 놓는다.\n- **I/O bound**: asyncio. `await`를 지원하지 않으면 `to_thread`.\n- **CPU bound**: `ProcessPoolExecutor`, 또는 C extension의 vectorization.\n- **이벤트 루프**: `async def` 안에 blocking call을 두지 않는다.\n- **동시 요청**: `Semaphore`, `timeout`, 실패 처리(`gather`, `TaskGroup`)를 정한다.\n- **상태**: 요청별 값은 ContextVar, 공유할 값은 외부 저장소.\n- **Type Hint**: runtime에 검사하지 않는다. 외부 입력은 Pydantic으로 검증한다."
    ],
    "callout": {
     "kind": "tip",
-    "text": "면접에서 \"파이썬은 느리지 않나요?\"에는 \"무엇을 기다리는 서비스인가\"로 답한다. LLM 답을 기다리는 서버에서 언어의 속도는 거의 문제가 아니다."
+    "text": "면접에서 \"파이썬은 느리지 않나요?\"에는 \"I/O bound 서비스인가\"로 답한다. LLM 응답을 기다리는 서버에서 언어의 속도는 거의 병목이 아니다."
    },
    "changes": [
-    "~ 요청 셋 9초 → 3초"
+    "~ 요청 3개 9초 → 3초"
    ],
    "metrics": {
     "sec": {
@@ -1023,26 +1023,26 @@
     "users",
     {
      "id": "loop",
-     "pill": "await로 기다림",
+     "pill": "await",
      "tone": "ok"
     },
     {
      "id": "e1",
-     "pill": "기다리는 일",
+     "pill": "I/O bound",
      "tone": "info",
      "label": "외부 API",
      "y": -2.4
     },
     {
      "id": "pool",
-     "pill": "붙잡는 일",
+     "pill": "blocking call",
      "tone": "info",
      "x": 7.8,
      "y": 0
     },
     {
      "id": "p3",
-     "pill": "계산하는 일",
+     "pill": "CPU bound",
      "tone": "info",
      "label": "프로세스",
      "y": 2.4
