@@ -528,6 +528,7 @@ group마다 1 row면 되면 `GROUP BY`, 원래 row를 남긴 채 합계나 순�
 - [MySQL](mysql.md): 격리 수준과 lock이 다르게 동작하는 DB
 - [JPA와 Hibernate](jpa-hibernate.md): 객체로 쓰면 어떤 SQL이 나가는지, N+1
 - [중복 저장 막기](../concepts/duplicate-save.md): `UNIQUE` 제약 조건과 UPSERT
+- [pandas와 NumPy](pandas-numpy.md): 같은 JOIN과 GROUP BY를 Python에서 쓰는 방법
 
 [^pg-select]: PostgreSQL: SELECT
 [^ms-select]: Microsoft: SELECT (Transact-SQL)

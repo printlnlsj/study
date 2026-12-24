@@ -483,6 +483,7 @@ HikariCP 문서는 작은 풀을 권하고, 출발점으로 PostgreSQL 쪽에서
 - [Redis](../entities/redis.md): 8단계에 나온 캐시의 속
 - [React](../entities/react.md): 응답을 받아 화면을 그리는 쪽
 - [Elasticsearch](../entities/elasticsearch.md): 검색 요청이 데이터베이스 대신 가는 곳
+- [OpenTelemetry](../entities/opentelemetry.md): 요청 하나의 경로를 trace로 따라가는 방법
 
 [^mdn-browser]: MDN, Populating the page: how browsers work
 [^rfc9110]: RFC 9110, HTTP Semantics

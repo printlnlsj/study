@@ -472,6 +472,7 @@ Bi-Encoder는 질문과 문서를 따로 벡터로 만든다. 문서 벡터를 �
 - [Vector DB](vector-db.md): 만든 벡터를 저장하고 빨리 찾는 법.
 - [한국어 형태소 분석](korean-morphology.md): 임베딩이 놓치는 정확한 낱말을 잡는 법.
 - [OpenAI API](openai-api.md): 모델을 돌리지 않고 API로 임베딩을 받는 법.
+- [scikit-learn과 XGBoost](scikit-learn.md): 임베딩을 feature로 써서 분류하는 방법
 
 [^install]: Sentence Transformers: Installation
 [^mig]: Sentence Transformers: Migration Guide

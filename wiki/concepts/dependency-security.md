@@ -503,6 +503,7 @@ docker build --pull --no-cache -t shop-api:1.4.1 .
 - [Spring Boot](../entities/spring-boot.md): BOM으로 버전을 관리하고 EOL 전에 올리는 방법
 - [MCP](../entities/mcp.md): 남의 코드를 내 컴퓨터에서 실행하는 로컬 MCP Server의 위험
 - [Gradle](../entities/gradle.md): dependency locking과 constraints
+- [PyMuPDF](../entities/pymupdf.md): AGPL 라이선스를 확인해야 하는 라이브러리의 예
 
 [^npm-ci]: npm Docs, npm ci
 [^npm-audit]: npm Docs, npm audit

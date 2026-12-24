@@ -514,6 +514,7 @@ xlsx는 zip으로 압축된 XML이고, XSSF는 그 내용을 전부 Java 객체�
 - [Spring Batch](spring-batch.md): 읽은 row를 chunk로 나눠 저장한다
 - [Batch 처리](../concepts/batch-processing.md): 오래 걸리는 export를 요청 밖으로 뺀다
 - [Google Cloud (Storage, IAM)](google-cloud.md): 만든 파일을 signed URL로 내려준다
+- [Univer](univer.md): 내려받는 대신 브라우저에서 바로 고치는 스프레드시트
 
 [^index]: Apache POI: Project News
 [^changes]: Apache POI: Changelog

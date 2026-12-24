@@ -413,6 +413,7 @@ chunk마다 권한 정보를 metadata로 넣고, 검색 query에 로그인한 �
 - [임베딩 모델](../entities/embedding-models.md): 모델 고르기, Prompt, Reranker
 - [PyMuPDF와 문서 parsing](../entities/pymupdf.md): Indexing의 첫 단계, PDF에서 글을 꺼내는 방법
 - [그래프 DB](../entities/graph-db.md): 관계를 따라 문서를 찾는 GraphRAG
+- [한국어 형태소 분석과 BM25](../entities/korean-morphology.md): 한글 키워드 검색의 품질을 정하는 단계
 
 [^rag-paper]: Lewis 외, 2020: Retrieval-Augmented Generation
 [^pymupdf]: PyMuPDF: FAQ
