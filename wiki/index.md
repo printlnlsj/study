@@ -79,6 +79,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [MCP](entities/mcp.md) - AI 앱(Host)과 바깥 도구를 잇는 공개 규격. Tools·Resources·Prompts, stdio와 Streamable HTTP, Tool Poisoning과 OAuth 2.1까지.
 * [임베딩 모델](entities/embedding-models.md) - 글을 벡터로 바꾸는 모델. Prompt·max_seq_length·Re-indexing에서 조용히 나는 사고와 Reranker, Quantization, 모델 고르기까지.
 * [pandas와 NumPy](entities/pandas-numpy.md) - Python에서 table과 배열을 다루는 라이브러리. ndarray와 vectorization, broadcasting, index alignment, Copy-on-Write, merge 검증, dtype과 메모리까지.
+* [scikit-learn과 XGBoost](entities/scikit-learn.md) - table 데이터로 분류, 예측, 군집을 하는 Python 머신러닝 도구. data leakage와 Pipeline, metric과 threshold, cross-validation, gradient boosting, 저장과 운영까지.
 
 # 인프라
 

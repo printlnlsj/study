@@ -1,0 +1,1076 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "rec",
+   "label": "recall (예제 실측)",
+   "unit": "%"
+  },
+  {
+   "id": "pre",
+   "label": "precision (예제 실측)",
+   "unit": "%"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "예측 요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "학습 데이터 · 배포"
+  },
+  {
+   "kind": "static",
+   "label": "예측 기록"
+  }
+ ],
+ "goals": [
+  {
+   "text": "fit, transform, predict의 차이를 말한다",
+   "step": 2
+  },
+  {
+   "text": "data leakage가 생기는 이유와 Pipeline으로 막는 방법을 설명한다",
+   "step": 5
+  },
+  {
+   "text": "불균형 데이터에서 metric과 threshold를 고른다",
+   "step": 7
+  },
+  {
+   "text": "데이터에 맞는 cross-validation을 고른다",
+   "step": 8
+  },
+  {
+   "text": "gradient boosting의 원리와 early stopping을 설명한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "hist": {
+   "type": "db",
+   "color": "slate",
+   "x": 0,
+   "y": -2.4,
+   "label": "과거 고객 데이터",
+   "sub": "X(feature) + y(이탈 여부)"
+  },
+  "newc": {
+   "type": "crowd",
+   "x": 0,
+   "y": 2.6,
+   "label": "지금 고객",
+   "sub": "y를 모른다"
+  },
+  "model": {
+   "type": "block",
+   "color": "indigo",
+   "x": 5,
+   "y": 0,
+   "label": "model",
+   "sub": "fit으로 배운 parameter"
+  },
+  "score": {
+   "type": "block",
+   "color": "teal",
+   "x": 9.4,
+   "y": 0,
+   "label": "predict_proba",
+   "sub": "고객마다 확률"
+  },
+  "all": {
+   "type": "db",
+   "color": "slate",
+   "x": 0,
+   "y": 0,
+   "label": "전체 데이터",
+   "sub": "10,000 row"
+  },
+  "train": {
+   "type": "db",
+   "color": "indigo",
+   "x": 4,
+   "y": -2.8,
+   "label": "train",
+   "sub": "80%"
+  },
+  "test": {
+   "type": "db",
+   "color": "amber",
+   "x": 4,
+   "y": 2.8,
+   "label": "test",
+   "sub": "20% · 마지막에 한 번"
+  },
+  "pipe": {
+   "type": "block",
+   "color": "teal",
+   "x": 9.2,
+   "y": -2.8,
+   "label": "Pipeline",
+   "sub": "전처리 + model"
+  },
+  "eval": {
+   "type": "block",
+   "color": "violet",
+   "x": 9.2,
+   "y": 2.8,
+   "label": "metric",
+   "sub": "믿을 수 있는 점수"
+  },
+  "tr": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "label": "학습",
+   "sub": "Pipeline.fit"
+  },
+  "file": {
+   "type": "db",
+   "color": "slate",
+   "x": 3.8,
+   "y": 0,
+   "label": "model 파일",
+   "sub": "버전 함께 기록"
+  },
+  "api": {
+   "type": "block",
+   "color": "teal",
+   "x": 7.6,
+   "y": 0,
+   "label": "예측 서버",
+   "sub": "predict_proba"
+  },
+  "cli": {
+   "type": "crowd",
+   "x": 7.6,
+   "y": 4.6,
+   "label": "서비스 요청"
+  },
+  "mon": {
+   "type": "block",
+   "color": "amber",
+   "x": 11.6,
+   "y": 0,
+   "label": "Monitoring",
+   "sub": "drift · 실제 성능"
+  }
+ },
+ "steps": [
+  {
+   "short": "supervised learning",
+   "chapter": "background",
+   "title": "supervised learning: 과거의 정답으로 규칙을 배운다",
+   "body": [
+    "쇼핑몰에서 다음 달에 떠날 회원을 미리 찾아 쿠폰을 보내고 싶다. `if 마지막_주문 > 60일` 같은 규칙을 손으로 쓰면 조건이 끝없이 늘어난다.",
+    "**supervised learning**은 정답(**label**, `y`)이 있는 과거 데이터에서 규칙을 배우는 방식이다. 입력 컬럼을 **feature**(`X`)라고 한다. 배우는 것이 `fit`, 새 데이터에 적용하는 것이 `predict`다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "이 레슨은 회원 1만 명의 예제 데이터를 쓴다. 이탈한 회원은 4.9%다. 숫자는 모두 직접 돌려 얻었다."
+   },
+   "changes": [
+    "+ feature와 label",
+    "+ model"
+   ],
+   "show": [
+    "hist",
+    "newc",
+    "model",
+    "score"
+   ],
+   "links": [
+    {
+     "from": "hist",
+     "to": "model",
+     "label": "fit"
+    },
+    {
+     "from": "newc",
+     "to": "model",
+     "bend": "y",
+     "label": "predict"
+    },
+    "model>score"
+   ],
+   "flows": [
+    {
+     "route": [
+      "hist",
+      "model"
+     ],
+     "kind": "write",
+     "rate": 1.4,
+     "back": false
+    },
+    {
+     "route": [
+      "newc",
+      "model",
+      "score"
+     ],
+     "kind": "request",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "fit / transform / predict",
+   "chapter": "solution",
+   "title": "fit, transform, predict: 배우는 것과 적용하는 것을 나눈다",
+   "body": [
+    "scikit-learn의 모든 객체는 **estimator**이고 메서드 이름이 같다. `fit`은 데이터에서 값을 배워 객체 안에 저장한다. 배운 값은 이름 끝에 `_`가 붙는다.",
+    "전처리하는 estimator(transformer)는 `transform`으로 데이터를 바꾸고, 모델(predictor)은 `predict`로 답을 낸다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`fit`은 train 데이터에만 부른다. test 데이터에는 `transform`과 `predict`만 쓴다. 공식 문서의 규칙은 \"test 데이터에 절대 fit하지 말 것\"이다.[^pitfalls]"
+   },
+   "changes": [
+    "+ StandardScaler",
+    "+ LogisticRegression"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "전처리",
+      "tone": "info",
+      "code": "scaler = StandardScaler()\nscaler.fit(X_train[[\"orders\"]])\nprint(scaler.mean_, scaler.scale_)\nscaler.transform(X_test[[\"orders\"]].head(2))",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "train의 평균과 표준편차를 배운다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "test의 5와 7도 **train의 평균**으로 바꾼다."
+       }
+      ],
+      "out": "[3.994375] [2.0150914]\n[[0.5 ], [1.49]]"
+     },
+     {
+      "name": "예측",
+      "tone": "ok",
+      "code": "model.fit(X_train, y_train)\nmodel.predict_proba(X_test.head(2))",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "컬럼은 순서대로 \"남는다\"와 \"떠난다\"의 확률이다. `predict`는 이 확률을 0.5에서 자른 결과다."
+       }
+      ],
+      "out": "[[0.991 0.009]\n [0.996 0.004]]"
+     }
+    ]
+   }
+  },
+  {
+   "short": "무작위 label",
+   "chapter": "problem",
+   "title": "동전 던지기를 맞힐 수 있을까",
+   "body": [
+    "모델을 만들기 전에 실험을 하나 한다. 의미가 전혀 없는 데이터에 유명한 방법을 그대로 적용한다. `cross_val_score`는 데이터를 나눠 가며 점수를 다섯 번 재는 함수다."
+   ],
+   "changes": [
+    "+ SelectKBest"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "출력되는 accuracy에 가장 가까운 것은?",
+    "code": "X = rng.normal(size=(200, 10_000))   # 무작위 숫자\ny = rng.integers(0, 2, 200)          # 동전 던지기\n\nX_best = SelectKBest(f_classif, k=25).fit_transform(X, y)\ncross_val_score(LogisticRegression(), X_best, y, cv=5).mean()",
+    "options": [
+     {
+      "t": "약 50%. 배울 것이 없으니 찍는 것과 같다",
+      "why": "그래야 맞다. 하지만 4번 줄에서 이미 평가할 row의 정답까지 보고 feature를 골랐다."
+     },
+     {
+      "t": "약 84%",
+      "ok": true,
+      "why": "**data leakage**다. 1만 개 중 `y`와 우연히 닮은 25개를 **전체 데이터**에서 골랐다. 검증용 row의 정답이 전처리에 새어 들어간 것이다. seed 20개로 돌린 평균이 0.84였고, 선택을 fold 안에서 하면 0.51이었다."
+     },
+     {
+      "t": "100%. feature가 row보다 많으니 다 외운다",
+      "why": "train 점수라면 100%에 가깝다. 이 점수는 학습에 쓰지 않은 fold로 잰 것이다. 그런데도 높게 나온 것이 문제다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "train/test split",
+   "chapter": "solution",
+   "title": "data leakage: 나누기 전에 fit하지 않는다",
+   "body": [
+    "**data leakage**는 예측할 때는 알 수 없는 정보가 학습에 섞이는 것이다. 점수는 좋은데 운영에 올리면 맞지 않는다.[^pitfalls]",
+    "먼저 **train/test split**으로 나눈다. 평균, 결측값 채우기, feature 선택까지 `fit`이 들어가는 일은 모두 train에서만 한다. test는 마지막에 한 번만 쓴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "전처리만 문제가 아니다. **미래의 정보**도 샌다. \"탈퇴 사유\" 컬럼은 떠난 뒤에야 생긴다. feature마다 \"예측하는 순간에 이 값을 아는가\"를 묻는다."
+   },
+   "changes": [
+    "+ train · test",
+    "+ Pipeline"
+   ],
+   "show": [
+    "all",
+    "train",
+    {
+     "id": "test",
+     "pill": "fit 금지",
+     "tone": "warn"
+    },
+    "pipe",
+    "eval"
+   ],
+   "links": [
+    {
+     "from": "all",
+     "to": "train",
+     "bend": "y"
+    },
+    {
+     "from": "all",
+     "to": "test",
+     "bend": "y"
+    },
+    {
+     "from": "train",
+     "to": "pipe",
+     "label": "fit"
+    },
+    {
+     "from": "test",
+     "to": "pipe",
+     "dashed": true
+    },
+    "pipe>eval"
+   ],
+   "flows": [
+    {
+     "route": [
+      "all",
+      "train",
+      "pipe"
+     ],
+     "kind": "write",
+     "rate": 1.4,
+     "back": false
+    },
+    {
+     "route": [
+      "test",
+      "pipe",
+      "eval"
+     ],
+     "kind": "request",
+     "rate": 0.8,
+     "back": false
+    }
+   ]
+  },
+  {
+   "short": "Pipeline",
+   "chapter": "technique",
+   "title": "Pipeline과 ColumnTransformer로 전처리와 모델을 묶는다",
+   "body": [
+    "**Pipeline**은 전처리와 모델을 estimator 하나로 묶는다. `fit`을 한 번 부르면 단계마다 train에만 `fit`되고, `predict`에는 배운 값이 그대로 쓰인다. cross-validation에 통째로 넣으면 fold마다 다시 배우니 leakage가 생길 자리가 없다.[^compose]",
+    "**ColumnTransformer**는 컬럼마다 다른 전처리를 한다. 숫자는 결측을 채우고 크기를 맞추고, 문자열은 **One-Hot Encoding**(값마다 0/1 컬럼 하나)으로 바꾼다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "운영에도 이 Pipeline을 통째로 저장한다. 학습 때와 서비스 때의 전처리 코드가 갈라져 값이 달라지는 문제(training-serving skew)를 막는다."
+   },
+   "changes": [
+    "+ ColumnTransformer",
+    "+ OneHotEncoder"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "train.py",
+      "tone": "ok",
+      "code": "num = make_pipeline(SimpleImputer(strategy=\"median\"), StandardScaler())\ncat = OneHotEncoder(handle_unknown=\"ignore\")\n\nmodel = Pipeline([\n    (\"prep\", ColumnTransformer([\n        (\"num\", num, [\"orders\", \"days_since\", \"amount\"]),\n        (\"cat\", cat, [\"grade\", \"channel\"]),\n    ])),\n    (\"clf\", LogisticRegression()),\n])\nX_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, stratify=y, random_state=0)\nmodel.fit(X_train, y_train)\nmodel.score(X_test, y_test)",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "warn",
+        "text": "학습 때 없던 값이 오면 전부 0으로 둔다. 기본값은 오류를 내는 `error`다."
+       },
+       {
+        "line": 12,
+        "tone": "info",
+        "text": "`stratify=y`는 이탈 비율 4.9%를 양쪽에 똑같이 유지한다."
+       }
+      ],
+      "out": "0.9605",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "accuracy의 함정",
+   "chapter": "problem",
+   "title": "불균형 데이터: accuracy 96%인데 이탈 고객은 29%만 찾는다",
+   "body": [
+    "accuracy 96%라고 보고했다. 그런데 \"아무도 안 떠난다\"고만 답하는 `DummyClassifier`도 95%다. 이탈이 4.9%뿐이라 그렇다. 이런 데이터를 **불균형 데이터(imbalanced data)**라고 한다.",
+    "**precision**은 떠난다고 찍은 사람 중 정말 떠난 비율이다. **recall**은 떠난 사람 중 찾아낸 비율이다. 둘을 따로 봐야 문제가 보인다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "확률의 순위를 재려면 **average precision**(precision-recall 곡선의 요약)을 본다. 아무렇게나 찍으면 이탈 비율인 0.05 근처가 나온다. 이 모델은 0.52다."
+   },
+   "changes": [
+    "~ accuracy → precision · recall"
+   ],
+   "metrics": {
+    "rec": {
+     "v": 29,
+     "tone": "bad"
+    },
+    "pre": {
+     "v": 74,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "table",
+    "title": "test 2,000명, 그중 이탈 97명",
+    "head": [
+     "모델",
+     "accuracy",
+     "찾은 이탈",
+     "precision",
+     "recall"
+    ],
+    "rows": [
+     [
+      "DummyClassifier",
+      {
+       "t": "95.2%",
+       "tone": "warn"
+      },
+      {
+       "t": "0명",
+       "tone": "bad"
+      },
+      "-",
+      {
+       "t": "0%",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Logistic Regression",
+      {
+       "t": "96.1%",
+       "tone": "ok"
+      },
+      "28명",
+      {
+       "t": "74%",
+       "tone": "ok"
+      },
+      {
+       "t": "29%",
+       "tone": "bad"
+      }
+     ],
+     [
+      "같은 모델, threshold 0.2",
+      {
+       "t": "95.4%",
+       "tone": "neutral"
+      },
+      "52명",
+      "53%",
+      {
+       "t": "54%",
+       "tone": "ok"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "threshold",
+   "chapter": "technique",
+   "title": "decision threshold는 비용으로 정한다",
+   "body": [
+    "`predict`는 확률 0.5에서 자른다. 이 기준이 **decision threshold**다. 0.5는 관례일 뿐이고 문제마다 맞는 값이 다르다.[^threshold]",
+    "threshold를 낮추면 더 많이 찾아내 recall이 오르고, 헛짚는 사람도 늘어 precision이 떨어진다. 놓친 고객의 손해와 헛보낸 쿠폰값을 넣고 총비용이 가장 낮은 곳을 찾아본다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "threshold도 데이터를 보고 정하는 값이다. 여기서는 보기 쉽게 test로 그렸지만, 실제로는 `TunedThresholdClassifierCV`처럼 train 안의 cross-validation으로 고른다.[^threshold]"
+   },
+   "changes": [
+    "~ threshold 0.5 → 0.2"
+   ],
+   "metrics": {
+    "rec": {
+     "v": 54,
+     "tone": "ok"
+    },
+    "pre": {
+     "v": 53,
+     "tone": "warn"
+    }
+   },
+   "view": {
+    "type": "lab",
+    "title": "헛보낸 쿠폰은 한 명에 1만 원",
+    "inputs": [
+     {
+      "id": "t",
+      "label": "threshold",
+      "values": [
+       0.05,
+       0.1,
+       0.2,
+       0.3,
+       0.5,
+       0.7
+      ],
+      "value": 0.5,
+      "unit": ""
+     },
+     {
+      "id": "c",
+      "label": "이탈 고객 한 명을 놓친 손해",
+      "values": [
+       1,
+       3,
+       5,
+       10,
+       20,
+       30
+      ],
+      "value": 10,
+      "unit": "만 원"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "recall",
+      "expr": "100*(t<0.07?79:t<0.15?67:t<0.25?52:t<0.4?35:t<0.6?28:21)/97",
+      "unit": "%",
+      "max": 100,
+      "digits": 0
+     },
+     {
+      "label": "precision",
+      "expr": "100*(t<0.07?79/364:t<0.15?67/206:t<0.25?52/99:t<0.4?35/61:t<0.6?28/38:21/26)",
+      "unit": "%",
+      "max": 100,
+      "digits": 0
+     },
+     {
+      "label": "총비용",
+      "expr": "(97-(t<0.07?79:t<0.15?67:t<0.25?52:t<0.4?35:t<0.6?28:21))*c + (t<0.07?285:t<0.15?139:t<0.25?47:t<0.4?26:t<0.6?10:5)",
+      "unit": "만 원",
+      "max": "max(97*c, 310)",
+      "bad": "97*c",
+      "digits": 0
+     }
+    ],
+    "say": [
+     {
+      "if": "t == (c>=20?0.05:c==10?0.1:c>=3?0.2:0.5)",
+      "tone": "ok",
+      "text": "고를 수 있는 값 중 총비용이 가장 낮다. 놓친 손해가 클수록 **낮은 threshold**가 답이 된다."
+     },
+     {
+      "if": "t > (c>=20?0.05:c==10?0.1:c>=3?0.2:0.5)",
+      "tone": "warn",
+      "text": "확실한 사람만 찍고 있다. 놓친 고객의 손해가 더 크니 threshold를 낮춘다."
+     },
+     {
+      "tone": "warn",
+      "text": "너무 많이 찍는다. 헛보낸 쿠폰값이 아낀 손해보다 크니 threshold를 높인다."
+     }
+    ],
+    "note": "precision과 recall은 앞 단계 모델을 test 2,000명에 돌린 실제 결과다. 비용은 예시다."
+   }
+  },
+  {
+   "short": "cross-validation",
+   "chapter": "technique",
+   "title": "cross-validation: 나누는 방법이 점수를 정한다",
+   "body": [
+    "한 번만 나누면 운이 섞인다. seed만 바꿔 다섯 번 나눠 보니 average precision이 0.51에서 0.58까지 흔들렸다.",
+    "**cross-validation**은 데이터를 fold로 나눠, 돌아가며 하나를 검증에 쓰고 평균과 표준편차를 본다. 분류에서는 비율을 유지하는 `StratifiedKFold`가 기본이다.[^cv]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "시간 순서가 있으면 `TimeSeriesSplit`을 쓴다. 섞어서 나누면 다음 달을 보고 이번 달을 맞히게 된다. 한 회원의 row가 여럿이면 `GroupKFold`로 같은 회원을 한쪽에만 둔다."
+   },
+   "changes": [
+    "+ StratifiedKFold",
+    "+ TimeSeriesSplit"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 4,
+    "unit": "",
+    "ticks": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "labels": {
+     "0": "",
+     "1": "1/4",
+     "2": "2/4",
+     "3": "3/4",
+     "4": "전체"
+    },
+    "panels": [
+     {
+      "title": "StratifiedKFold: 순서가 없는 데이터",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "fold 1",
+        "bars": [
+         [
+          0,
+          1,
+          "검증",
+          "warn"
+         ],
+         [
+          1,
+          4,
+          "학습",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "fold 2",
+        "bars": [
+         [
+          0,
+          1,
+          "학습",
+          "info"
+         ],
+         [
+          1,
+          2,
+          "검증",
+          "warn"
+         ],
+         [
+          2,
+          4,
+          "학습",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "fold 3",
+        "bars": [
+         [
+          0,
+          2,
+          "학습",
+          "info"
+         ],
+         [
+          2,
+          3,
+          "검증",
+          "warn"
+         ],
+         [
+          3,
+          4,
+          "학습",
+          "info"
+         ]
+        ]
+       },
+       {
+        "label": "fold 4",
+        "bars": [
+         [
+          0,
+          3,
+          "학습",
+          "info"
+         ],
+         [
+          3,
+          4,
+          "검증",
+          "warn"
+         ]
+        ]
+       }
+      ]
+     },
+     {
+      "title": "TimeSeriesSplit: 왼쪽이 과거다",
+      "tone": "info",
+      "lanes": [
+       {
+        "label": "split 1",
+        "bars": [
+         [
+          0,
+          1,
+          "학습",
+          "info"
+         ],
+         [
+          1,
+          2,
+          "검증",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "split 2",
+        "bars": [
+         [
+          0,
+          2,
+          "학습",
+          "info"
+         ],
+         [
+          2,
+          3,
+          "검증",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "split 3",
+        "bars": [
+         [
+          0,
+          3,
+          "학습",
+          "info"
+         ],
+         [
+          3,
+          4,
+          "검증",
+          "warn"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1,
+        "언제나 과거로 배우고 미래로 검증한다",
+        "info"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "gradient boosting",
+   "chapter": "solution",
+   "title": "gradient boosting: 앞 tree의 오차를 다음 tree가 배운다",
+   "body": [
+    "선형 모델은 \"앱 회원이면서 60일 넘게 안 온 사람\" 같은 조건의 조합을 스스로 찾지 못한다. decision tree는 찾지만 하나로는 거칠다.",
+    "**gradient boosting**은 작은 tree를 차례로 더한다. 새 tree는 정답이 아니라 **지금까지의 예측이 틀린 만큼**(residual)을 배운다. 이것을 빠르게 만들고 regularization을 더한 라이브러리가 **XGBoost**다.[^xmodel]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "random forest는 tree를 **따로** 만들어 평균을 내고, gradient boosting은 **이어서** 만들어 더한다. 그래서 boosting은 tree가 너무 많으면 overfitting이 된다."
+   },
+   "changes": [
+    "+ gradient boosting"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "원리를 10줄로",
+      "tone": "info",
+      "code": "x = np.arange(1, 7).reshape(-1, 1)\ny = np.array([10, 12, 20, 22, 40, 44.])\npred = np.full(6, y.mean())\n\nfor i in range(4):\n    residual = y - pred\n    tree = DecisionTreeRegressor(max_depth=1).fit(x, residual)\n    pred = pred + 0.5 * tree.predict(x)\n    print(i + 1, pred.round(1), \"MSE\", ((y - pred) ** 2).mean().round(1))",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "평균 24.7에서 시작한다. MSE는 168.9다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "정답 `y`가 아니라 residual에 fit한다."
+       },
+       {
+        "line": 8,
+        "tone": "warn",
+        "text": "0.5가 `learning_rate`다. 조금씩 고쳐야 한 tree의 실수가 크게 번지지 않는다."
+       }
+      ],
+      "out": "1 [20.3 20.3 20.3 20.3 33.3 33.3] MSE 56.2\n2 [15.7 15.7 22.7 22.7 35.7 35.7] MSE 23.6\n3 [14.1 14.1 21.1 21.1 38.8 38.8] MSE 8.5\n4 [12.9 12.9 19.9 22.3 40.  40. ] MSE 4.1",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "early stopping",
+   "chapter": "technique",
+   "title": "early stopping: 검증 loss가 멈추면 tree를 그만 만든다",
+   "body": [
+    "tree를 1,000개까지 늘리면 train의 loss는 계속 준다. 하지만 검증 데이터의 loss는 바닥을 찍고 다시 오른다. 학습 데이터의 잡음까지 외우는 **overfitting**이다.",
+    "**early stopping**은 검증 loss가 정해진 횟수 동안 나아지지 않으면 멈춘다. 예측에는 가장 좋았던 지점까지의 tree만 쓴다.[^xsk]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "early stopping에 쓴 검증 데이터는 이미 \"본\" 데이터다. 최종 점수는 또 다른 test로 잰다. 그래서 세 조각(fit, valid, test)으로 나눈다."
+   },
+   "changes": [
+    "+ early_stopping_rounds",
+    "~ tree 1,000 → 59"
+   ],
+   "view": {
+    "type": "code",
+    "title": "같은 데이터, learning_rate 0.05, max_depth 4",
+    "files": [
+     {
+      "name": "n_estimators=1000을 끝까지",
+      "tone": "bad",
+      "code": "XGBClassifier(n_estimators=1000, learning_rate=0.05, max_depth=4)",
+      "out": "tree     train   valid  (logloss)\n   1     0.181   0.185\n  51     0.106   0.132\n 101     0.098   0.133\n 201     0.090   0.135\n 501     0.072   0.141\n1000     0.056   0.153\ntest average precision 0.430",
+      "outTone": "bad"
+     },
+     {
+      "name": "early stopping",
+      "tone": "ok",
+      "code": "model = XGBClassifier(n_estimators=1000, learning_rate=0.05, max_depth=4,\n                      early_stopping_rounds=30, eval_metric=\"logloss\")\nmodel.fit(X_fit, y_fit, eval_set=[(X_valid, y_valid)], verbose=False)\nprint(model.best_iteration, model.get_booster().num_boosted_rounds())",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "30번 연속 나아지지 않으면 멈춘다. `n_estimators`는 넉넉한 상한이 된다."
+       },
+       {
+        "line": 4,
+        "tone": "info",
+        "text": "tree를 89개까지 만들고 멈췄다. 가장 좋았던 것은 0부터 세어 58, 즉 59번째다."
+       }
+      ],
+      "out": "58 89\ntest average precision 0.509",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "모델 고르기",
+   "chapter": "tradeoff",
+   "title": "모델은 데이터의 모양으로 고른다",
+   "body": [
+    "이 예제에서 Logistic Regression은 0.52, XGBoost는 0.51이었다. **복잡한 모델이 늘 이기지는 않는다**. 단순한 모델을 baseline으로 먼저 두고, 이길 때만 바꾼다.",
+    "LLM이나 딥러닝도 같은 기준으로 고른다. table 데이터의 숫자를 예측하는 일에는 대개 필요 없다."
+   ],
+   "changes": [
+    "+ baseline"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "y",
+    "nodes": {
+     "y": {
+      "q": "정답(label)이 있는 과거 데이터가 있나?",
+      "options": [
+       [
+        "있다",
+        "x"
+       ],
+       [
+        "없다",
+        "n"
+       ]
+      ]
+     },
+     "n": {
+      "q": "무엇을 하고 싶나?",
+      "options": [
+       [
+        "비슷한 것끼리 묶기",
+        "km"
+       ],
+       [
+        "글을 분류하거나 요약하기",
+        "llm"
+       ]
+      ]
+     },
+     "x": {
+      "q": "입력이 무엇인가?",
+      "options": [
+       [
+        "숫자와 범주가 있는 table",
+        "s"
+       ],
+       [
+        "글, 이미지, 음성",
+        "u"
+       ]
+      ]
+     },
+     "s": {
+      "q": "예측마다 이유를 계수로 설명해야 하거나 데이터가 수백 row뿐인가?",
+      "options": [
+       [
+        "그렇다",
+        "lin"
+       ],
+       [
+        "아니다",
+        "gb"
+       ]
+      ]
+     },
+     "u": {
+      "q": "label이 수천 개 이상 있고 요청이 많은가?",
+      "options": [
+       [
+        "그렇다",
+        "emb"
+       ],
+       [
+        "아니다",
+        "llm"
+       ]
+      ]
+     },
+     "km": {
+      "result": "K-Means나 HDBSCAN",
+      "why": "정답이 없으니 점수보다 사람이 cluster를 보고 쓸모를 판단한다.",
+      "tone": "info"
+     },
+     "lin": {
+      "result": "Logistic Regression, Ridge",
+      "why": "계수로 방향과 크기를 말할 수 있고 적은 데이터에서 덜 흔들린다. scaling은 꼭 한다.",
+      "tone": "ok"
+     },
+     "gb": {
+      "result": "gradient boosting (XGBoost, LightGBM)",
+      "why": "scaling이 필요 없고 결측을 알아서 다루며 조건의 조합을 찾는다. Logistic Regression을 baseline으로 함께 둔다.",
+      "tone": "ok"
+     },
+     "emb": {
+      "result": "embedding + Logistic Regression",
+      "why": "글을 벡터로 바꾼 뒤 작은 모델로 분류한다. 요청마다 LLM을 부르는 것보다 싸고 빠르며 결과가 일정하다.",
+      "tone": "ok"
+     },
+     "llm": {
+      "result": "LLM API로 시작한다",
+      "why": "label 없이 바로 쓸 수 있다. 비용과 응답 시간, 결과가 흔들리는 점을 평가 데이터로 확인한다.",
+      "tone": "warn"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "학습은 절반이고, 나머지는 평가와 운영이다",
+   "body": [
+    "- **fit은 train에만**: Pipeline으로 묶으면 규칙이 저절로 지켜진다.\n- **data leakage**: 점수가 너무 좋으면 기뻐하기 전에 의심한다.\n- **metric**: 불균형 데이터에서는 accuracy 대신 precision, recall, average precision을 본다.\n- **threshold**: 0.5가 아니라 비용으로 정한다.\n- **cross-validation**: 시간과 그룹이 있으면 나누는 방법을 바꾼다.\n- **gradient boosting**: early stopping으로 tree 수를 정한다.\n- **운영**: 라이브러리 버전을 고정하고 drift를 지켜본다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"accuracy 몇 %\"보다 왜 그 metric을 골랐고 leakage를 어떻게 막았는지를 말한다."
+   },
+   "changes": [
+    "+ Monitoring"
+   ],
+   "show": [
+    {
+     "id": "tr",
+     "pill": "train만 fit",
+     "tone": "ok"
+    },
+    {
+     "id": "file",
+     "pill": "버전 고정"
+    },
+    {
+     "id": "api",
+     "pill": "threshold",
+     "tone": "ok"
+    },
+    "cli",
+    {
+     "id": "mon",
+     "pill": "분포 비교",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    "tr>file",
+    "file>api",
+    {
+     "from": "cli",
+     "to": "api",
+     "bend": "y"
+    },
+    "api>mon"
+   ],
+   "flows": [
+    {
+     "route": [
+      "tr",
+      "file",
+      "api"
+     ],
+     "kind": "write",
+     "rate": 0.6,
+     "back": false
+    },
+    {
+     "route": [
+      "cli",
+      "api"
+     ],
+     "kind": "request",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "api",
+      "mon"
+     ],
+     "kind": "static",
+     "rate": 1,
+     "back": false
+    }
+   ]
+  }
+ ]
+}

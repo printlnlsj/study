@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [scikit-learn과 XGBoost](entities/scikit-learn.md) 기술 레슨과 전체 정리.
 * **Creation** [pandas와 NumPy](entities/pandas-numpy.md) 기술 레슨과 전체 정리.
 * **Creation** [Vite](entities/vite.md) 기술 레슨과 전체 정리.
 * **Creation** [MUI와 Material React Table](entities/mui.md) 기술 레슨과 전체 정리.
