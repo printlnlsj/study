@@ -66,7 +66,7 @@
 - [ ] Spring Cache와 Caffeine
 - [ ] OpenAPI와 Swagger
 - [ ] Gradle
-- [ ] Flyway
+- [x] Flyway
 - [ ] JUnit과 Mockito (AssertJ, ArchUnit)
 - [ ] Lombok과 Jackson
 - [ ] Apache POI

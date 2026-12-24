@@ -41,6 +41,7 @@ description: 그림, 코드, 퀴즈, 실험으로 한 단계씩 보는 개발 �
 * [JPA와 Hibernate](entities/jpa-hibernate.md) - 자바 객체와 테이블을 잇는 JPA와 Hibernate에서 영속성 컨텍스트가 하는 일, N+1과 fetch 전략, 컬렉션 fetch join과 Pagination의 충돌.
 * [MyBatis](entities/mybatis.md) - SQL을 직접 쓰고 결과 매핑을 맡기는 MyBatis에서 SQL Injection, Dynamic SQL의 함정, resultMap, 대량 INSERT, local cache를 다루는 법.
 * [WebClient와 WebFlux](entities/webclient.md) - RestClient와 WebClient 고르기, subscribe와 event loop, timeout·retry·커넥션 풀 사고, SSE 받기, WebFlux 서버와 Virtual Thread 시대의 선택 기준까지 정리한 전체.
+* [Flyway](entities/flyway.md) - 번호 붙은 SQL 파일과 flyway_schema_history로 DB 구조를 버전 관리하고, checksum 불일치와 migration 실패, 무중단 변경을 다루는 법.
 * [FastAPI](entities/fastapi.md) - Type Hint에서 Validation과 OpenAPI가 나오는 원리, async def를 막는 Blocking 호출, Depends와 yield, SSE와 Proxy Buffering, 배포까지.
 * [Pydantic](entities/pydantic.md) - Trust Boundary에서 값을 검사하는 Pydantic의 Validation 순서, 조용한 Type Coercion과 strict mode, PATCH의 null과 unset, LLM Structured Output 검증.
 * [SQLAlchemy](entities/sqlalchemy.md) - Engine·Connection Pool·Session의 수명, Session 공유로 사라지는 데이터, expire_on_commit과 MissingGreenlet, N+1과 Eager Loading, Pool 고갈까지.

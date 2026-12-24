@@ -2,6 +2,7 @@
 
 ## 2026-12-24
 
+* **Creation** [Flyway](entities/flyway.md) 기술 레슨과 전체 정리.
 * **Creation** [MyBatis](entities/mybatis.md) 기술 레슨과 전체 정리.
 * **Creation** [JPA와 Hibernate](entities/jpa-hibernate.md) 기술 레슨과 전체 정리.
 * **Creation** [WebClient와 WebFlux](entities/webclient.md) 기술 레슨과 전체 정리.

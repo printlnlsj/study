@@ -1,0 +1,1040 @@
+{
+ "minutes": 13,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "drift",
+   "label": "환경 사이에 다른 컬럼 (예시)",
+   "unit": "개"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청 · SQL"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "write",
+   "label": "migration"
+  },
+  {
+   "kind": "fail",
+   "label": "실패"
+  }
+ ],
+ "goals": [
+  {
+   "text": "Versioned Migration과 flyway_schema_history의 역할을 설명한다",
+   "step": 3
+  },
+  {
+   "text": "checksum mismatch가 났을 때 할 일을 고른다",
+   "step": 5
+  },
+  {
+   "text": "migration 실패 뒤의 상태가 DB마다 다른 이유를 말한다",
+   "step": 6
+  },
+  {
+   "text": "Expand and Contract로 무중단 변경 순서를 짠다",
+   "step": 9
+  },
+  {
+   "text": "큰 테이블의 ALTER TABLE이 서비스를 멈추는 과정을 설명한다",
+   "step": 10
+  }
+ ],
+ "entities": {
+  "dev": {
+   "type": "device",
+   "x": -1,
+   "y": 0,
+   "label": "개발자",
+   "sub": "ALTER를 손으로"
+  },
+  "git": {
+   "type": "device",
+   "x": -2,
+   "y": 0,
+   "label": "Git",
+   "sub": "V1 · V2 · V3.sql"
+  },
+  "fly": {
+   "type": "block",
+   "color": "coral",
+   "x": 2.2,
+   "y": 0,
+   "label": "Flyway",
+   "sub": "migrate"
+  },
+  "ddb": {
+   "type": "db",
+   "color": "teal",
+   "x": 6,
+   "y": -3,
+   "label": "개발 DB"
+  },
+  "tdb": {
+   "type": "db",
+   "color": "teal",
+   "x": 6,
+   "y": 0,
+   "label": "테스트 DB"
+  },
+  "pdb": {
+   "type": "db",
+   "color": "teal",
+   "x": 6,
+   "y": 3,
+   "label": "운영 DB"
+  },
+  "users": {
+   "type": "crowd",
+   "x": -1.4,
+   "y": 0,
+   "label": "사용자"
+  },
+  "v1": {
+   "type": "block",
+   "color": "slate",
+   "x": 2.4,
+   "y": -1.9,
+   "label": "앱 v1",
+   "sub": "name을 읽는다"
+  },
+  "v2": {
+   "type": "block",
+   "color": "indigo",
+   "x": 2.4,
+   "y": 1.9,
+   "label": "앱 v2",
+   "sub": "full_name을 읽는다"
+  }
+ },
+ "steps": [
+  {
+   "short": "Schema Drift",
+   "chapter": "background",
+   "title": "Schema Drift: 손으로 고친 DB가 서로 달라진다",
+   "body": [
+    "회원에 `email` 컬럼이 필요해서 개발 DB에 `ALTER TABLE`을 쳤다. 테스트 DB에도 쳤다. 운영 DB에는 배포하는 사람이 치기로 했는데 잊었다. 새 앱이 켜지자마자 `column \"email\" does not exist`가 난다.",
+    "이렇게 환경마다 테이블 구조가 달라지는 것을 **Schema Drift**라고 한다. 코드는 Git이 맞춰 주는데, DB에는 무엇이 적용됐는지 아무 기록이 없다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "필요한 것은 두 가지다. 변경을 **파일로** 남기는 것, 그리고 DB마다 **어디까지 적용됐는지** 적어 두는 것."
+   },
+   "changes": [
+    "+ 개발, 테스트, 운영 DB",
+    "~ 운영 DB에만 email이 없다"
+   ],
+   "metrics": {
+    "drift": {
+     "v": 3,
+     "tone": "bad"
+    }
+   },
+   "show": [
+    "dev",
+    {
+     "id": "ddb",
+     "pill": "email 있음",
+     "tone": "ok"
+    },
+    {
+     "id": "tdb",
+     "pill": "email 있음",
+     "tone": "ok"
+    },
+    {
+     "id": "pdb",
+     "pill": "email 없음",
+     "tone": "bad"
+    }
+   ],
+   "links": [
+    "dev>ddb",
+    "dev>tdb",
+    {
+     "from": "dev",
+     "to": "pdb",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "dev",
+      "ddb"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "dev",
+      "tdb"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "dev",
+      "pdb"
+     ],
+     "kind": "fail",
+     "rate": 0.5,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "Versioned Migration",
+   "chapter": "solution",
+   "title": "Versioned Migration: 변경마다 번호 붙은 파일 하나",
+   "body": [
+    "**Migration**은 DB를 한 단계 바꾸는 스크립트다. Flyway는 `V1__create_member.sql`처럼 번호가 붙은 파일을 번호 순서로 **딱 한 번씩** 실행한다. 이것이 Versioned Migration이다.",
+    "파일은 앱 코드와 함께 Git에 올린다. 코드 리뷰에서 테이블 변경도 함께 보고, 빈 DB에서 `migrate` 한 번이면 지금의 구조가 그대로 만들어진다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "번호 뒤의 밑줄은 **두 개**다. `V5_single.sql`처럼 하나만 쓰면 오류 없이 건너뛴다. `validateMigrationNaming=true`로 켜 두면 `Invalid versioned migration name format`으로 멈춘다."
+   },
+   "changes": [
+    "+ V1, V2 파일"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "V1__create_member.sql",
+      "tone": "info",
+      "code": "create table member (id bigserial primary key, name text not null);"
+     },
+     {
+      "name": "V2__add_member_email.sql",
+      "tone": "info",
+      "code": "alter table member add column email text;"
+     },
+     {
+      "name": "빈 DB에서 migrate를 실행한 로그 (시각과 클래스 이름은 뺀 예시)",
+      "tone": "ok",
+      "code": "flyway migrate",
+      "out": "Creating Schema History table \"public\".\"flyway_schema_history\" ...\nCurrent version of schema \"public\": << Empty Schema >>\nMigrating schema \"public\" to version \"1 - create member\"\nMigrating schema \"public\" to version \"2 - add member email\"",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "flyway_schema_history",
+   "chapter": "solution",
+   "title": "migrate는 flyway_schema_history와 파일을 견준다",
+   "body": [
+    "**`flyway_schema_history`**는 Flyway가 대상 DB 안에 만드는 테이블이다. 어떤 버전을 언제 적용했고 성공했는지, 그때 파일의 **checksum**이 얼마였는지 적는다. checksum은 파일 내용으로 계산한 숫자(CRC32)라서 내용이 바뀌면 값도 바뀐다.[^validate]",
+    "`migrate`는 이 테이블과 파일 목록을 견줘 **아직 없는 버전만** 실행한다. 그래서 몇 번을 불러도 결과가 같다. DB가 몇 버전에 있든 같은 명령으로 최신이 된다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "서버 두 대가 동시에 켜져도 된다. Flyway가 lock을 잡는다. 두 프로세스를 같이 돌려 보니 늦게 온 쪽은 기다렸다가 `Schema \"public\" is up to date`를 찍고 끝났다."
+   },
+   "changes": [
+    "+ flyway_schema_history",
+    "~ 다른 컬럼 3개 → 0개"
+   ],
+   "metrics": {
+    "drift": {
+     "v": 0,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "앱 시작",
+     {
+      "t": "Flyway",
+      "tone": "info"
+     },
+     "DB"
+    ],
+    "messages": [
+     {
+      "from": "앱 시작",
+      "to": "Flyway",
+      "text": "`migrate()`"
+     },
+     {
+      "from": "Flyway",
+      "to": "DB",
+      "text": "`flyway_schema_history`를 읽는다"
+     },
+     {
+      "from": "DB",
+      "to": "Flyway",
+      "text": "V1, V2 적용됨 (checksum 포함)"
+     },
+     {
+      "at": "Flyway",
+      "text": "validate: V1, V2 파일의 checksum이 같은지 본다",
+      "tone": "info"
+     },
+     {
+      "from": "Flyway",
+      "to": "DB",
+      "text": "lock을 잡고 V3을 실행한다",
+      "tone": "ok"
+     },
+     {
+      "from": "Flyway",
+      "to": "DB",
+      "text": "V3 성공을 기록하고 커밋한다",
+      "tone": "ok"
+     },
+     {
+      "from": "Flyway",
+      "to": "앱 시작",
+      "text": "이제 요청을 받아도 된다"
+     }
+    ]
+   }
+  },
+  {
+   "short": "적용된 파일 수정",
+   "chapter": "problem",
+   "title": "이미 적용된 V1 파일을 고쳤다",
+   "body": [
+    "`flyway_schema_history`에는 V1을 적용할 때의 checksum이 있다. `migrate`는 실행 전에 validate를 먼저 하고(`validateOnMigrate` 기본값 `true`), 파일의 checksum이 다르면 아무것도 실행하지 않고 멈춘다.",
+    "멈추는 것이 맞다. 이대로 넘어가면 새로 만든 DB에는 `phone`이 있고, 예전 DB에는 없다. 막으려던 Schema Drift가 다시 생긴다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "SQL 주석 한 줄만 더해도 checksum이 바뀌어 실패한다. 줄바꿈 문자(CRLF와 LF)만 다른 것은 통과했다."
+   },
+   "changes": [
+    "~ V1 checksum 불일치"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "운영에 V1, V2가 적용돼 있다. V1 파일에 `phone text`를 더해 배포하면?",
+    "code": "-- V1__create_member.sql\ncreate table member (\n  id bigserial primary key,\n  name text not null,\n  phone text\n);",
+    "options": [
+     {
+      "t": "`phone` 컬럼이 추가된다",
+      "why": "Flyway는 파일을 비교해 차이를 만들어 주지 않는다. 적용된 번호는 다시 실행하지 않는다."
+     },
+     {
+      "t": "이미 적용된 파일이라 조용히 넘어간다",
+      "why": "번호만 본다면 그렇다. 하지만 checksum도 견준다."
+     },
+     {
+      "t": "migrate가 실패하고 앱이 뜨지 않는다",
+      "ok": true,
+      "why": "`Migration checksum mismatch for migration version 1`. Spring Boot에서는 migrate가 시작 과정에 있어서 앱도 함께 멈춘다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "repair와 roll forward",
+   "chapter": "solution",
+   "title": "repair는 기록만 고친다, 구조는 새 버전으로",
+   "body": [
+    "오류 메시지는 `run repair to update the schema history`라고 권한다. **`repair`**는 `flyway_schema_history`의 checksum을 지금 파일에 맞추는 명령이다. **테이블은 건드리지 않는다.** 실행한 뒤 `migrate`는 0개를 적용했고 `phone` 컬럼은 여전히 없었다.",
+    "맞는 순서는 이렇다. V1을 Git에서 원래대로 되돌리고, 컬럼을 더하는 **V3을 새로 만든다**. 뒤로 돌아가지 않고 새 버전으로 고치는 것을 **roll forward**라고 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "`repair`를 써도 되는 때는 주석처럼 결과가 같은 수정, 그리고 실패한 기록을 지울 때다. 내용이 달라졌는데 `repair`로 덮으면 Schema Drift가 숨는다."
+   },
+   "changes": [
+    "+ V3__add_member_phone.sql"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "repair로 덮었을 때",
+      "tone": "bad",
+      "code": "flyway repair\nflyway migrate",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "`Aligned applied migration checksums` — 기록의 숫자만 바뀌었다."
+       },
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "적용할 것이 없다."
+       }
+      ],
+      "out": " Column |  Type  | Nullable\n--------+--------+----------\n id     | bigint | not null\n name   | text   | not null\n email  | text   |\n(phone이 없다. 일부 컬럼을 뺀 예시)",
+      "outTone": "bad"
+     },
+     {
+      "name": "V3__add_member_phone.sql",
+      "tone": "ok",
+      "code": "alter table member add column phone text;",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "ok",
+        "text": "모든 환경이 같은 길로 같은 구조가 된다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "Transactional DDL",
+   "chapter": "problem",
+   "title": "중간에 실패하면: Transactional DDL이 가른다",
+   "body": [
+    "migration 하나에 세 문장이 있고 마지막이 실패했다. PostgreSQL은 `CREATE TABLE` 같은 DDL도 트랜잭션 안에서 rollback된다. 이것이 **Transactional DDL**이다. 파일을 고쳐 다시 돌리면 끝난다.",
+    "MySQL은 DDL마다 **implicit commit**이 일어난다.[^mysql-ic] 앞의 두 문장은 이미 남았다. H2도 같은 방식이라 직접 돌려 보니 기록이 `Failed`로 남고, `repair`만 하고 다시 돌리면 이번에는 `Table \"COUPON_LOG\" already exists`로 실패했다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "MySQL과 Oracle에서는 **migration 하나에 DDL 하나**만 넣는다. 실패해도 무엇이 남았는지 고민할 일이 없다."
+   },
+   "changes": [
+    "~ 실패한 migration의 뒤처리"
+   ],
+   "view": {
+    "type": "table",
+    "title": "세 문장 중 마지막이 실패했을 때",
+    "head": [
+     "",
+     "Transactional DDL (PostgreSQL)",
+     "implicit commit (MySQL, Oracle, H2)"
+    ],
+    "rows": [
+     [
+      "앞의 두 문장",
+      {
+       "t": "rollback된다",
+       "tone": "ok"
+      },
+      {
+       "t": "DB에 남는다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Flyway 로그",
+      {
+       "t": "`Changes successfully rolled back.`",
+       "tone": "ok"
+      },
+      {
+       "t": "`Please restore backups and roll back database and code!`",
+       "tone": "bad"
+      }
+     ],
+     [
+      "`info`의 상태",
+      {
+       "t": "`Pending`",
+       "tone": "neutral"
+      },
+      {
+       "t": "`Failed`",
+       "tone": "bad"
+      }
+     ],
+     [
+      "다음 `migrate`",
+      {
+       "t": "고친 파일로 바로 된다",
+       "tone": "ok"
+      },
+      {
+       "t": "`Detected failed migration`으로 막힌다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "할 일",
+      "파일을 고친다",
+      "남은 것을 손으로 지운다 → `repair` → 고친 파일로 `migrate`"
+     ]
+    ]
+   }
+  },
+  {
+   "short": "Out of Order",
+   "chapter": "problem",
+   "title": "Out of Order: 두 branch의 버전 번호가 엇갈렸다",
+   "body": [
+    "나는 V3, 동료는 V4를 만들었다. 동료의 branch가 먼저 merge되어 운영에 V4까지 적용됐다. 그 뒤에 내 V3이 들어오면 Flyway는 지나간 번호로 보고 `Detected resolved migration not applied to database: 3`으로 멈춘다.",
+    "같은 번호를 둘이 쓰면 더 빨리 드러난다. `Found more than one migration with version 4`가 난다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "번호를 `V20261224_1530__add_grade.sql`처럼 **timestamp**로 쓰면 겹치지 않는다. merge 직전에 내 파일의 번호를 가장 뒤로 바꾸고, `outOfOrder=true`는 환경마다 적용 순서가 달라지므로 되도록 켜지 않는다."
+   },
+   "changes": [
+    "+ timestamp 버전"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "내 branch",
+     "main",
+     "운영 DB"
+    ],
+    "messages": [
+     {
+      "at": "내 branch",
+      "text": "V3__add_grade.sql을 만든다"
+     },
+     {
+      "at": "main",
+      "text": "동료의 V4__add_point.sql이 먼저 merge"
+     },
+     {
+      "from": "main",
+      "to": "운영 DB",
+      "text": "배포: V4 적용",
+      "tone": "ok"
+     },
+     {
+      "from": "내 branch",
+      "to": "main",
+      "text": "V3 merge (Git 충돌은 없다)",
+      "tone": "warn"
+     },
+     {
+      "from": "main",
+      "to": "운영 DB",
+      "text": "배포: migrate",
+      "tone": "info"
+     },
+     {
+      "from": "운영 DB",
+      "to": "main",
+      "text": "V3은 `Ignored`, validate 실패",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Rolling 배포 중 rename",
+   "chapter": "problem",
+   "title": "컬럼 이름을 바꾸는 순간 옛 앱이 죽는다",
+   "body": [
+    "`name`을 `full_name`으로 바꾸는 V5를 새 앱과 함께 배포한다. **Rolling 배포**에서는 새 앱이 켜지는 동안 옛 앱도 요청을 받는다.",
+    "새 앱이 시작하며 V5를 실행한 순간 `name`이 사라진다. 아직 떠 있는 앱 v1은 `column \"name\" does not exist`를 낸다. 문제가 생겨 앱을 v1로 되돌려도 DB는 돌아오지 않으니 계속 실패한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "DB와 앱은 **동시에 바뀌지 않는다**. 배포하는 몇 분 동안 두 버전의 앱이 같은 DB를 쓴다고 생각하고 짠다."
+   },
+   "changes": [
+    "+ 앱 v1, v2가 함께 떠 있다",
+    "~ name → full_name"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "v1",
+     "pill": "오류",
+     "tone": "bad"
+    },
+    {
+     "id": "v2",
+     "pill": "정상",
+     "tone": "ok"
+    },
+    {
+     "id": "pdb",
+     "x": 6.4,
+     "y": 0,
+     "pill": "name 없음",
+     "tone": "warn"
+    }
+   ],
+   "links": [
+    {
+     "from": "users",
+     "to": "v1",
+     "bend": "y"
+    },
+    {
+     "from": "users",
+     "to": "v2",
+     "bend": "y"
+    },
+    "v1>pdb",
+    "v2>pdb"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "v1",
+      "pdb"
+     ],
+     "kind": "fail",
+     "rate": 1,
+     "end": "fail"
+    },
+    {
+     "route": [
+      "users",
+      "v2",
+      "pdb"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  },
+  {
+   "short": "Expand and Contract",
+   "chapter": "solution",
+   "title": "Expand and Contract: 더하고, 옮기고, 지운다",
+   "body": [
+    "**Expand and Contract**(Parallel Change)는 호환이 깨지는 변경을 세 번으로 나누는 방법이다.[^parallel] **Expand**에서 새 컬럼을 더하고, **Migrate**에서 데이터와 코드를 옮기고, **Contract**에서 옛 컬럼을 지운다.",
+    "중요한 것은 각 배포마다 **바로 앞 버전의 앱이 계속 동작하는 것**이다. 그래야 Rolling 배포도, 앱만 되돌리는 것도 안전하다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "Contract는 서두르지 않는다. 옛 컬럼을 읽는 배치나 통계 쿼리가 없는지 확인하고, 앱을 되돌릴 일이 없다고 판단한 뒤에 지운다."
+   },
+   "changes": [
+    "+ Expand, Migrate, Contract"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 14,
+    "unit": "일",
+    "ticks": [
+     0,
+     2,
+     5,
+     12
+    ],
+    "labels": {
+     "0": "배포 1",
+     "2": "배포 2",
+     "5": "배포 3",
+     "12": "배포 4"
+    },
+    "title": "날짜는 예시",
+    "panels": [
+     {
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "name 컬럼",
+        "bars": [
+         [
+          0,
+          12,
+          "그대로 둔다",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "full_name 컬럼",
+        "bars": [
+         [
+          0,
+          14,
+          "있다 (처음에는 NULL 허용)",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "앱 쓰기",
+        "bars": [
+         [
+          0,
+          5,
+          "둘 다 쓴다",
+          "info"
+         ],
+         [
+          5,
+          14,
+          "full_name만 쓴다",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "앱 읽기",
+        "bars": [
+         [
+          0,
+          2,
+          "name",
+          "neutral"
+         ],
+         [
+          2,
+          14,
+          "full_name",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        0,
+        "배포 1 (Expand): `add column full_name`. 새 앱은 둘 다 쓴다",
+        "info"
+       ],
+       [
+        2,
+        "배포 2 (Migrate): 옛 row를 나눠서 채운 뒤 `full_name`을 읽는다",
+        "info"
+       ],
+       [
+        5,
+        "배포 3: `name`에 쓰지 않는다. `name`의 NOT NULL은 미리 푼다",
+        "warn"
+       ],
+       [
+        12,
+        "배포 4 (Contract): `drop column name`",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "lock_timeout",
+   "chapter": "technique",
+   "title": "ALTER TABLE이 기다리면 뒤의 SELECT도 기다린다",
+   "body": [
+    "컬럼 하나 더하는 `ALTER TABLE`은 PostgreSQL에서 몇 ms면 끝난다. 그런데 테이블 전체 lock이 필요해서, 먼저 시작한 긴 트랜잭션이 있으면 기다린다. 문제는 **그 뒤에 온 평범한 SELECT까지 ALTER 뒤에 줄을 선다**는 것이다.",
+    "100만 row 테이블에서 재현했다. 4초짜리 트랜잭션 하나 때문에 ALTER가 3.5초, 뒤의 SELECT가 3.0초를 기다렸다. 긴 통계 쿼리였다면 서비스가 몇 분 멈춘다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "migration 첫 줄에 `set lock_timeout = '2s';`를 둔다. 못 잡으면 `canceling statement due to lock timeout`으로 물러나고, 한가할 때 다시 돌린다."
+   },
+   "changes": [
+    "+ lock_timeout"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 5,
+    "unit": "초",
+    "ticks": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "panels": [
+     {
+      "title": "그냥 실행했을 때 (잰 값)",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "긴 트랜잭션",
+        "bars": [
+         [
+          0,
+          4,
+          "SELECT count(*) 뒤 열어 둠",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "ALTER TABLE",
+        "bars": [
+         [
+          0.5,
+          4,
+          "lock을 기다림",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "상품 SELECT",
+        "bars": [
+         [
+          1,
+          4,
+          "ALTER 뒤에서 기다림",
+          "bad"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        4,
+        "트랜잭션이 끝나야 둘 다 풀린다",
+        "bad"
+       ]
+      ]
+     },
+     {
+      "title": "lock_timeout = 1초 (예시)",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "긴 트랜잭션",
+        "bars": [
+         [
+          0,
+          4,
+          "SELECT count(*) 뒤 열어 둠",
+          "neutral"
+         ]
+        ]
+       },
+       {
+        "label": "ALTER TABLE",
+        "bars": [
+         [
+          0.5,
+          1.5,
+          "포기",
+          "warn"
+         ]
+        ]
+       },
+       {
+        "label": "상품 SELECT",
+        "bars": [
+         [
+          1,
+          1.5,
+          "",
+          "warn"
+         ],
+         [
+          1.5,
+          1.7,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        1.5,
+        "ALTER가 물러나면 SELECT가 바로 돈다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "도구 비교",
+   "chapter": "tradeoff",
+   "title": "Flyway, Liquibase, ddl-auto=update",
+   "body": [
+    "Flyway의 장점은 단순함이다. SQL 파일이 곧 migration이라 배울 것이 적다. 대신 되돌리는 스크립트를 실행하는 `undo`는 무료 Community에 없다.[^feature]",
+    "**Liquibase**는 변경을 XML, YAML, JSON, SQL의 changeset으로 적고, DB마다 알맞은 SQL을 만들어 준다.[^lq-changelog] 여러 종류의 DB를 지원하는 제품에 유리하다. Hibernate의 `ddl-auto=update`는 이력도 리뷰도 없어서 운영 DB에는 쓰지 않는다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "`undo`가 없어도 크게 아쉽지 않다. 지운 컬럼의 데이터는 `undo`로도 돌아오지 않는다. 앞 버전 앱과 호환되게 바꾸고 roll forward하는 편이 실제로 통한다."
+   },
+   "changes": [
+    "~ 도구를 고르는 기준"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "Flyway",
+     "Liquibase",
+     "ddl-auto=update"
+    ],
+    "pick": 1,
+    "rows": [
+     [
+      "적는 형식",
+      {
+       "t": "SQL, Java",
+       "tone": "ok"
+      },
+      {
+       "t": "SQL, XML, YAML, JSON",
+       "tone": "ok"
+      },
+      {
+       "t": "Entity에서 추측",
+       "tone": "warn"
+      }
+     ],
+     [
+      "적용 이력",
+      {
+       "t": "`flyway_schema_history`",
+       "tone": "ok"
+      },
+      {
+       "t": "`DATABASECHANGELOG`",
+       "tone": "ok"
+      },
+      {
+       "t": "없다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "순서",
+      {
+       "t": "파일의 버전 번호",
+       "tone": "neutral"
+      },
+      {
+       "t": "changelog에 적힌 순서",
+       "tone": "neutral"
+      },
+      {
+       "t": "정할 수 없다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "여러 종류의 DB",
+      {
+       "t": "DB마다 SQL 파일",
+       "tone": "warn"
+      },
+      {
+       "t": "changeset 하나로 가능",
+       "tone": "ok"
+      },
+      {
+       "t": "Dialect가 맞춘다",
+       "tone": "neutral"
+      }
+     ],
+     [
+      "rollback 스크립트",
+      {
+       "t": "`undo`는 유료",
+       "tone": "warn"
+      },
+      {
+       "t": "`rollback` 명령이 있다",
+       "tone": "ok"
+      },
+      {
+       "t": "없다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "라이선스",
+      {
+       "t": "Community는 Apache 2.0",
+       "tone": "ok"
+      },
+      {
+       "t": "5.0부터 FSL",
+       "tone": "warn"
+      },
+      {
+       "t": "Hibernate에 포함",
+       "tone": "neutral"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "적용한 파일은 고치지 않고, 새 버전으로 나아간다",
+   "body": [
+    "- **Versioned Migration**: 변경마다 번호 붙은 파일 하나. Git에서 함께 리뷰한다.\n- **flyway_schema_history**: DB마다 어디까지 적용됐는지와 checksum을 적는다.\n- **checksum mismatch**: 파일을 되돌리고 새 버전을 만든다. `repair`는 기록만 고친다.\n- **실패**: Transactional DDL이 없는 DB는 파일 하나에 DDL 하나.\n- **무중단**: Expand and Contract로 나누고 `lock_timeout`을 둔다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"Flyway로 버전 관리합니다\"에서 멈추지 말고, 배포 중 앱 두 버전이 함께 뜰 때 컬럼 이름을 어떻게 바꾸는지까지 말한다."
+   },
+   "changes": [
+    "~ 다른 컬럼 0개"
+   ],
+   "show": [
+    "git",
+    "fly",
+    {
+     "id": "ddb",
+     "pill": "V3",
+     "tone": "ok"
+    },
+    {
+     "id": "tdb",
+     "pill": "V3",
+     "tone": "ok"
+    },
+    {
+     "id": "pdb",
+     "pill": "V3",
+     "tone": "ok"
+    }
+   ],
+   "links": [
+    "git>fly",
+    "fly>ddb",
+    "fly>tdb",
+    "fly>pdb"
+   ],
+   "flows": [
+    {
+     "route": [
+      "git",
+      "fly",
+      "ddb"
+     ],
+     "kind": "write",
+     "rate": 0.7,
+     "back": false
+    },
+    {
+     "route": [
+      "git",
+      "fly",
+      "tdb"
+     ],
+     "kind": "write",
+     "rate": 0.7,
+     "back": false
+    },
+    {
+     "route": [
+      "git",
+      "fly",
+      "pdb"
+     ],
+     "kind": "write",
+     "rate": 0.7,
+     "back": false
+    }
+   ]
+  }
+ ]
+}
