@@ -124,7 +124,7 @@ function drawOverlay(ov, e, prev, tween) {
     for (const l of lines) {
       const t = el('text', { x: 14, y, class: 'card-line' }, g);
       t.textContent = l.t ?? l;
-      if (l.tone) t.setAttribute('fill', TONE[l.tone]);
+      if (l.tone) t.style.fill = TONE[l.tone];
       y += 19;
     }
     return;
