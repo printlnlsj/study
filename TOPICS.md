@@ -108,7 +108,7 @@
 - [ ] PyMuPDF
 - [x] pandas와 NumPy
 - [ ] scikit-learn (XGBoost)
-- [ ] Streamlit과 Plotly
+- [x] Streamlit과 Plotly
 - [ ] OpenTelemetry와 LLM 추적
 - [ ] Apache Superset
 

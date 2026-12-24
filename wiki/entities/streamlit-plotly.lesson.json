@@ -1,0 +1,1023 @@
+{
+ "minutes": 14,
+ "level": "중급",
+ "metrics": [
+  {
+   "id": "wait",
+   "label": "클릭 후 대기 (예시)",
+   "unit": "초"
+  }
+ ],
+ "legend": [
+  {
+   "kind": "request",
+   "label": "요청"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "cache",
+   "label": "cache hit"
+  },
+  {
+   "kind": "static",
+   "label": "로그인"
+  }
+ ],
+ "goals": [
+  {
+   "text": "버튼을 누르면 무엇이 다시 실행되는지 설명한다",
+   "step": 3
+  },
+  {
+   "text": "session_state, cache_data, cache_resource를 골라 쓴다",
+   "step": 6
+  },
+  {
+   "text": "공유 객체에서 race condition이 생기는 이유를 말한다",
+   "step": 7
+  },
+  {
+   "text": "form과 fragment로 rerun을 줄인다",
+   "step": 8
+  },
+  {
+   "text": "여러 사용자에게 열 때 메모리와 인증, sticky session을 챙긴다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "b1": {
+   "type": "device",
+   "x": -0.5,
+   "y": -2.4,
+   "label": "탭 A",
+   "sub": "session 1"
+  },
+  "b2": {
+   "type": "device",
+   "x": -0.5,
+   "y": 2.4,
+   "label": "탭 B",
+   "sub": "session 2"
+  },
+  "srv": {
+   "type": "block",
+   "color": "coral",
+   "x": 4.6,
+   "y": 0,
+   "label": "Streamlit 서버",
+   "sub": "프로세스 하나"
+  },
+  "app": {
+   "type": "block",
+   "color": "indigo",
+   "x": 8.4,
+   "y": 0,
+   "label": "app.py",
+   "sub": "위에서 아래로 실행"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 12.2,
+   "y": 0,
+   "label": "DB"
+  },
+  "users": {
+   "type": "crowd",
+   "x": -1,
+   "y": 0,
+   "label": "사용자"
+  },
+  "lb": {
+   "type": "block",
+   "color": "slate",
+   "x": 3,
+   "y": 0,
+   "label": "reverse proxy",
+   "sub": "WebSocket · sticky"
+  },
+  "r1": {
+   "type": "block",
+   "color": "coral",
+   "x": 7,
+   "y": -2.6,
+   "label": "replica 1",
+   "sub": "자기 session만"
+  },
+  "r2": {
+   "type": "block",
+   "color": "coral",
+   "x": 7,
+   "y": 2.6,
+   "label": "replica 2",
+   "sub": "자기 session만"
+  },
+  "idp": {
+   "type": "block",
+   "color": "violet",
+   "x": 3,
+   "y": -5,
+   "h": 30,
+   "label": "OIDC Provider",
+   "sub": "st.login"
+  },
+  "db2": {
+   "type": "db",
+   "color": "teal",
+   "x": 11,
+   "y": 0,
+   "label": "DB"
+  },
+  "ss": {
+   "type": "block",
+   "color": "amber",
+   "x": 4.6,
+   "y": -4.4,
+   "h": 28,
+   "label": "session_state",
+   "sub": "탭마다 따로"
+  },
+  "cc": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": -4.4,
+   "h": 28,
+   "label": "cache",
+   "sub": "모두 함께"
+  }
+ },
+ "steps": [
+  {
+   "short": "Streamlit",
+   "chapter": "background",
+   "title": "Streamlit: Python 파일 하나가 웹 화면이 된다",
+   "body": [
+    "매출 분석 결과를 동료에게 보여주고 싶다. HTML, JavaScript, API를 따로 만들기에는 일이 크다. **Streamlit**은 `st.button`, `st.dataframe` 같은 Python 함수만으로 화면을 그리는 framework다.",
+    "브라우저 탭은 서버와 **WebSocket**으로 연결되고, 탭 하나가 **session** 하나다.[^arch] 코드는 브라우저가 아니라 모두 서버에서 실행된다. 차트는 **Plotly**가 만들고 브라우저가 그린다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "내부 dashboard, 데이터 확인 화면, 모델 demo에 알맞다. 직접 만들 화면 코드가 거의 없는 대신, 실행 방식의 특징을 알아야 한다."
+   },
+   "changes": [
+    "+ Streamlit 서버",
+    "+ session 2개"
+   ],
+   "show": [
+    "b1",
+    "b2",
+    "srv",
+    "app",
+    "db"
+   ],
+   "links": [
+    {
+     "from": "b1",
+     "to": "srv",
+     "bend": "y",
+     "label": "WebSocket"
+    },
+    {
+     "from": "b2",
+     "to": "srv",
+     "bend": "y"
+    },
+    "srv>app",
+    "app>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "b1",
+      "srv",
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "b2",
+      "srv",
+      "app"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    }
+   ]
+  },
+  {
+   "short": "버튼 카운터",
+   "chapter": "problem",
+   "title": "담기 버튼을 세 번 누르면",
+   "body": [
+    "장바구니 숫자를 세는 가장 단순한 앱이다. 세 번 누른 뒤의 화면을 맞혀 본다."
+   ],
+   "changes": [
+    "+ st.button"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "버튼을 세 번 누르면 화면에 무엇이 보일까?",
+    "code": "import streamlit as st\n\nn = 0\nif st.button(\"담기\"):\n    n += 1\nst.write(f\"장바구니 {n}개\")",
+    "options": [
+     {
+      "t": "장바구니 3개",
+      "why": "서버에 켜져 있는 프로그램이라면 맞다. Streamlit은 누를 때마다 파일을 처음부터 다시 실행하므로 `n = 0`도 다시 실행된다."
+     },
+     {
+      "t": "장바구니 1개",
+      "ok": true,
+      "why": "**rerun** 때문이다. 누를 때마다 script 전체가 위에서 아래로 다시 돈다. `n`은 0이 되고, 이번에 누른 것만 반영되어 언제나 1이다. 지역 변수는 다음 실행까지 남지 않는다."
+     },
+     {
+      "t": "장바구니 0개",
+      "why": "누른 그 실행에서는 `st.button`이 `True`를 돌려줘 1이 된다. 다른 widget을 건드리면 그때 0으로 돌아간다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "rerun",
+   "chapter": "solution",
+   "title": "rerun: 상호작용마다 script 전체를 다시 실행한다",
+   "body": [
+    "사용자가 widget을 건드리면 서버는 `app.py`를 **위에서 아래로 다시 실행**하고, 바뀐 화면만 브라우저로 보낸다.[^session] 이것이 rerun이다. 이벤트 처리 코드를 따로 쓰지 않아도 되는 이유다.",
+    "대가는 뚜렷하다. DB 조회, 파일 읽기, 모델 불러오기가 위쪽에 있으면 정렬 버튼 한 번에도 전부 다시 한다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`if st.button(\"조회\"):` 안에 또 버튼을 넣으면 안쪽 버튼은 동작하지 않는다. 안쪽을 누른 rerun에서 바깥 `st.button`은 `False`로 돌아가 그 블록이 실행되지 않기 때문이다."
+   },
+   "changes": [
+    "~ 클릭 1회 → 전체 실행 1회"
+   ],
+   "metrics": {
+    "wait": {
+     "v": 2.5,
+     "tone": "bad"
+    }
+   },
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "브라우저",
+     "app.py",
+     {
+      "t": "DB",
+      "tone": "info"
+     }
+    ],
+    "messages": [
+     {
+      "from": "브라우저",
+      "to": "app.py",
+      "text": "처음 접속"
+     },
+     {
+      "from": "app.py",
+      "to": "DB",
+      "text": "SELECT 매출"
+     },
+     {
+      "from": "DB",
+      "to": "app.py",
+      "text": "2초 걸린다"
+     },
+     {
+      "from": "app.py",
+      "to": "브라우저",
+      "text": "table과 차트",
+      "tone": "ok"
+     },
+     {
+      "gap": "사용자가 색상 선택을 바꾼다"
+     },
+     {
+      "from": "브라우저",
+      "to": "app.py",
+      "text": "widget 값"
+     },
+     {
+      "at": "app.py",
+      "text": "1번 줄부터 다시 실행"
+     },
+     {
+      "from": "app.py",
+      "to": "DB",
+      "text": "SELECT 매출 (똑같은 쿼리)",
+      "tone": "bad"
+     },
+     {
+      "from": "DB",
+      "to": "app.py",
+      "text": "또 2초",
+      "tone": "bad"
+     },
+     {
+      "from": "app.py",
+      "to": "브라우저",
+      "text": "바뀐 부분만 전송"
+     }
+    ]
+   }
+  },
+  {
+   "short": "session_state",
+   "chapter": "solution",
+   "title": "st.session_state: rerun 사이에 값을 남긴다",
+   "body": [
+    "**`st.session_state`**는 session마다 하나씩 있는 dict다. rerun을 해도 남고, 다른 탭이나 다른 사용자와 섞이지 않는다. 브라우저를 새로고침하면 새 session이라 비어 있다.",
+    "**순서**를 조심한다. 화면에 값을 쓴 **뒤에** 버튼이 값을 바꾸면, 위쪽에는 옛 값이 보인다. `on_click`의 callback은 rerun이 시작되기 **전에** 실행되므로 이 문제가 없다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "session_state는 서버 프로세스의 메모리에 있다. 서버가 재시작하면 사라진다. 남아야 하는 값은 DB에 저장한다.[^session]"
+   },
+   "changes": [
+    "+ st.session_state",
+    "+ callback"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "한 박자 늦는다",
+      "tone": "warn",
+      "code": "st.write(f\"위: {st.session_state.n}\")\nif st.button(\"담기\"):\n    st.session_state.n += 1\nst.write(f\"아래: {st.session_state.n}\")",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "warn",
+        "text": "이 줄이 실행될 때는 아직 더하기 전이다."
+       }
+      ],
+      "out": "한 번 누른 뒤\n위: 0\n아래: 1",
+      "outTone": "warn"
+     },
+     {
+      "name": "callback으로 먼저 바꾼다",
+      "tone": "ok",
+      "code": "if \"cart\" not in st.session_state:\n    st.session_state.cart = 0\n\ndef add():\n    st.session_state.cart += 1\n\nst.button(\"담기\", on_click=add)\nst.write(f\"장바구니 {st.session_state.cart}개\")",
+      "notes": [
+       {
+        "line": 1,
+        "tone": "info",
+        "text": "처음 한 번만 초기화한다. 이 `if`가 없으면 rerun마다 0이 된다."
+       },
+       {
+        "line": 7,
+        "tone": "ok",
+        "text": "괄호 없이 함수를 넘긴다. `add()`라고 쓰면 그 자리에서 실행된다."
+       }
+      ],
+      "out": "세 번 누르면\n장바구니 1개\n장바구니 2개\n장바구니 3개",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "cache_data",
+   "chapter": "solution",
+   "title": "st.cache_data: 같은 조회를 다시 하지 않는다",
+   "body": [
+    "**`@st.cache_data`**를 붙이면 함수의 결과를 저장한다. 다음 rerun에서 **함수 코드와 인자가 같으면** 함수를 실행하지 않고 저장한 값을 돌려준다. 이 cache는 모든 사용자가 함께 쓴다.[^caching]",
+    "기본은 만료가 없다. DB 데이터라면 `ttl=\"10m\"`처럼 TTL을 준다. 안 주면 서버를 재시작할 때까지 어제 숫자가 보인다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "회원마다 다른 결과라면 회원 ID를 **인자로** 넘긴다. 함수 안에서 `st.user`나 session_state를 읽으면 cache key에 안 들어가서, 남의 데이터가 보일 수 있다."
+   },
+   "changes": [
+    "+ @st.cache_data(ttl=\"10m\")"
+   ],
+   "metrics": {
+    "wait": {
+     "v": 0.5,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "timeline",
+    "max": 9,
+    "unit": "초",
+    "ticks": [
+     0,
+     3,
+     6,
+     9
+    ],
+    "title": "3초마다 한 번씩 클릭 (예시)",
+    "panels": [
+     {
+      "title": "cache 없음: 클릭마다 2.5초",
+      "tone": "bad",
+      "lanes": [
+       {
+        "label": "rerun",
+        "bars": [
+         [
+          0,
+          2,
+          "DB 조회",
+          "bad"
+         ],
+         [
+          2,
+          2.5,
+          "",
+          "info"
+         ],
+         [
+          3,
+          5,
+          "DB 조회",
+          "bad"
+         ],
+         [
+          5,
+          5.5,
+          "",
+          "info"
+         ],
+         [
+          6,
+          8,
+          "DB 조회",
+          "bad"
+         ],
+         [
+          8,
+          8.5,
+          "",
+          "info"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        2.5,
+        "짧은 칸은 화면을 그리는 0.5초",
+        "info"
+       ]
+      ]
+     },
+     {
+      "title": "`@st.cache_data`: 첫 번째만 조회",
+      "tone": "ok",
+      "lanes": [
+       {
+        "label": "rerun",
+        "bars": [
+         [
+          0,
+          2,
+          "DB 조회",
+          "warn"
+         ],
+         [
+          2,
+          2.5,
+          "",
+          "info"
+         ],
+         [
+          3,
+          3.5,
+          "",
+          "ok"
+         ],
+         [
+          6,
+          6.5,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        3,
+        "cache hit. 0.5초 만에 끝난다",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "저장 위치",
+   "chapter": "technique",
+   "title": "session_state, cache_data, cache_resource를 나눈다",
+   "body": [
+    "셋은 **누가 함께 쓰는가**와 **복사본을 주는가**가 다르다.",
+    "`cache_data`는 pickle로 저장해 부를 때마다 **복사본**을 준다. 받은 DataFrame을 고쳐도 cache는 그대로다. `cache_resource`는 저장한 **그 객체 자체**를 준다.[^caching]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "직접 확인하면, 받은 DataFrame에 2를 곱하는 앱을 두 번 실행해도 값은 늘 `[200, 400]`이었다. 같은 앱에서 `cache_resource`의 숫자는 다른 session까지 1, 2, 3으로 이어졌다."
+   },
+   "changes": [
+    "+ @st.cache_resource"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "`session_state`",
+     "`cache_data`",
+     "`cache_resource`"
+    ],
+    "rows": [
+     [
+      "함께 쓰는 범위",
+      {
+       "t": "탭 하나",
+       "tone": "ok"
+      },
+      "모든 사용자",
+      {
+       "t": "모든 사용자",
+       "tone": "warn"
+      }
+     ],
+     [
+      "돌려주는 것",
+      "객체 그대로",
+      {
+       "t": "복사본",
+       "tone": "ok"
+      },
+      {
+       "t": "객체 그대로",
+       "tone": "warn"
+      }
+     ],
+     [
+      "담을 수 있는 것",
+      "무엇이든",
+      "pickle이 되는 데이터",
+      "무엇이든"
+     ],
+     [
+      "쓸 곳",
+      "입력값, 대화, 장바구니",
+      "조회 결과, DataFrame, API 응답",
+      "DB 커넥션, ML 모델"
+     ],
+     [
+      "조심할 것",
+      "큰 DataFrame × 사용자 수",
+      "TTL, cache key",
+      {
+       "t": "race condition",
+       "tone": "bad"
+      }
+     ]
+    ],
+    "pick": 2
+   }
+  },
+  {
+   "short": "race condition",
+   "chapter": "problem",
+   "title": "cache_resource를 고치면 race condition이 생긴다",
+   "body": [
+    "방문자 수를 세려고 `cache_resource`에 dict를 넣고 숫자를 올렸다. session마다 **다른 스레드**에서 script가 돌고, 모두 같은 dict를 만진다.",
+    "읽고 나서 쓰는 사이에 다른 사람이 끼어들면 먼저 쓴 값이 사라진다(**Lost Update**). 사이에 0.2초가 걸리는 코드로 다섯 명이 한 번씩 누르게 해 보니 결과는 5가 아니라 1이었다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "사용자별 값을 넣는 것은 더 위험하다. A가 넣은 이름이 B의 화면에 나온다. `cache_resource`에는 만든 뒤 바꾸지 않는 것, 또는 thread-safe한 것만 둔다. 숫자를 세려면 DB나 Redis의 atomic한 증가를 쓴다."
+   },
+   "changes": [
+    "~ 5명 클릭 → 1"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "session A",
+     {
+      "t": "공유 dict",
+      "tone": "warn"
+     },
+     "session B"
+    ],
+    "messages": [
+     {
+      "from": "session A",
+      "to": "공유 dict",
+      "text": "n을 읽는다"
+     },
+     {
+      "from": "공유 dict",
+      "to": "session A",
+      "text": "0"
+     },
+     {
+      "from": "session B",
+      "to": "공유 dict",
+      "text": "n을 읽는다"
+     },
+     {
+      "from": "공유 dict",
+      "to": "session B",
+      "text": "0"
+     },
+     {
+      "from": "session A",
+      "to": "공유 dict",
+      "text": "0 + 1을 쓴다",
+      "tone": "ok"
+     },
+     {
+      "from": "session B",
+      "to": "공유 dict",
+      "text": "0 + 1을 쓴다",
+      "tone": "bad"
+     },
+     {
+      "at": "공유 dict",
+      "text": "둘이 눌렀는데 1이다",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "form과 fragment",
+   "chapter": "technique",
+   "title": "form과 fragment로 rerun을 줄인다",
+   "body": [
+    "검색 조건이 다섯 개면 하나를 바꿀 때마다 rerun이 돈다. **`st.form`**은 제출 버튼을 누를 때까지 값을 모았다가 한 번만 보낸다.[^forms]",
+    "**`@st.fragment`**를 붙인 함수 안의 widget을 건드리면 **그 함수만** 다시 실행된다. 무거운 화면에서 차트 하나만 바꿀 때 쓴다.[^fragment]"
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "실시간 숫자는 `@st.fragment(run_every=\"10s\")`로 그 부분만 주기적으로 갱신한다. fragment 밖까지 새로 그려야 하면 안에서 `st.rerun()`을 부른다."
+   },
+   "changes": [
+    "+ st.form",
+    "+ @st.fragment"
+   ],
+   "metrics": {
+    "wait": {
+     "v": 0.1,
+     "tone": "ok"
+    }
+   },
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "app.py",
+      "tone": "ok",
+      "code": "print(\"전체 실행\")\n\nwith st.form(\"search\"):\n    name = st.text_input(\"상품명\")\n    low = st.number_input(\"최저가\", 0)\n    ok = st.form_submit_button(\"검색\")\nif ok:\n    st.write(f\"검색: {name} {low}\")\n\n@st.fragment\ndef chart():\n    print(\"  fragment 실행\")\n    st.selectbox(\"단위\", [\"일\", \"월\"])\nchart()",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "상품명과 최저가를 바꿔도 \"검색\"을 누르기 전에는 rerun이 없다."
+       },
+       {
+        "line": 10,
+        "tone": "ok",
+        "text": "\"단위\"를 바꾸면 서버 로그에 `fragment 실행`만 찍힌다."
+       }
+      ],
+      "out": "처음 접속       전체 실행\n                  fragment 실행\n검색을 누름     전체 실행\n                  fragment 실행\n단위를 바꿈       fragment 실행",
+      "outTone": "ok"
+     }
+    ]
+   }
+  },
+  {
+   "short": "Plotly",
+   "chapter": "technique",
+   "title": "Plotly Express로 그리고 on_select로 클릭을 받는다",
+   "body": [
+    "**Plotly Express(`px`)**는 DataFrame과 컬럼 이름을 받아 차트를 한 줄로 만든다. 결과는 **Figure**이고, 세부 모양은 `update_layout`과 `update_traces`로 고친다.[^px]",
+    "`st.plotly_chart`는 기본으로 보여주기만 한다. `on_select=\"rerun\"`을 주면 widget처럼 동작해, 사용자가 고른 점이 Python으로 돌아온다.[^plotly]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "마우스를 올리는 것(hover)과 확대는 브라우저 안에서 끝나 rerun이 없다. 선택만 서버로 온다."
+   },
+   "changes": [
+    "+ px.bar",
+    "+ on_select"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "막대를 누르면 그 채널의 주문을 보여준다",
+      "tone": "ok",
+      "code": "fig = px.bar(sales, x=\"month\", y=\"sales\", color=\"channel\", barmode=\"group\",\n             hover_data=[\"orders\"], custom_data=[\"channel\"],\n             labels={\"sales\": \"매출(만원)\"})\n\nevent = st.plotly_chart(fig, key=\"sales\", on_select=\"rerun\",\n                        selection_mode=\"points\")\nif event.selection.points:\n    channel = event.selection.points[0][\"customdata\"][0]\n    st.dataframe(orders[orders[\"channel\"] == channel])",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "info",
+        "text": "`hover_data`는 말풍선에 보일 컬럼, `custom_data`는 이벤트로 돌려받을 컬럼이다."
+       },
+       {
+        "line": 5,
+        "tone": "ok",
+        "text": "`key`를 줘야 rerun 뒤에도 선택이 유지되고 session_state에서도 읽는다."
+       },
+       {
+        "line": 7,
+        "tone": "warn",
+        "text": "처음에는 빈 목록이다. 이 검사를 빼면 바로 `IndexError`가 난다."
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "메모리",
+   "chapter": "tradeoff",
+   "title": "여러 사용자: 메모리는 session 수만큼 늘어난다",
+   "body": [
+    "혼자 쓸 때는 잘 되던 앱이 열 명이 쓰자 죽었다. 큰 DataFrame을 `session_state`에 넣으면 **탭마다 한 벌**씩 생긴다.",
+    "모두가 같은 데이터를 본다면 `cache_data`에 두고, session_state에는 필터 조건처럼 작은 값만 둔다. 공식 문서도 큰 데이터를 session_state로 복사하지 말라고 한다.[^scaling]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "탭을 닫아도 바로 비워지지 않는다. 연결이 끊긴 session은 기본 120초 동안 남는다.[^arch]"
+   },
+   "changes": [
+    "~ session_state → cache_data"
+   ],
+   "view": {
+    "type": "lab",
+    "title": "메모리 8GB 서버에서",
+    "inputs": [
+     {
+      "id": "n",
+      "label": "열린 탭",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "value": 10,
+      "unit": "개"
+     },
+     {
+      "id": "m",
+      "label": "DataFrame 크기",
+      "values": [
+       10,
+       80,
+       400,
+       1000
+      ],
+      "value": 400,
+      "unit": "MB"
+     },
+     {
+      "id": "r",
+      "label": "동시에 도는 rerun",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "value": 2,
+      "unit": "개"
+     }
+    ],
+    "outputs": [
+     {
+      "label": "session_state에 두면",
+      "expr": "(300+n*m)/1024",
+      "unit": "GB",
+      "max": 8,
+      "warn": 5,
+      "bad": 8,
+      "digits": 1
+     },
+     {
+      "label": "cache_data에 두면",
+      "expr": "(300+m+min(n,r)*m)/1024",
+      "unit": "GB",
+      "max": 8,
+      "warn": 5,
+      "bad": 8,
+      "digits": 1
+     },
+     {
+      "label": "cache_resource에 두면",
+      "expr": "(300+m)/1024",
+      "unit": "GB",
+      "max": 8,
+      "warn": 5,
+      "bad": 8,
+      "digits": 1
+     }
+    ],
+    "say": [
+     {
+      "if": "300+n*m <= 5*1024",
+      "tone": "ok",
+      "text": "아직 괜찮다. 탭 수를 끝까지 늘려 어디서 넘치는지 본다."
+     },
+     {
+      "if": "300+m+min(n,r)*m > 8*1024",
+      "tone": "bad",
+      "text": "`cache_data`로 옮겨도 rerun마다 복사본이 생겨 넘친다. SQL로 먼저 집계해 **데이터 자체를 줄인다**."
+     },
+     {
+      "tone": "warn",
+      "text": "session_state가 문제다. `cache_data`로 옮기면 탭 수가 아니라 **동시에 도는 rerun 수**만큼만 복사된다."
+     }
+    ],
+    "note": "앱 기본 메모리 300MB, rerun 하나가 복사본 한 벌을 든다고 가정한 계산이다. 중간 계산에 드는 메모리는 뺐다."
+   }
+  },
+  {
+   "short": "배포와 인증",
+   "chapter": "tradeoff",
+   "title": "replica를 늘리면 sticky session이 필요하다",
+   "body": [
+    "session은 그것을 만든 프로세스의 메모리에만 있다. replica를 둘로 늘리면 같은 탭의 요청이 **같은 replica로** 가야 한다(**sticky session**). 파일 업로드와 이미지는 WebSocket이 아니라 HTTP로 오가므로 다른 replica로 가면 실패한다.[^arch]",
+    "주소를 아는 사람은 누구나 들어온다. **OIDC**(회사 계정으로 로그인하는 표준)를 쓰는 `st.login()`을 붙인다. 로그인은 **누구인지**만 알려준다. 무엇을 볼 수 있는지는 직접 검사한다.[^auth]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "worker 여러 개로 늘리는 Uvicorn 방식은 쓰지 않는다. 컨테이너 하나에 Streamlit 프로세스 하나를 두고 컨테이너를 늘린다.[^scaling]"
+   },
+   "changes": [
+    "+ replica 2대",
+    "+ OIDC"
+   ],
+   "show": [
+    "users",
+    {
+     "id": "lb",
+     "pill": "같은 탭 → 같은 replica"
+    },
+    "r1",
+    "r2",
+    "db2",
+    "idp"
+   ],
+   "links": [
+    "users>lb",
+    {
+     "from": "lb",
+     "to": "r1",
+     "bend": "y"
+    },
+    {
+     "from": "lb",
+     "to": "r2",
+     "bend": "y"
+    },
+    "r1>db2",
+    "r2>db2",
+    {
+     "from": "lb",
+     "to": "idp",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "lb",
+      "r1"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "users",
+      "lb",
+      "r2"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "r1",
+      "db2"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    },
+    {
+     "route": [
+      "r2",
+      "db2"
+     ],
+     "kind": "request",
+     "rate": 0.3
+    },
+    {
+     "route": [
+      "lb",
+      "idp"
+     ],
+     "kind": "static",
+     "rate": 0.4
+    }
+   ]
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "rerun을 이해하면 나머지가 따라온다",
+   "body": [
+    "- **rerun**: 건드릴 때마다 script가 위에서 아래로 다시 돈다.\n- **session_state**: 탭마다 남겨야 하는 작은 값을 둔다. 바꿀 때는 callback을 쓴다.\n- **cache_data**: 조회 결과를 복사본으로 돌려준다. TTL을 준다.\n- **cache_resource**: 커넥션과 모델을 함께 쓴다. 고치지 않는다.\n- **form, fragment**: rerun의 횟수와 범위를 줄인다.\n- **배포**: 프로세스 하나에 replica를 늘리고, sticky session과 인증을 붙인다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "면접에서는 \"화면을 빨리 만들었습니다\"에서 멈추지 말고, 여러 명이 쓸 때 무엇을 공유하고 무엇을 나눴는지까지 말한다."
+   },
+   "changes": [
+    "~ 대기 2.5초 → 0.1초"
+   ],
+   "show": [
+    "b1",
+    "b2",
+    {
+     "id": "srv",
+     "pill": "rerun"
+    },
+    {
+     "id": "app",
+     "pill": "fragment",
+     "tone": "ok"
+    },
+    "ss",
+    {
+     "id": "cc",
+     "pill": "TTL 10m",
+     "tone": "ok"
+    },
+    "db"
+   ],
+   "links": [
+    {
+     "from": "b1",
+     "to": "srv",
+     "bend": "y"
+    },
+    {
+     "from": "b2",
+     "to": "srv",
+     "bend": "y"
+    },
+    "srv>app",
+    "srv>ss",
+    "app>cc",
+    {
+     "from": "app",
+     "to": "db",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "b1",
+      "srv",
+      "app",
+      "cc"
+     ],
+     "kind": "cache",
+     "rate": 1.4
+    },
+    {
+     "route": [
+      "b2",
+      "srv",
+      "ss"
+     ],
+     "kind": "request",
+     "rate": 0.8
+    },
+    {
+     "route": [
+      "app",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 0.2
+    }
+   ]
+  }
+ ]
+}
