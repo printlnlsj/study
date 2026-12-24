@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { dirname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load } from './vendor/js-yaml.mjs';
+import { checkView } from './views.mjs';
 
 process.chdir(join(dirname(fileURLToPath(import.meta.url)), '..'));
 const errs = [], warns = [];
@@ -45,11 +46,12 @@ function checkLesson(f, sources) {
   try { l = JSON.parse(read(f, 'utf8')); } catch (e) { return err(f, `JSON을 읽을 수 없다: ${e.message}`); }
   const metric = new Set((l.metrics || []).map(m => m.id)), legend = new Set((l.legend || []).map(g => g.kind)), used = new Set();
   const N = l.steps.length;
-  if (N < 6 || N > 12) err(f, `단계가 ${N}개다 (6~12개)`);
+  if (N < 4 || N > 12) err(f, `단계가 ${N}개다 (4~12개)`);
+  if (l.steps.every(s => !s.view)) warn(f, '모든 단계가 입체 그림이다. 다른 표현이 더 쉬운 단계가 없는지 본다');
   if (l.steps.at(-1).chapter !== 'summary') err(f, '마지막 단계는 summary여야 한다');
   if (!l.steps.some(s => s.chapter === 'tradeoff')) err(f, 'tradeoff 단계가 없다');
   for (const g of l.goals || []) if (!(g.step >= 1 && g.step <= N)) err(f, `goals의 step ${g.step}이 범위를 벗어난다`);
-  for (const [id, e] of Object.entries(l.entities)) {
+  for (const [id, e] of Object.entries(l.entities || {})) {
     if (!TYPES.includes(e.type)) err(f, `${id}: 모르는 type ${e.type}`);
     if (e.color && !COLORS.includes(e.color)) err(f, `${id}: 모르는 color ${e.color}`);
   }
@@ -60,6 +62,12 @@ function checkLesson(f, sources) {
     if (s.callout && !['warn', 'insight', 'tip'].includes(s.callout.kind)) err(at, `모르는 callout ${s.callout.kind}`);
     for (const c of s.changes || []) if (!/^[+~] /.test(c)) err(at, `changes는 "+ " 또는 "~ "로 시작한다: ${c}`);
     for (const k in s.metrics || {}) if (!metric.has(k)) err(at, `선언하지 않은 지표 ${k}`);
+    for (const m of ((s.body || []).join(' ') + (s.callout?.text || '') + JSON.stringify(s.view || '')).matchAll(/\[\^([^\]]+)\]/g)) if (!sources.has(m[1])) err(at, `출처에 없는 각주 ${m[1]}`);
+    if (s.view) {
+      for (const m of checkView(s.view)) err(at, m);
+      if (s.show || s.links || s.flows) err(at, 'view와 show를 함께 쓸 수 없다');
+      return;
+    }
     const show = (s.show || []).map(x => (typeof x === 'string' ? { id: x } : x));
     for (const x of show) {
       if (!l.entities[x.id]) err(at, `없는 개체 ${x.id}`);
@@ -80,7 +88,6 @@ function checkLesson(f, sources) {
       if (fl.end !== 'fail' && fl.back !== false) used.add(fl.backKind || 'response');
       for (let j = 0; j < fl.route.length - 1; j++) if (!pairs.has(fl.route[j] + '>' + fl.route[j + 1])) err(at, `흐름 ${fl.route[j]}>${fl.route[j + 1]}에 링크가 없다`);
     }
-    for (const m of ((s.body || []).join(' ') + (s.callout?.text || '')).matchAll(/\[\^([^\]]+)\]/g)) if (!sources.has(m[1])) err(at, `출처에 없는 각주 ${m[1]}`);
     const scene = JSON.stringify([s.show, s.links, s.flows]);
     if (scene === prev) err(at, '그림이 앞 단계와 같다');
     prev = scene;

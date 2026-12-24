@@ -3,7 +3,9 @@
 import { marked } from './vendor/marked.esm.js';
 import { load as yamlLoad } from './vendor/js-yaml.mjs';
 import { createStage, FLOW } from './iso.js';
+import { renderView } from './views.mjs';
 
+marked.use({ tokenizer: { del: src => (src.startsWith('~~') ? false : undefined) } }); // "1~3위, 3~5위"의 물결표가 취소선이 되지 않게 한다
 const WIKI = 'wiki/';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -61,9 +63,10 @@ async function boot() {
   }));
 }
 
-// 레슨 파일: entities 사전 + 단계별 show(덮어쓰기)를 합쳐 장면을 만든다
+// 레슨 파일: entities 사전 + 단계별 show(덮어쓰기)를 합쳐 장면을 만든다. view가 있는 단계는 views.mjs가 그린다
 function normLesson(l) {
   l.steps.forEach(s => {
+    if (s.view) return;
     s.scene = {
       entities: (s.show || []).map(x => (typeof x === 'string' ? { id: x, ...l.entities[x] } : { ...l.entities[x.id], ...x })),
       links: s.links || [], flows: s.flows || [],
@@ -157,7 +160,7 @@ function openLesson(doc, n) {
           <div class="badges"><span class="chip">${l.minutes}분</span><span class="chip">${esc(l.level || '')}</span><span class="chip">${N}단계</span>${doc.fm.generated?.at ? `<span class="chip">작성 ${dateOf(doc.fm.generated.at)}</span>` : ''}${isStale(doc) ? '<span class="chip warn">점검 필요</span>' : ''}</div>
           ${links.get('먼저') ? `<div class="prereq"><b>먼저 보면 좋은 레슨</b><div class="mdx" id="prereq"></div></div>` : ''}</header>
         <div class="tiles" id="tiles">${(l.metrics || []).map(m => `<div class="tile" data-id="${m.id}"><span>${esc(m.label)}</span><b><i>–</i><small>${esc(m.unit || '')}</small></b></div>`).join('')}</div>
-        <div class="stage-wrap" id="stage-wrap"><svg class="stage" id="stage" role="img" aria-label="${esc(doc.title)} 그림"></svg>
+        <div class="stage-wrap" id="stage-wrap"><svg class="stage" id="stage" role="img" aria-label="${esc(doc.title)} 그림"></svg><div class="view" id="view"></div>
           <div class="legend">${(l.legend || []).map(g => `<span><i style="background:${FLOW[g.kind]}"></i>${esc(g.label)}</span>`).join('')}</div>
           <div class="stage-ctl"><button id="replay" title="다시 재생 (R)" aria-label="다시 재생"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="pause" title="일시정지 (Space)" aria-label="일시정지"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button id="full" title="전체 화면" aria-label="전체 화면"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
         <ol class="stepper" id="stepper">${l.steps.map((s, i) => `<li><a href="#/learn/${doc.id}/${i + 1}" data-ch="${s.chapter}"><b>${i + 1}</b><span>${esc(s.short)}</span></a></li>`).join('')}</ol>
@@ -176,7 +179,7 @@ function openLesson(doc, n) {
     if (sec.get('최신 동향')) put($('#trend'), md(sec.get('최신 동향'), doc), doc);
     qs.forEach(([, a], i) => put($(`[data-q="${i}"]`), md(a, doc), doc));
     cur = { doc, stage: createStage($('#stage')), step: 0, shown: {} };
-    $('#replay').onclick = () => cur.stage.replay();
+    $('#replay').onclick = replay;
     $('#pause').onclick = () => $('#pause').classList.toggle('on', cur.stage.pause());
     $('#full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : $('#stage-wrap').requestFullscreen?.());
     document.title = `${doc.title} · study`;
@@ -185,10 +188,24 @@ function openLesson(doc, n) {
   showStep(n);
 }
 
+function replay() {
+  const s = cur.doc.lesson.steps[cur.step - 1];
+  if (s.view) drawView(s); else cur.stage.replay();
+}
+function drawView(s) {
+  const lock = s.view.type === 'quiz', root = $('.lesson');
+  root.classList.toggle('locked', lock); // 맞혀 보기: 답하기 전에는 설명과 지표를 가린다
+  renderView($('#view'), s.view, { inline: t => md(t, cur.doc, true), onAnswer: () => root.classList.remove('locked') });
+  fixLinks($('#view'), cur.doc);
+}
+
 function showStep(n) {
   const { doc } = cur, l = doc.lesson, N = l.steps.length, s = l.steps[n - 1];
   cur.step = n;
-  cur.stage.set(s.scene);
+  $('#stage-wrap').dataset.view = s.view?.type || 'scene';
+  $('#pause').classList.remove('on'); cur.stage.pause(!!s.view);
+  $('.lesson').classList.remove('locked');
+  if (s.view) drawView(s); else { $('#view').innerHTML = ''; cur.stage.set(s.scene); }
   // 지표 타일
   const mv = metricsAt(l, n);
   for (const t of $$('#tiles .tile')) {
@@ -212,12 +229,13 @@ function showStep(n) {
   // 설명
   const g = $('#guide'), nx = l.steps[n];
   put(g, `<div class="g-meta"><span>${n} / ${N}단계</span><span class="chapter" data-ch="${s.chapter}">${CHAPTER[s.chapter] || ''}</span></div>
-    <h2>${esc(s.title)}</h2><div class="mdx">${md((s.body || []).join('\n\n'), doc)}</div>
+    <h2>${esc(s.title)}</h2>${s.view?.type === 'quiz' ? '<div class="lock-note"><p>먼저 답을 골라 보면 설명이 열린다.</p><button class="btn" id="unlock">설명 바로 보기</button></div>' : ''}<div class="mdx">${md((s.body || []).join('\n\n'), doc)}</div>
     ${s.callout ? `<div class="callout" data-kind="${s.callout.kind}"><b>${CALLOUT[s.callout.kind] || ''}</b><div>${md(s.callout.text, doc, true)}</div></div>` : ''}
     ${s.changes?.length ? `<div class="changes"><h4>달라진 점</h4><ul>${s.changes.map(c => `<li class="${c[0] === '+' ? 'add' : 'mod'}"><i>${esc(c[0])}</i><span>${md(c.slice(1).trim(), doc, true)}</span></li>`).join('')}</ul></div>` : ''}
     <div class="g-nav"><a class="btn" ${n > 1 ? `href="#/learn/${doc.id}/${n - 1}"` : 'aria-disabled="true"'}>이전</a>
       ${nx ? `<a class="btn pri" href="#/learn/${doc.id}/${n + 1}">다음: ${esc(nx.short)}</a>` : `<button class="btn pri" id="to-after">면접 질문 보기</button>`}</div>
-    <p class="keys"><kbd>←</kbd><kbd>→</kbd> 단계 이동 · <kbd>R</kbd> 다시 재생 · <kbd>Space</kbd> 일시정지</p>`, doc);
+    <p class="keys"><kbd>←</kbd><kbd>→</kbd> 단계 이동${s.view ? '' : ' · <kbd>R</kbd> 다시 재생 · <kbd>Space</kbd> 일시정지'}</p>`, doc);
+  if ($('#unlock')) $('#unlock').onclick = () => $('.lesson').classList.remove('locked');
   g.classList.remove('in'); void g.offsetWidth; g.classList.add('in');
   if (!nx) $('#to-after').onclick = () => $('#after').scrollIntoView({ behavior: 'smooth' });
   // 진도
@@ -345,8 +363,8 @@ addEventListener('keydown', e => {
   const N = cur.doc.lesson.steps.length;
   if (e.key === 'ArrowRight' && cur.step < N) location.hash = `#/learn/${cur.doc.id}/${cur.step + 1}`;
   else if (e.key === 'ArrowLeft' && cur.step > 1) location.hash = `#/learn/${cur.doc.id}/${cur.step - 1}`;
-  else if (e.key.toLowerCase() === 'r') cur.stage.replay();
-  else if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A' && e.target.tagName !== 'SUMMARY') { e.preventDefault(); $('#pause').click(); }
+  else if (e.key.toLowerCase() === 'r') replay();
+  else if (e.key === ' ' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'A' && e.target.tagName !== 'SUMMARY' && !cur.doc.lesson.steps[cur.step - 1].view) { e.preventDefault(); $('#pause').click(); }
 });
 $('#search-btn').onclick = () => toggleSearch(true);
 $('#search').onclick = e => { if (e.target.id === 'search') toggleSearch(false); };
