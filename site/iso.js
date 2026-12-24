@@ -234,7 +234,7 @@ export function createStage(svg) {
     drawOverlay(e.ovIn, e.data, prev, tween);
   };
 
-  function bbox(list) {
+  function bbox(list, routes) {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const e of list) {
       const [w, d, h] = dims(e), [sx, sy] = P(e.x, e.y), r = (w + d) / 2;
@@ -250,6 +250,10 @@ export function createStage(svg) {
       y0 = Math.min(y0, sy - r * TH - h - extra); y1 = Math.max(y1, sy + r * TH + (e.type === 'zone' ? 6 : e.sub ? 44 : e.label ? 28 : 10));
     }
     if (!isFinite(x0)) return [-300, -200, 600, 400];
+    for (const [gx, gy] of routes.flat()) { // 꺾인 선이 화면 밖으로 잘리지 않게
+      const [sx, sy] = P(gx, gy);
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
     const m = 34;
     y1 += 44; // 아래쪽 범례 자리
     let bw = x1 - x0 + m * 2, bh = y1 - y0 + m * 2;
@@ -378,7 +382,7 @@ export function createStage(svg) {
     });
 
     // 화면 맞춤
-    const to = bbox(list), from = vb || to;
+    const to = bbox(list, [...wantLinks.values()].map(([l, a, b]) => gridRoute(a, b, l.bend))), from = vb || to;
     tween({ dur: vb ? 820 : 0, step: t => { vb = from.map((v, i) => v + (to[i] - v) * t); svg.setAttribute('viewBox', vb.map(v => v.toFixed(1)).join(' ')); } });
   }
 
