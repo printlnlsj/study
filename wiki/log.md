@@ -2,6 +2,13 @@
 
 ## 2026-12-24
 
+* **Creation** [문서가 AI 답변이 되기까지](concepts/rag-pipeline.md) 레슨. 12단계, 면접 질문 5개.
+* **Creation** [배치 처리](concepts/batch-processing.md) 레슨. 12단계, 면접 질문 5개.
+* **Creation** [키워드 검색과 벡터 검색](concepts/hybrid-search.md) 레슨. 12단계, 면접 질문 6개.
+* **Creation** [LLM 응답 속도 줄이기](concepts/llm-latency.md) 레슨. 12단계, 면접 질문 5개.
+* **Creation** [RBAC](concepts/rbac.md) 레슨. 12단계, 면접 질문 5개.
+* **Update** 목록에 `AI·검색` 카테고리를 만들고, `데이터베이스`를 `데이터 저장과 처리`로 넓혔다. 기존 레슨에 새 레슨 링크를 넣었다.
+* **Update** 그림 속 메모 카드의 색(좋음·주의·나쁨)이 나오지 않던 것을 고쳤다.
 * **Creation** [중복 저장 막기](concepts/duplicate-save.md) 레슨. 11단계, 면접 질문 5개.
 * **Creation** [데이터 이관](concepts/data-migration.md) 레슨. 12단계, 면접 질문 5개.
 * **Creation** [의존성 취약점 관리](concepts/dependency-security.md) 레슨. 12단계, 면접 질문 5개.

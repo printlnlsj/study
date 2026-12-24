@@ -157,6 +157,8 @@ HikariCP 문서는 작은 풀을 권하고, 출발점으로 PostgreSQL 쪽에서
 - [SSO와 SAML](saml-sso.md): 로그인을 다른 서버에 맡길 때
 - [의존성 취약점 관리](dependency-security.md): 서버 안에서 도는 남의 코드
 - [데이터 이관](data-migration.md): 데이터베이스를 통째로 새것으로 바꿀 때
+- [문서가 AI 답변이 되기까지](rag-pipeline.md): 요청을 받은 서버가 LLM에게 물어 답할 때
+- [배치 처리](batch-processing.md): 요청 없이 정한 시각에 도는 일
 
 [^mdn-http]: MDN, Overview of HTTP
 [^mdn-browser]: MDN, Populating the page: how browsers work

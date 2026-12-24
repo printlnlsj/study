@@ -131,6 +131,7 @@ macOS에서 만든 파일 이름에서 자주 생긴다. 파일 시스템인 APF
 
 - [트랜잭션과 격리 수준](transaction.md): 중간에 멈추면 전부 취소되는 원리
 - [대량 쓰기](batch-insert.md): 많은 행을 빠르게 넣는 방법
+- [배치 처리](batch-processing.md): 한 번이 아니라 매일 도는 이관, 실패를 가두는 방법
 - [라이브러리 교체](library-replacement.md): 데이터가 아니라 코드를 조금씩 바꾸는 방법
 
 [^pg-insert]: PostgreSQL, INSERT
