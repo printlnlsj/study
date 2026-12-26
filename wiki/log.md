@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-26
+
+* **Creation** [전자정부 표준프레임워크](entities/egovframe.md) 기술 레슨과 전체 정리.
+
 ## 2026-12-24
 
 * **Creation** [Apache ECharts](entities/echarts.md) 기술 레슨과 전체 정리.

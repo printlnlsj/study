@@ -603,6 +603,7 @@ exception 처리도 다르다. Filter에서 난 exception은 `@RestControllerAdv
 - [중복 저장 막기](../concepts/duplicate-save.md): 트랜잭션만으로 막지 못하는 것
 - [Spring Cache](spring-cache.md): `@Cacheable`로 조회 결과를 캐시하는 방법
 - [Thymeleaf](thymeleaf.md): 서버에서 HTML을 만드는 template engine
+- [전자정부 표준프레임워크](egovframe.md): Spring 위에 얹은 공공 표준과 pointcut 트랜잭션
 
 [^sysreq]: Spring Boot: System Requirements
 [^support]: Spring Boot: 지원 기간과 버전

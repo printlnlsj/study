@@ -533,6 +533,7 @@ sequence를 쓸 수 있으면 `SEQUENCE`로 바꾸고 `hibernate.jdbc.batch_size
 - [Flyway](flyway.md): `ddl-auto` 대신 테이블 변경을 버전으로 관리하기
 - [중복 저장 막기](../concepts/duplicate-save.md): lock이 아니라 유니크 인덱스로 막아야 하는 문제
 - [Lombok과 Jackson](lombok-jackson.md): Entity에 `@Data`를 쓰지 않는 이유
+- [전자정부 표준프레임워크](egovframe.md): 공공 표준에서 JPA와 MyBatis를 고르는 기준
 
 [^intro]: Hibernate: A Short Guide to Hibernate 7
 [^hug]: Hibernate ORM 7.4 User Guide

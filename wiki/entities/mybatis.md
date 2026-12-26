@@ -535,6 +535,7 @@ local cache 때문이다. 같은 `SqlSession`에서 같은 SQL과 같은 값이�
 - [JPA와 Hibernate](jpa-hibernate.md): SQL을 만들어 주는 반대편 선택
 - [배치 처리](../concepts/batch-processing.md): 대량 저장을 나눠 돌리고 다시 시작하는 방법
 - [Flyway](flyway.md): SQL이 기대하는 테이블을 버전으로 맞추기
+- [전자정부 표준프레임워크](egovframe.md): `@EgovMapper`와 `EgovMap`으로 감싼 MyBatis
 
 [^conf]: MyBatis 3: Configuration
 [^map]: MyBatis 3: Mapper XML Files

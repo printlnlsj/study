@@ -1,0 +1,1080 @@
+{
+ "minutes": 15,
+ "level": "중급",
+ "legend": [
+  {
+   "kind": "request",
+   "label": "호출, 유지보수"
+  },
+  {
+   "kind": "static",
+   "label": "소스를 넣는 일"
+  },
+  {
+   "kind": "response",
+   "label": "응답"
+  },
+  {
+   "kind": "fail",
+   "label": "이어받지 못함"
+  }
+ ],
+ "goals": [
+  {
+   "text": "실행환경과 Spring의 관계, 5개 구성을 설명한다",
+   "step": 2
+  },
+  {
+   "text": "계층 규칙과 EgovAbstractServiceImpl이 하는 일을 말한다",
+   "step": 4
+  },
+  {
+   "text": "processException 뒤에 데이터가 남는 이유와 고치는 방법을 설명한다",
+   "step": 6
+  },
+  {
+   "text": "ID Generation의 번호가 비는 이유를 설명한다",
+   "step": 7
+  },
+  {
+   "text": "4.3과 5.x 가운데 하나를 고르고 근거를 말한다",
+   "step": 11
+  }
+ ],
+ "entities": {
+  "nb": {
+   "type": "device",
+   "x": -1.2,
+   "y": -3,
+   "label": "B사",
+   "sub": "새 유지보수 사업자"
+  },
+  "s1": {
+   "type": "block",
+   "color": "indigo",
+   "x": 3.4,
+   "y": -3,
+   "label": "민원 시스템",
+   "sub": "A사 프레임워크"
+  },
+  "s2": {
+   "type": "block",
+   "color": "teal",
+   "x": 3.4,
+   "y": 0,
+   "label": "예약 시스템",
+   "sub": "B사 프레임워크"
+  },
+  "s3": {
+   "type": "block",
+   "color": "amber",
+   "x": 3.4,
+   "y": 3,
+   "label": "통계 시스템",
+   "sub": "C사 프레임워크"
+  },
+  "va": {
+   "type": "device",
+   "x": 8,
+   "y": -3,
+   "label": "A사"
+  },
+  "vb": {
+   "type": "device",
+   "x": 8,
+   "y": 0,
+   "label": "B사"
+  },
+  "vc": {
+   "type": "device",
+   "x": 8,
+   "y": 3,
+   "label": "C사"
+  },
+  "biz": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0,
+   "y": 0,
+   "label": "업무 코드"
+  },
+  "comp": {
+   "type": "block",
+   "color": "violet",
+   "x": 0,
+   "y": -3.4,
+   "label": "공통컴포넌트",
+   "sub": "복사한 소스"
+  },
+  "rte": {
+   "type": "block",
+   "color": "amber",
+   "x": 4.2,
+   "y": 0,
+   "h": 40,
+   "label": "실행환경",
+   "sub": "org.egovframe.rte"
+  },
+  "spring": {
+   "type": "block",
+   "color": "teal",
+   "x": 8.4,
+   "y": 0,
+   "label": "Spring · MyBatis",
+   "sub": "오픈소스"
+  },
+  "dev": {
+   "type": "device",
+   "x": 0,
+   "y": 3.4,
+   "label": "개발환경"
+  },
+  "ops": {
+   "type": "block",
+   "color": "slate",
+   "x": 4.2,
+   "y": 3.4,
+   "label": "운영환경"
+  },
+  "mng": {
+   "type": "block",
+   "color": "slate",
+   "x": 4.2,
+   "y": -3.4,
+   "label": "관리환경"
+  },
+  "users": {
+   "type": "crowd",
+   "x": -3,
+   "y": 0,
+   "label": "사용자"
+  },
+  "ctrl": {
+   "type": "block",
+   "color": "indigo",
+   "x": 0.6,
+   "y": 0,
+   "label": "Controller"
+  },
+  "svc": {
+   "type": "block",
+   "color": "violet",
+   "x": 4.2,
+   "y": 0,
+   "label": "*ServiceImpl",
+   "sub": "트랜잭션"
+  },
+  "map": {
+   "type": "block",
+   "color": "amber",
+   "x": 7.8,
+   "y": 0,
+   "label": "@EgovMapper"
+  },
+  "db": {
+   "type": "db",
+   "color": "teal",
+   "x": 11.4,
+   "y": 0,
+   "label": "DB"
+  },
+  "c1": {
+   "type": "card",
+   "x": 1.6,
+   "y": -4.6,
+   "title": "이름",
+   "lines": [
+    "*Impl이 pointcut에 맞나",
+    "bean 이름이 맞나"
+   ]
+  },
+  "c2": {
+   "type": "card",
+   "x": 6.8,
+   "y": -4.6,
+   "title": "버전",
+   "lines": [
+    "실행환경 jar 4개가 같은가",
+    "-egov.N 백포팅이 있나"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "short": "vendor lock-in",
+   "chapter": "background",
+   "title": "사업마다 프레임워크가 다르면 vendor lock-in이 생긴다",
+   "body": [
+    "공공 정보시스템은 사업자가 만들고, 몇 년 뒤 다른 사업자가 이어받는다. 예전에는 사업자마다 자기 프레임워크를 들고 왔다. 안을 볼 수 없는 Black Box라서 만든 회사가 아니면 고치기 어려웠다.[^overview]",
+    "이렇게 특정 사업자에게 묶이는 것을 **vendor lock-in**이라고 한다. B사가 A사의 시스템을 맡으려 해도 프레임워크부터 막힌다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "해결하려는 문제가 성능이나 기능이 아니라 **유지보수와 공정 경쟁**이다. 이 점을 알면 뒤에 나오는 규칙들이 왜 있는지 보인다."
+   },
+   "changes": [
+    "+ 시스템마다 다른 프레임워크"
+   ],
+   "show": [
+    "nb",
+    "s1",
+    "s2",
+    "s3",
+    "va",
+    "vb",
+    "vc"
+   ],
+   "links": [
+    "va>s1",
+    "vb>s2",
+    "vc>s3",
+    {
+     "from": "nb",
+     "to": "s1",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "va",
+      "s1"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "vc",
+      "s3"
+     ],
+     "kind": "request",
+     "rate": 0.7
+    },
+    {
+     "route": [
+      "nb",
+      "s1"
+     ],
+     "kind": "fail",
+     "rate": 0.7,
+     "end": "fail"
+    }
+   ]
+  },
+  {
+   "short": "5개 구성",
+   "chapter": "solution",
+   "title": "실행환경은 Spring 위에 얹히고, 나머지 환경이 둘러싼다",
+   "body": [
+    "**전자정부 표준프레임워크(eGovFrame)**는 다섯 가지로 이루어진다. 업무 코드가 의존하는 jar가 **실행환경**, 복사해서 쓰는 기능 소스가 **공통컴포넌트**다. **개발환경**은 IDE와 도구, **운영환경**은 모니터링과 배포, **관리환경**은 프레임워크 자체를 배포하고 관리하는 쪽이다.[^parts]",
+    "실행환경은 Spring을 대신하지 않는다. [Spring](spring-boot.md), [MyBatis](mybatis.md), [Spring Batch](spring-batch.md)의 버전 조합을 정하고 그 위에 공통 모듈과 규칙을 더한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "\"전자정부프레임워크를 쓴다\"는 말은 보통 실행환경을 가리킨다. 회의에서는 실행환경 버전, 공통컴포넌트 사용 여부를 나눠 묻는다."
+   },
+   "changes": [
+    "+ 실행환경",
+    "+ 공통컴포넌트",
+    "+ 개발·운영·관리환경"
+   ],
+   "show": [
+    "biz",
+    "comp",
+    "rte",
+    "spring",
+    "dev",
+    "ops",
+    "mng"
+   ],
+   "links": [
+    "biz>rte",
+    "rte>spring",
+    "comp>biz",
+    "dev>biz",
+    {
+     "from": "ops",
+     "to": "rte",
+     "dashed": true
+    },
+    {
+     "from": "mng",
+     "to": "rte",
+     "dashed": true
+    }
+   ],
+   "flows": [
+    {
+     "route": [
+      "biz",
+      "rte",
+      "spring"
+     ],
+     "kind": "request",
+     "rate": 1
+    },
+    {
+     "route": [
+      "comp",
+      "biz"
+     ],
+     "kind": "static",
+     "rate": 0.5
+    },
+    {
+     "route": [
+      "dev",
+      "biz"
+     ],
+     "kind": "static",
+     "rate": 0.5
+    }
+   ]
+  },
+  {
+   "short": "계층 규칙",
+   "chapter": "solution",
+   "title": "요청은 Controller → Service → Mapper 순서로만 지나간다",
+   "body": [
+    "표준프레임워크는 계층마다 이름과 역할을 정해 둔다. Controller는 화면과 요청만 다루고, 업무 규칙과 트랜잭션은 `ServiceImpl`이, SQL은 Mapper가 맡는다.",
+    "누가 만들어도 같은 자리에 같은 코드가 있으니 이어받은 사람이 바로 찾을 수 있다. **Controller가 Mapper를 직접 부르면 규칙 위반**이고 적용점검에서 걸린다.[^check]"
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "Service를 건너뛰면 트랜잭션도 함께 사라진다. 트랜잭션이 `ServiceImpl`에 걸려 있기 때문이다."
+   },
+   "changes": [
+    "+ Controller",
+    "+ ServiceImpl",
+    "+ Mapper"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "Client",
+     "Controller",
+     {
+      "t": "ServiceImpl",
+      "tone": "info"
+     },
+     "Mapper",
+     "DB"
+    ],
+    "messages": [
+     {
+      "from": "Client",
+      "to": "Controller",
+      "text": "`POST /orders`"
+     },
+     {
+      "from": "Controller",
+      "to": "ServiceImpl",
+      "text": "`order(item)`"
+     },
+     {
+      "at": "ServiceImpl",
+      "text": "트랜잭션 시작"
+     },
+     {
+      "from": "ServiceImpl",
+      "to": "Mapper",
+      "text": "`insertOrder()`"
+     },
+     {
+      "from": "Mapper",
+      "to": "DB",
+      "text": "INSERT"
+     },
+     {
+      "from": "ServiceImpl",
+      "to": "Controller",
+      "text": "commit 뒤 주문 번호",
+      "tone": "ok"
+     },
+     {
+      "gap": "이렇게 하면 안 된다"
+     },
+     {
+      "from": "Controller",
+      "to": "Mapper",
+      "text": "Service를 건너뛴 직접 호출",
+      "tone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "상속과 bean 이름",
+   "chapter": "technique",
+   "title": "EgovAbstractServiceImpl 상속과 정해진 bean 이름",
+   "body": [
+    "모든 `ServiceImpl`은 **EgovAbstractServiceImpl**을 상속한다. 그러면 메시지 key로 업무 예외를 만드는 `processException()`을 쓸 수 있다.",
+    "이 클래스는 `messageSource`와 `leaveaTrace`라는 bean을 **이름으로** 찾는다. Mapper는 MyBatis의 `@Mapper`가 아니라 **`@EgovMapper`**를 붙여야 등록된다. 둘 다 빠뜨리면 애플리케이션이 시작되지 않는다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "`throw processException(…)`에서 `throw`를 빠뜨려도 컴파일은 된다. 이 메서드는 exception을 **던지지 않고 돌려줄 뿐**이다."
+   },
+   "changes": [
+    "+ EgovAbstractServiceImpl",
+    "+ @EgovMapper"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "OrderServiceImpl.java",
+      "tone": "ok",
+      "code": "@Service(\"orderService\")\npublic class OrderServiceImpl\n        extends EgovAbstractServiceImpl implements OrderService {\n\n    @Override\n    public void cancel(String no) throws Exception {\n        if (orderMapper.deleteOrder(no) == 0) {\n            throw processException(\"order.notfound\",\n                    new String[] {no});\n        }\n    }\n}",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "info",
+        "text": "적용점검이 확인하는 상속"
+       },
+       {
+        "line": 8,
+        "tone": "warn",
+        "text": "`throw`는 직접 쓴다. 문구는 `message.properties`에 있다"
+       }
+      ],
+      "out": "주문 NONE을(를) 찾을 수 없습니다.",
+      "outTone": "ok"
+     },
+     {
+      "name": "leaveaTrace bean이 없을 때",
+      "tone": "bad",
+      "code": "@Bean\npublic LeaveaTrace leaveaTrace() {\n    return new LeaveaTrace();\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "이 bean을 빼면 시작할 때 아래 오류로 멈춘다"
+       }
+      ],
+      "out": "A component required a bean named 'leaveaTrace' that could not be found.",
+      "outTone": "bad"
+     },
+     {
+      "name": "@Mapper를 붙였을 때",
+      "tone": "bad",
+      "code": "// org.apache.ibatis.annotations.Mapper\n@Mapper\npublic interface OrderMapper {\n    int deleteOrder(String no);\n}",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "bad",
+        "text": "`MapperConfigurer`는 `@EgovMapper`만 찾는다"
+       }
+      ],
+      "out": "required a bean of type\n'shop.order.service.impl.OrderMapper'\nthat could not be found.",
+      "outTone": "bad"
+     }
+    ]
+   }
+  },
+  {
+   "short": "rollback 퀴즈",
+   "chapter": "problem",
+   "title": "processException을 던진 뒤 ORDERS에는 row가 몇 건 남을까?",
+   "body": [
+    "1건이 남는다. `processException()`이 만드는 **EgovBizException**은 `RuntimeException`이 아니라 `Exception`을 상속한 **checked exception**이다. Spring의 `@Transactional`은 기본으로 unchecked exception에서만 rollback하므로 그대로 commit한다.",
+    "`rollbackFor = Exception.class`를 붙이면 0건이 된다. 5.1부터는 unchecked exception을 만드는 `newBizRuntimeException()`도 있고, 이것도 0건이었다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "화면에는 오류 메시지가 정상으로 뜬다. 사용자는 실패했다고 믿는데 데이터는 남아 있어서 늦게 발견된다."
+   },
+   "changes": [
+    "~ EgovBizException → commit"
+   ],
+   "view": {
+    "type": "quiz",
+    "q": "Controller가 `place(\"A1\")`을 불렀다. exception이 난 뒤 `ORDERS`의 row는?",
+    "code": "@Transactional\npublic void place(String no) throws Exception {\n    orderMapper.insertOrder(no, \"키보드\");\n    throw processException(\"order.notfound\",\n            new String[] {no});\n}",
+    "options": [
+     {
+      "t": "0건. exception이 났으니 rollback한다",
+      "why": "`RuntimeException`이었다면 맞다. `EgovBizException`은 checked exception이라 기본 규칙에서 빠진다."
+     },
+     {
+      "t": "1건. commit된다",
+      "ok": true,
+      "why": "직접 돌린 결과도 `남은 row 1`이다. `@Transactional`의 기본 rollback 대상은 `RuntimeException`과 `Error`뿐이다."
+     },
+     {
+      "t": "0건. 표준프레임워크가 알아서 rollback한다",
+      "why": "실행환경이 `@Transactional`의 기본값을 바꾸지는 않는다. 공식 예제가 rollback하는 것은 pointcut 설정에 `Exception`을 적어 두었기 때문이다."
+     }
+    ]
+   }
+  },
+  {
+   "short": "pointcut 트랜잭션",
+   "chapter": "solution",
+   "title": "pointcut 트랜잭션: 클래스 이름이 맞아야 걸린다",
+   "body": [
+    "공식 예제는 `@Transactional` 대신 **pointcut**으로 트랜잭션을 건다. `impl` package의 `*Impl` 클래스 전체에 트랜잭션을 열고, `Exception`이면 rollback하도록 적는다. 그래서 `processException()`도 rollback된다.",
+    "대신 **이름이 규칙**이 된다. 같은 package에 `OrderManager`를 만들면 pointcut에 맞지 않아 트랜잭션이 없다. 아래는 같은 일을 하는 코드를 다섯 방법으로 돌린 결과다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "두 방식을 섞지 않는다. pointcut을 쓰는 프로젝트라면 이름 규칙을 지키고, exception 뒤에 row 수를 세는 rollback 테스트를 하나 둔다."
+   },
+   "changes": [
+    "+ pointcut",
+    "+ rollback 규칙 Exception"
+   ],
+   "view": {
+    "type": "code",
+    "files": [
+     {
+      "name": "설정",
+      "tone": "ok",
+      "code": "rule.setRollbackRules(List.of(\n    new RollbackRuleAttribute(Exception.class)));\nsource.addTransactionalMethod(\"*\", rule);\npointcut.setExpression(\n    \"execution(* shop..impl.*Impl.*(..))\");",
+      "notes": [
+       {
+        "line": 2,
+        "tone": "ok",
+        "text": "checked exception도 rollback한다"
+       },
+       {
+        "line": 5,
+        "tone": "warn",
+        "text": "이름이 `Impl`로 끝나야 트랜잭션이 열린다"
+       }
+      ],
+      "out": "(exception 문구를 줄인 예시)\nOrderServiceImpl (pointcut) -> 남은 row 0\nOrderManager (이름 불일치) -> 남은 row 1\n@Transactional + processException -> 남은 row 1\nrollbackFor=Exception -> 남은 row 0\n@Transactional + newBizRuntimeException -> 남은 row 0",
+      "outTone": "info"
+     },
+     {
+      "name": "옛 XML 설정",
+      "code": "<tx:advice id=\"txAdvice\" transaction-manager=\"txManager\">\n  <tx:attributes>\n    <tx:method name=\"*\" rollback-for=\"Exception\"/>\n  </tx:attributes>\n</tx:advice>\n<aop:config>\n  <aop:pointcut id=\"txPointcut\"\n      expression=\"execution(* shop..impl.*Impl.*(..))\"/>\n  <aop:advisor advice-ref=\"txAdvice\"\n      pointcut-ref=\"txPointcut\"/>\n</aop:config>",
+      "notes": [
+       {
+        "line": 3,
+        "tone": "ok",
+        "text": "위의 rollback 규칙과 같다"
+       },
+       {
+        "line": 8,
+        "tone": "warn",
+        "text": "운영 중인 시스템에서는 이 줄부터 확인한다"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "ID Generation",
+   "chapter": "technique",
+   "title": "ID Generation: block 단위로 받아서 번호가 빈다",
+   "body": [
+    "**ID Generation**의 table 방식은 번호를 하나씩 받지 않는다. 채번 table에서 `blockSize`만큼 한 번에 받아 서버 메모리에서 나눠 준다. DB 호출과 lock 대기가 줄어든다.",
+    "대신 서버마다 다른 구간을 쓰고, 재시작하면 남은 번호를 버린다. 채번은 별도 트랜잭션에서 돌아서 **업무가 rollback돼도 번호는 돌아오지 않는다.** 아래 번호는 `blockSize` 10으로 돌린 실제 결과다."
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "빈 번호가 없어야 하는 문서 번호에는 맞지 않는다. 그리고 5.0.0과 4.3.0에는 `FOR UPDATE`가 없어서 WAS 여러 대가 같은 block을 받을 수 있었다. 5.0.1, 4.3.1 이상을 쓴다.[^src]"
+   },
+   "changes": [
+    "+ 채번 table",
+    "+ blockSize 10"
+   ],
+   "view": {
+    "type": "sequence",
+    "actors": [
+     "WAS 1",
+     {
+      "t": "채번 table",
+      "tone": "info"
+     },
+     "WAS 2"
+    ],
+    "messages": [
+     {
+      "from": "WAS 1",
+      "to": "채번 table",
+      "text": "block 요청"
+     },
+     {
+      "from": "채번 table",
+      "to": "WAS 1",
+      "text": "1~10. `next_id`는 11",
+      "tone": "ok"
+     },
+     {
+      "at": "WAS 1",
+      "text": "`ORD-00001` ~ `ORD-00003`"
+     },
+     {
+      "from": "WAS 2",
+      "to": "채번 table",
+      "text": "block 요청"
+     },
+     {
+      "from": "채번 table",
+      "to": "WAS 2",
+      "text": "11~20. `next_id`는 21",
+      "tone": "ok"
+     },
+     {
+      "at": "WAS 2",
+      "text": "`ORD-00011`"
+     },
+     {
+      "at": "WAS 1",
+      "text": "`ORD-00004`를 쓰고 재시작",
+      "tone": "warn"
+     },
+     {
+      "from": "WAS 1",
+      "to": "채번 table",
+      "text": "block 요청"
+     },
+     {
+      "from": "채번 table",
+      "to": "WAS 1",
+      "text": "21~30. 5~10은 버려졌다",
+      "tone": "warn"
+     }
+    ]
+   }
+  },
+  {
+   "short": "적용점검",
+   "chapter": "technique",
+   "title": "적용점검은 소스의 구조를 본다",
+   "body": [
+    "**적용점검**은 공공사업의 결과물이 표준을 지켰는지 표준프레임워크센터가 무료로 확인하는 절차다. 개발이 끝난 뒤 소스 전체를 보고, 전체 과정은 약 2~3주 걸린다.[^check]",
+    "프로그램을 실행하지 않고 FrontEnd도 보지 않는다. 성능이나 취약점 검사는 따로 해야 한다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "막판에 고치면 상속과 이름이 모든 파일에 걸린다. 초기에 ArchUnit 같은 구조 테스트로 CI에 넣어 두면 점검 때 놀라지 않는다. (추론)"
+   },
+   "changes": [
+    "+ 적용점검"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "점검 대상",
+     "통과",
+     "걸리는 예"
+    ],
+    "rows": [
+     [
+      "실행환경 jar 4개",
+      {
+       "t": "모두 같은 버전, 원본 그대로",
+       "tone": "ok"
+      },
+      {
+       "t": "`fdl-cmmn`만 다른 버전",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Spring 버전",
+      {
+       "t": "patch만 올림 `6.2.11` → `6.2.17`",
+       "tone": "ok"
+      },
+      {
+       "t": "minor나 major를 올림",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Controller",
+      {
+       "t": "Service를 부른다",
+       "tone": "ok"
+      },
+      {
+       "t": "Mapper를 직접 부른다",
+       "tone": "bad"
+      }
+     ],
+     [
+      "ServiceImpl",
+      {
+       "t": "인터페이스 구현 + `EgovAbstractServiceImpl` 상속",
+       "tone": "ok"
+      },
+      {
+       "t": "상속이 없는 클래스",
+       "tone": "bad"
+      }
+     ],
+     [
+      "Mapper (5.x)",
+      {
+       "t": "`@EgovMapper` + `MapperConfigurer`",
+       "tone": "ok"
+      },
+      {
+       "t": "MyBatis의 `@Mapper`",
+       "tone": "bad"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "보안 백포팅",
+   "chapter": "problem",
+   "title": "Spring 지원이 먼저 끝난다: -egov.N 보안 백포팅",
+   "body": [
+    "표준프레임워크는 검증된 버전을 골라 묶기 때문에 Spring보다 늦다. 4.3이 나왔을 때 Spring 5.3의 OSS 지원은 이미 끝나 있었다. 5.0이 쓰는 6.2도 2026-06-30에 끝났다.[^spring]",
+    "그래서 2026년 10월부터 **보안 백포팅(Backporting)**을 시작했다. 새 버전의 보안 수정을 옛 버전에 옮겨 심어 `5.3.39-egov.2`처럼 배포한다. 4.3.2에서 41건, 5.1 Beta 2에서 32건을 고쳤다.[^backport2]"
+   ],
+   "callout": {
+    "kind": "warn",
+    "text": "5.0.2는 Spring `6.2.11` 그대로라 백포팅이 들어 있지 않다.[^src] 5.1이 정식으로 나올 때까지는 Spring patch 버전을 직접 올린다. 적용점검도 patch 상향은 허용한다."
+   },
+   "changes": [
+    "+ -egov.N"
+   ],
+   "view": {
+    "type": "timeline",
+    "max": 36,
+    "unit": "",
+    "ticks": [
+     0,
+     6,
+     12,
+     18,
+     24,
+     30,
+     36
+    ],
+    "labels": {
+     "0": "24-01",
+     "6": "24-07",
+     "12": "25-01",
+     "18": "25-07",
+     "24": "26-01",
+     "30": "26-07",
+     "36": "27-01"
+    },
+    "panels": [
+     {
+      "title": "4.3 계열 (javax)",
+      "tone": "warn",
+      "lanes": [
+       {
+        "label": "Spring 5.3 OSS",
+        "bars": [
+         [
+          0,
+          8,
+          "지원",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "eGov 4.3",
+        "bars": [
+         [
+          14,
+          34,
+          "공식 패치만",
+          "warn"
+         ],
+         [
+          34,
+          36,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        8,
+        "OSS 지원 종료",
+        "bad"
+       ],
+       [
+        34,
+        "4.3.1 백포팅",
+        "ok"
+       ]
+      ]
+     },
+     {
+      "title": "5.x 계열 (jakarta)",
+      "tone": "info",
+      "lanes": [
+       {
+        "label": "Spring 6.2 OSS",
+        "bars": [
+         [
+          10,
+          30,
+          "지원",
+          "ok"
+         ]
+        ]
+       },
+       {
+        "label": "eGov 5.0 → 5.1",
+        "bars": [
+         [
+          27,
+          34,
+          "5.0",
+          "info"
+         ],
+         [
+          34,
+          36,
+          "",
+          "ok"
+         ]
+        ]
+       }
+      ],
+      "marks": [
+       [
+        30,
+        "OSS 지원 종료",
+        "bad"
+       ],
+       [
+        34,
+        "5.1 beta 백포팅",
+        "ok"
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "short": "4.3 → 5.x",
+   "chapter": "technique",
+   "title": "4.3 → 5.x: javax에서 jakarta로 넘어가는 업그레이드",
+   "body": [
+    "5.0은 **Jakarta EE**로 옮겨 갔다. Java EE의 `javax.*` package가 `jakarta.*`로 바뀌었기 때문에 import만의 문제가 아니라 WAS, JSP 태그, 외부 솔루션이 함께 움직인다.",
+    "표준프레임워크만의 변화도 두 가지 있다. artifactId의 점이 하이픈으로 바뀌었고, Mapper annotation이 `@EgovMapper`가 됐다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "코드는 일괄 치환으로 끝나는 부분이 많다. 일정은 리포트, SSO, 전자서명 같은 **외부 솔루션이 jakarta를 지원하는지**가 정하는 경우가 많다. (추론)"
+   },
+   "changes": [
+    "~ javax → jakarta",
+    "~ JDK 8 → 17"
+   ],
+   "view": {
+    "type": "table",
+    "head": [
+     "",
+     "4.3",
+     "5.0"
+    ],
+    "pick": 2,
+    "rows": [
+     [
+      "JDK",
+      "1.8 ~ 21",
+      {
+       "t": "17 ~ 25",
+       "tone": "warn"
+      }
+     ],
+     [
+      "package",
+      "`javax.servlet`",
+      {
+       "t": "`jakarta.servlet`",
+       "tone": "warn"
+      }
+     ],
+     [
+      "WAS",
+      "Tomcat 9",
+      {
+       "t": "Tomcat 10.0 (WAS 배포), 10.1 (Boot)",
+       "tone": "warn"
+      }
+     ],
+     [
+      "기반",
+      "Spring 5.3, Boot 2.7",
+      "Spring 6.2, Boot 3.5"
+     ],
+     [
+      "artifactId",
+      "`org.egovframe.rte.fdl.cmmn`",
+      {
+       "t": "`egovframe-rte-fdl-cmmn`",
+       "tone": "info"
+      }
+     ],
+     [
+      "Mapper",
+      "`@Mapper` (실행환경의 것)",
+      {
+       "t": "`@EgovMapper`",
+       "tone": "info"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "short": "선택 기준",
+   "chapter": "tradeoff",
+   "title": "쓸지 말지, 어느 버전을 쓸지 고르기",
+   "body": [
+    "표준프레임워크를 쓰면 구조가 통일되고 적용점검과 유지보수 인수인계가 쉬워진다. 대신 Spring 최신 버전을 바로 쓰지 못하고, 상속과 이름 규칙이 업무 코드에 묶인다.",
+    "공공사업이 아니라면 이 비용을 낼 이유가 적다. 그때는 [Spring Boot](spring-boot.md)를 그대로 쓴다."
+   ],
+   "callout": {
+    "kind": "tip",
+    "text": "공통컴포넌트는 따로 판단한다. 소스를 복사하는 것이라 가져온 뒤의 보안 패치는 직접 반영해야 한다."
+   },
+   "changes": [
+    "~ 표준화 ↔ 최신 버전과 자유도"
+   ],
+   "view": {
+    "type": "decide",
+    "start": "a",
+    "nodes": {
+     "a": {
+      "q": "공공사업이거나 발주 요건에 표준프레임워크가 있나?",
+      "options": [
+       [
+        "예",
+        "b"
+       ],
+       [
+        "아니요",
+        "n"
+       ]
+      ]
+     },
+     "b": {
+      "q": "새로 만드는 시스템인가?",
+      "options": [
+       [
+        "새로 만든다",
+        "c"
+       ],
+       [
+        "4.3으로 운영 중이다",
+        "d"
+       ],
+       [
+        "3.x로 운영 중이다",
+        "o"
+       ]
+      ]
+     },
+     "c": {
+      "q": "JDK 17과 Jakarta EE를 지원하는 WAS를 쓸 수 있나?",
+      "options": [
+       [
+        "예",
+        "v5"
+       ],
+       [
+        "아니요",
+        "v4"
+       ]
+      ]
+     },
+     "d": {
+      "q": "쓰는 외부 솔루션이 모두 jakarta를 지원하나?",
+      "options": [
+       [
+        "예",
+        "up"
+       ],
+       [
+        "아니요, 모른다",
+        "v4"
+       ]
+      ]
+     },
+     "n": {
+      "result": "Spring Boot를 그대로 쓴다",
+      "why": "표준을 지켜서 얻는 이점이 없다. 필요한 규칙은 팀의 convention으로 정한다.",
+      "tone": "info"
+     },
+     "v5": {
+      "result": "5.0.2 + Spring patch 상향",
+      "why": "5.1은 아직 Beta 2다. 정식판이 나오면 옮긴다. Spring은 6.2 안에서 patch 버전만 올린다.",
+      "tone": "ok"
+     },
+     "v4": {
+      "result": "4.3.2",
+      "why": "`javax` 계열에서 보안 백포팅을 받는 버전이다. 그동안 WAS와 솔루션의 jakarta 지원을 확인한다.",
+      "tone": "warn"
+     },
+     "up": {
+      "result": "4.3.2로 먼저, 그다음 5.x",
+      "why": "취약점을 먼저 막고 jakarta 전환은 별도 일정으로 한다. 한 번에 하면 문제가 났을 때 원인을 나누기 어렵다.",
+      "tone": "ok"
+     },
+     "o": {
+      "result": "4.3.2로 옮기는 계획부터",
+      "why": "package가 `egovframework.rte`에서 `org.egovframe.rte`로 바뀐다. Spring 4.3은 지원이 끝났고 백포팅 대상도 아니다.",
+      "tone": "bad"
+     }
+    }
+   }
+  },
+  {
+   "short": "정리",
+   "chapter": "summary",
+   "title": "이름과 버전, 두 가지를 확인한다",
+   "body": [
+    "표준프레임워크는 Spring 위에 얹은 **약속**이다. 약속은 대부분 이름으로 표현된다. `*Impl`이어야 트랜잭션이 걸리고, `leaveaTrace`라는 bean이 있어야 시작되고, `@EgovMapper`여야 Mapper가 등록된다.",
+    "문제가 나면 이름이 규칙에 맞는지, 버전에 알려진 수정이 들어 있는지를 먼저 본다. 나머지 기능은 아래 전체 정리에서 찾아 쓴다."
+   ],
+   "callout": {
+    "kind": "insight",
+    "text": "한 문장으로: 전자정부 표준프레임워크는 **vendor lock-in을 없애려고** Spring의 버전 조합, 계층 규칙, 공통 모듈을 표준으로 정한 것이다."
+   },
+   "changes": [
+    "~ 이름 규칙과 버전을 먼저 본다"
+   ],
+   "show": [
+    "users",
+    "ctrl",
+    "svc",
+    "map",
+    "db",
+    "c1",
+    "c2"
+   ],
+   "links": [
+    "users>ctrl",
+    "ctrl>svc",
+    "svc>map",
+    "map>db"
+   ],
+   "flows": [
+    {
+     "route": [
+      "users",
+      "ctrl",
+      "svc",
+      "map",
+      "db"
+     ],
+     "kind": "request",
+     "rate": 1
+    }
+   ]
+  }
+ ]
+}

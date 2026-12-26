@@ -634,6 +634,7 @@ Bean은 기본이 singleton이라 객체 하나를 여러 스레드가 공유한
 - [Gradle](gradle.md): 의존성과 build를 관리하는 도구
 - [JUnit과 Mockito](junit-mockito.md): Java 코드를 테스트하는 방법
 - [Lombok과 Jackson](lombok-jackson.md): boilerplate를 줄이고 JSON을 객체로 바꾸는 방법
+- [전자정부 표준프레임워크](egovframe.md): checked exception이 rollback되지 않는 실제 사례
 
 [^gc]: Oracle: Garbage Collector Implementation
 [^g1]: Oracle: Garbage-First (G1) Garbage Collector

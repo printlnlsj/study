@@ -74,6 +74,7 @@
 - [x] FastAPI (Uvicorn, Gunicorn)
 - [x] Pydantic
 - [x] SQLAlchemy
+- [x] 전자정부 표준프레임워크 (eGovFrame)
 
 ### 데이터베이스
 
@@ -136,3 +137,5 @@
 - [ ] OIDC와 OAuth 2.0 (SSO와 SAML 10단계)
 - [ ] CI/CD (의존성 취약점 관리 6단계)
 - [ ] 유니코드 정규화와 문자 인코딩 (데이터 이관 4단계, 문서가 AI 답변이 되기까지 4단계)
+- [ ] Jakarta EE와 Servlet, WAS (전자정부 표준프레임워크 10단계)
+- [ ] 대칭키 암호화와 key 관리: AES, ARIA (전자정부 표준프레임워크 전체 정리의 보안)

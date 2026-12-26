@@ -550,6 +550,7 @@ SQL 하나로 끝나는 집계, 몇 초면 끝나고 처음부터 다시 해도 
 - [JPA와 Hibernate](jpa-hibernate.md): 대량 처리에서 영속성 컨텍스트가 커지는 문제
 - [중복 저장 막기](../concepts/duplicate-save.md): 같은 item이 두 번 처리돼도 안전하게
 - [JUnit과 Mockito](junit-mockito.md): processor의 규칙을 unit test로 확인하기
+- [전자정부 표준프레임워크](egovframe.md): `bat-core`로 확장한 Spring Batch와 Center Cut
 
 [^domain]: Spring Batch: The Domain Language of Batch
 [^repo]: Spring Batch: Configuring a JobRepository

@@ -545,6 +545,7 @@ JWT는 저장소 없이 여러 서비스가 각자 확인할 수 있다. 대신 
 - [의존성 보안](../concepts/dependency-security.md): 라이브러리 취약점에 대응하기
 - [Thymeleaf](thymeleaf.md): form에 CSRF token이 들어가는 과정
 - [jQuery와 Tabulator](jquery-tabulator.md): 서버가 그린 화면의 Ajax와 XSS
+- [전자정부 표준프레임워크](egovframe.md): 접근제어 간소화 서비스와 CSRF 설정
 
 [^arch]: Spring Security: Architecture
 [^persist]: Spring Security: Persisting Authentication

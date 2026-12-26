@@ -504,6 +504,7 @@ docker build --pull --no-cache -t shop-api:1.4.1 .
 - [MCP](../entities/mcp.md): 남의 코드를 내 컴퓨터에서 실행하는 로컬 MCP Server의 위험
 - [Gradle](../entities/gradle.md): dependency locking과 constraints
 - [PyMuPDF](../entities/pymupdf.md): AGPL 라이선스를 확인해야 하는 라이브러리의 예
+- [전자정부 표준프레임워크](../entities/egovframe.md): 지원이 끝난 Spring에 보안 수정을 옮겨 심는 백포팅
 
 [^npm-ci]: npm Docs, npm ci
 [^npm-audit]: npm Docs, npm audit
